@@ -73,65 +73,38 @@
               <button type="button" class="icono" (click)="quitarSeccion(si)" title="Quitar sección" aria-label="Quitar sección"><i class="pi pi-trash"></i></button>
             }
           </div>
-          <table class="lineas">
-            <thead>
-              <tr>
-                <th>Descripción</th><th class="u">Unidad</th><th class="n">Cant.</th><th class="p">P. unitario</th>
-                @if (verCostos()) { <th class="p interno-col">Costo unit.</th> }
-                <th class="p">Total</th><th class="acc"></th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (l of s.lineas; track l.id; let li = $index) {
-                <tr>
+          @if (s.grupos?.length) {
+            <!-- Área con hoja de DETALLE (como C.P.T. #1, Paneles y puertas…): el resumen se arma solo -->
+            <div class="detalle-area">
+              <label for="det-{{ s.id }}">Proyecto (sale en la hoja de detalle)</label>
+              <input id="det-{{ s.id }}" [ngModel]="s.detalle" (ngModelChange)="detalleSeccion(si, $event)" [disabled]="!editable()" placeholder="Ej. Cámara de producto terminado, temperatura interna de -1 °C" />
+            </div>
+            @for (g of s.grupos; track g.id; let gi = $index) {
+              <div class="grupo">
+                <div class="grupo-cab">
+                  <span class="item">{{ gi + 1 }}.0</span>
+                  <input class="titulo" [ngModel]="g.titulo" (ngModelChange)="grupo(si, gi, { titulo: $event })" [disabled]="!editable()" placeholder="Ej. Componentes del sistema" aria-label="Título del grupo" />
+                  <label class="resumir" title="En el resumen sale como una sola línea GLB. con el subtotal del grupo">
+                    <input type="checkbox" [checked]="g.resumir" (change)="grupo(si, gi, { resumir: !g.resumir })" [disabled]="!editable()" /> Una línea en el resumen
+                  </label>
+                  <span class="sub">{{ dinero(subtotalGrupo(g)) }}</span>
                   @if (editable()) {
-                    <td>
-                      <input [ngModel]="l.descripcion" (ngModelChange)="linea(si, li, { descripcion: $event })" placeholder="Descripción (te sugiero precios al escribir)" [title]="l.descripcion"
-                        (focus)="lineaActiva.set(l.id)" (blur)="lineaActiva.set(null)" autocomplete="off" />
-                      <app-sugerencias-precio [texto]="l.descripcion" [moneda]="c()!.moneda" [activo]="lineaActiva() === l.id" (elegir)="usarSugerencia(si, li, $event)" />
-                    </td>
-                    <td class="u">
-                      <select [ngModel]="l.unidad" (ngModelChange)="linea(si, li, { unidad: $event })">
-                        @for (u of unidades; track u) { <option [value]="u">{{ u }}</option> }
-                      </select>
-                    </td>
-                    <td class="n"><input type="number" min="0" step="1" [ngModel]="l.cantidad" (ngModelChange)="linea(si, li, { cantidad: +$event })" /></td>
-                    <td class="p"><input type="number" min="0" step="0.01" [ngModel]="l.precio" (ngModelChange)="linea(si, li, { precio: +$event })" /></td>
-                    @if (verCostos()) {
-                      <td class="p interno-col"><input type="number" min="0" step="0.01" [ngModel]="l.costo" (ngModelChange)="linea(si, li, { costo: $event === '' ? null : +$event })" /></td>
-                    }
-                  } @else {
-                    <!-- Enviada o aprobada: se lee completo, sin cortar -->
-                    <td class="texto">{{ l.descripcion }}</td>
-                    <td class="u">{{ l.unidad }}</td>
-                    <td class="n">{{ l.cantidad }}</td>
-                    <td class="p">{{ dinero(l.precio) }}</td>
-                    @if (verCostos()) {
-                      <td class="p interno-col">{{ l.costo === null || l.costo === undefined ? '—' : dinero(l.costo) }}</td>
-                    }
+                    <button type="button" class="icono" (click)="quitarGrupo(si, gi)" title="Quitar grupo" aria-label="Quitar grupo"><i class="pi pi-trash"></i></button>
                   }
-                  <td class="p total">{{ dinero(totalLinea(l)) }}</td>
-                  <td class="acc">
-                    @if (editable()) {
-                      <button type="button" class="icono" (click)="quitarLinea(si, li)" aria-label="Quitar línea"><i class="pi pi-times"></i></button>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-            <tfoot>
-              <tr>
-                <td colspan="2">
-                  @if (editable()) {
-                    <button type="button" class="enlace" (click)="agregarLinea(si)"><i class="pi pi-plus"></i> Agregar línea</button>
-                  }
-                </td>
-                <td [attr.colspan]="verCostos() ? 3 : 2" class="sub-et">Subtotal</td>
-                <td class="p total">{{ dinero(subtotalSeccion(s)) }}</td>
-                <td></td>
-              </tr>
-            </tfoot>
-          </table>
+                </div>
+                <app-tabla-lineas [lineas]="g.lineas" [editable]="editable()" [verCostos]="verCostos()" [moneda]="q.moneda" (cambio)="lineasGrupo(si, gi, $event)" (costoSugerido)="verCostos.set(true)" />
+              </div>
+            }
+            @if (editable()) {
+              <button type="button" class="enlace" (click)="agregarGrupo(si)"><i class="pi pi-plus"></i> Agregar grupo (2.0, 3.0…)</button>
+            }
+          } @else {
+            <app-tabla-lineas [lineas]="s.lineas" [editable]="editable()" [verCostos]="verCostos()" [moneda]="q.moneda" (cambio)="lineasSeccion(si, $event)" (costoSugerido)="verCostos.set(true)" />
+            @if (editable()) {
+              <button type="button" class="enlace" (click)="activarDetalle(si)" title="Para áreas grandes: hoja de detalle con grupos, textos e 'Incluye:'"><i class="pi pi-list"></i> Usar hoja de detalle por grupos</button>
+            }
+          }
+          <div class="sub-sec"><span>Subtotal del área</span><b>{{ dinero(subtotalSeccion(s)) }}</b></div>
         </section>
       }
       @if (editable()) {

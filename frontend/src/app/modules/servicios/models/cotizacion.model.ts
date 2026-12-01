@@ -12,12 +12,34 @@ export interface LineaCot {
   precio: number;
   /** Costo unitario interno (no sale en el PDF): sirve para ver el margen. */
   costo?: number | null;
+  /** 'texto': solo descripción ("Incluye:", "Compresor Bitzer"…), sin cantidad ni precio. */
+  tipo?: 'item' | 'texto';
+  negrita?: boolean;
+  /** Sangría en el PDF (0, 1 o 2 niveles). */
+  sangria?: number;
+}
+
+/**
+ * Grupo de la hoja de DETALLE de un área (1.0 Equipos de frío, 2.0 Componentes, 3.0 Montaje…).
+ * En el RESUMEN sale desglosado (sus partidas con precio) o resumido en una sola línea GLB
+ * con el subtotal del grupo.
+ */
+export interface GrupoCot {
+  id: string;
+  titulo: string;
+  resumir: boolean;
+  lineas: LineaCot[];
 }
 
 export interface SeccionCot {
   id: string;
   titulo: string;
+  /** Sin grupos: las líneas van directo al resumen (cotización simple). */
   lineas: LineaCot[];
+  /** Con grupos: el área tiene su hoja de detalle y el resumen se arma solo. */
+  grupos?: GrupoCot[];
+  /** "Proyecto" de la hoja de detalle (ej. Cámara de producto terminado, temperatura -1 °C). */
+  detalle?: string;
 }
 
 /** Hito de pago: "1.er adelanto con la orden: 40 %". */

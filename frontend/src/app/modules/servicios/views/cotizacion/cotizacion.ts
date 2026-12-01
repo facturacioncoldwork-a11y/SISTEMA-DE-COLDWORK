@@ -9,18 +9,16 @@ import { mensajeError } from '../../../../core/api/errores';
 import { EmpresaActualService } from '../../../../core/empresa/services/empresa-actual.service';
 import { EmpresasService } from '../../../empresas/services/empresas.service';
 import { dinero, hoy } from '../../../finanzas/utils/calculos';
-import { SugerenciasPrecio, type Eleccion } from '../../../precios/components/sugerencias-precio/sugerencias-precio';
-import type { Cotizacion, LineaCot } from '../../models/cotizacion.model';
+import { TablaLineas } from '../../components/tabla-lineas/tabla-lineas';
+import type { Cotizacion, GrupoCot, LineaCot } from '../../models/cotizacion.model';
 import { CotizacionesStore } from '../../services/cotizaciones-store.service';
 import { ServiciosStore } from '../../services/servicios-store.service';
-import { hitosConMonto, problemasCotizacion, subtotalSeccion, sumaHitos, totalesCotizacion, totalLinea, venceEl } from '../../utils/cotizacion';
-
-const UNIDADES = ['UND.', 'GLB.', 'SERV.', 'M', 'ML', 'KG', 'JGO.', 'SIS.'];
+import { hitosConMonto, problemasCotizacion, subtotalGrupo, subtotalSeccion, sumaHitos, totalesCotizacion, venceEl } from '../../utils/cotizacion';
 
 /** Editor de una cotización (formato COLD WORK) y su paso a servicio cuando el cliente aprueba. */
 @Component({
   selector: 'app-cotizacion',
-  imports: [FormsModule, RouterLink, DialogModule, SugerenciasPrecio],
+  imports: [FormsModule, RouterLink, DialogModule, TablaLineas],
   templateUrl: './cotizacion.html',
   styleUrl: './cotizacion.scss',
 })
@@ -33,9 +31,8 @@ export class CotizacionView {
   protected readonly sim = inject(CotizacionesStore);
   protected readonly servicios = inject(ServiciosStore);
 
-  protected readonly unidades = UNIDADES;
-  protected readonly totalLinea = totalLinea;
   protected readonly subtotalSeccion = subtotalSeccion;
+  protected readonly subtotalGrupo = subtotalGrupo;
 
   private readonly id = toSignal(this.ruta.paramMap.pipe(map((p) => p.get('id') ?? '')), { initialValue: '' });
   /** Copia de trabajo: se edita aquí y se guarda con "Guardar". */
@@ -90,36 +87,59 @@ export class CotizacionView {
     this.editar((c) => (c[k] = v));
   }
 
-  protected linea(si: number, li: number, cambios: Partial<LineaCot>) {
-    this.editar((c) => Object.assign(c.secciones[si].lineas[li], cambios));
-  }
-
-  /** Línea donde se está escribiendo (muestra sus sugerencias de precio). */
-  protected readonly lineaActiva = signal<string | null>(null);
-
-  /** Llena la línea con lo elegido de la memoria de precios (unidad solo si es una de la lista). */
-  protected usarSugerencia(si: number, li: number, e: Eleccion) {
-    const unidad = e.unidad ? UNIDADES.find((u) => u.replace('.', '') === e.unidad!.toUpperCase().replace('.', '')) : undefined;
-    this.linea(si, li, {
-      ...(e.descripcion ? { descripcion: e.descripcion } : {}),
-      ...(unidad ? { unidad } : {}),
-      ...(e.costo !== undefined ? { costo: e.costo } : {}),
-      ...(e.precio !== undefined ? { precio: e.precio } : {}),
-    });
-    if (e.costo !== undefined) this.verCostos.set(true);
-    this.lineaActiva.set(null);
+  protected lineasSeccion(si: number, lineas: LineaCot[]) {
+    this.editar((c) => (c.secciones[si].lineas = lineas));
   }
 
   protected tituloSeccion(si: number, titulo: string) {
     this.editar((c) => (c.secciones[si].titulo = titulo));
   }
 
-  protected agregarLinea(si: number) {
-    this.editar((c) => c.secciones[si].lineas.push({ id: crypto.randomUUID(), descripcion: '', unidad: 'UND.', cantidad: 1, precio: 0, costo: null }));
+  protected detalleSeccion(si: number, detalle: string) {
+    this.editar((c) => (c.secciones[si].detalle = detalle));
   }
 
-  protected quitarLinea(si: number, li: number) {
-    this.editar((c) => c.secciones[si].lineas.splice(li, 1));
+  // ── Hoja de detalle por grupos (como el Excel: 1.0 Equipos, 2.0 Componentes…) ──
+  /** Pasa un área simple a detalle: sus líneas actuales quedan como el primer grupo. */
+  protected activarDetalle(si: number) {
+    this.editar((c) => {
+      const s = c.secciones[si];
+      s.grupos = [{ id: crypto.randomUUID(), titulo: s.titulo, resumir: false, lineas: s.lineas }];
+      s.lineas = [];
+      s.detalle = s.detalle ?? '';
+    });
+  }
+
+  protected agregarGrupo(si: number) {
+    this.editar((c) =>
+      c.secciones[si].grupos!.push({
+        id: crypto.randomUUID(),
+        titulo: '',
+        resumir: true,
+        lineas: [{ id: crypto.randomUUID(), descripcion: '', unidad: 'UND.', cantidad: 1, precio: 0, costo: null }],
+      }),
+    );
+  }
+
+  protected grupo(si: number, gi: number, cambios: Partial<GrupoCot>) {
+    this.editar((c) => Object.assign(c.secciones[si].grupos![gi], cambios));
+  }
+
+  protected lineasGrupo(si: number, gi: number, lineas: LineaCot[]) {
+    this.editar((c) => (c.secciones[si].grupos![gi].lineas = lineas));
+  }
+
+  /** Quitar el último grupo devuelve el área a simple (con esas líneas). */
+  protected quitarGrupo(si: number, gi: number) {
+    this.editar((c) => {
+      const s = c.secciones[si];
+      if (s.grupos!.length === 1) {
+        s.lineas = s.grupos![0].lineas;
+        s.grupos = [];
+      } else {
+        s.grupos!.splice(gi, 1);
+      }
+    });
   }
 
   protected agregarSeccion() {

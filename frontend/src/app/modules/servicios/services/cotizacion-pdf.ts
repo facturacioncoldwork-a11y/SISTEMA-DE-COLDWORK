@@ -1,8 +1,8 @@
 import type { CellDef } from 'jspdf-autotable';
 import { DOCUMENTO_OC } from '../../logistica/config/documento-oc';
-import type { Cotizacion } from '../models/cotizacion.model';
+import type { Cotizacion, LineaCot } from '../models/cotizacion.model';
 import type { Cliente } from '../models/servicios.model';
-import { subtotalSeccion, totalesCotizacion, totalLinea } from '../utils/cotizacion';
+import { conDetalle, lineasResumen, subtotalGrupo, subtotalSeccion, totalesCotizacion, totalLinea } from '../utils/cotizacion';
 
 /**
  * PDF de la COTIZACIÓN con el formato de COLD WORK (igual al Excel de la empresa):
@@ -64,73 +64,85 @@ export async function descargarCotizacionPdf(d: DatosCotizacionPdf): Promise<voi
   const mon = q.moneda === 'USD' ? 'US$' : 'S/';
   const finTabla = () => (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
 
-  // ── Encabezado: logo a la izquierda, empresa a la derecha ──────
   const logo = await cargarLogo();
-  if (logo) doc.addImage(logo, 'PNG', M, 13, 64, 15.1, undefined, 'FAST');
-  else doc.setFont('helvetica', 'bold').setFontSize(20).setTextColor(...CELESTE).text('COLD WORK', M, 24);
-
-  doc.setTextColor(...NEGRO).setFont('helvetica', 'bold').setFontSize(9.5);
-  const cx = 157;
-  let yh = 15;
   const direccion = (d.empresa.direccion || DOCUMENTO_OC.direccion).toUpperCase();
-  for (const l of [d.empresa.razonSocial.toUpperCase(), `RUC: ${d.empresa.ruc ?? DOCUMENTO_OC.ruc}`, ...doc.splitTextToSize(direccion, 77)]) {
-    doc.text(l, cx, yh, { align: 'center' });
-    yh += 4.6;
-  }
 
-  // ── Título ─────────────────────────────────────────────────────
-  doc.setFontSize(14).text(`COTIZACIÓN N°  ${q.numero}`, W / 2 + 4, Math.max(yh + 3, 38), { align: 'center' });
+  /** Encabezado de cada hoja (resumen y detalle): logo, empresa, título y datos del cliente. */
+  const cabecera = (proyecto: string): number => {
+    if (logo) doc.addImage(logo, 'PNG', M, 13, 64, 15.1, undefined, 'FAST');
+    else doc.setFont('helvetica', 'bold').setFontSize(20).setTextColor(...CELESTE).text('COLD WORK', M, 24);
+    doc.setTextColor(...NEGRO).setFont('helvetica', 'bold').setFontSize(9.5);
+    let yh = 15;
+    for (const l of [d.empresa.razonSocial.toUpperCase(), `RUC: ${d.empresa.ruc ?? DOCUMENTO_OC.ruc}`, ...doc.splitTextToSize(direccion, 77)]) {
+      doc.text(l, 157, yh, { align: 'center' });
+      yh += 4.6;
+    }
+    doc.setFontSize(14).text(`COTIZACIÓN N°  ${q.numero}`, W / 2 + 4, Math.max(yh + 3, 38), { align: 'center' });
 
-  // ── Datos del cliente (dos columnas) ───────────────────────────
-  let y = Math.max(yh + 3, 38) + 9;
-  doc.setFontSize(8.8);
-  const izq: [string, string][] = [
-    ['Cliente', (d.cliente?.razonSocial ?? '').toUpperCase()],
-    ['Atención', q.atencion],
-    ['Celular', q.celular],
-    ['Proyecto', q.proyecto],
-    ['Ubicación', q.ubicacion],
-  ];
-  const der: [string, string][] = [
-    ['Fecha', fechaPe(q.fecha)],
-    ['Validez de oferta', `${q.validezDias} días`],
-    ['Enviar orden a', d.datos.enviarOrdenA],
-  ];
-  izq.forEach(([k, v], i) => {
-    doc.setFont('helvetica', 'bold').text(k, M + 2, y + i * 4.6);
-    doc.setFont('helvetica', 'normal').text(`: ${v ?? ''}`.slice(0, 70), M + 26, y + i * 4.6);
-  });
-  der.forEach(([k, v], i) => {
-    doc.setFont('helvetica', 'bold').text(k, 132, y + i * 4.6);
-    doc.setFont('helvetica', 'normal').text(`: ${v ?? ''}`, 163, y + i * 4.6);
-  });
-  y += izq.length * 4.6 + 2;
+    const y0 = Math.max(yh + 3, 38) + 9;
+    doc.setFontSize(8.8);
+    const izq: [string, string][] = [
+      ['Cliente', (d.cliente?.razonSocial ?? '').toUpperCase()],
+      ['Atención', q.atencion],
+      ['Celular', q.celular],
+      ['Proyecto', proyecto],
+      ['Ubicación', q.ubicacion],
+    ];
+    const der: [string, string][] = [
+      ['Fecha', fechaPe(q.fecha)],
+      ['Validez de oferta', `${q.validezDias} días`],
+      ['Enviar orden a', d.datos.enviarOrdenA],
+    ];
+    izq.forEach(([k, v], i) => {
+      doc.setFont('helvetica', 'bold').text(k, M + 2, y0 + i * 4.6);
+      doc.setFont('helvetica', 'normal').text(`: ${v ?? ''}`.slice(0, 80), M + 26, y0 + i * 4.6);
+    });
+    der.forEach(([k, v], i) => {
+      doc.setFont('helvetica', 'bold').text(k, 132, y0 + i * 4.6);
+      doc.setFont('helvetica', 'normal').text(`: ${v ?? ''}`, 163, y0 + i * 4.6);
+    });
+    return y0 + izq.length * 4.6 + 2;
+  };
+
+  // ── Hoja 1: RESUMEN ────────────────────────────────────────────
+  let y = cabecera(q.proyecto);
 
   // ── Tabla de ítems ─────────────────────────────────────────────
   const fino = 0.15;
   const grueso = 0.35;
   const lados = { top: 0, bottom: 0, left: fino, right: fino };
+
+  /** Fila de partida o de texto (negrita y sangría como en el Excel; sin precio = celdas vacías). */
+  const filaLinea = (l: LineaCot, fmtCant: (n: number) => string): CellDef[] => {
+    const estilo = { lineWidth: lados, fontStyle: l.negrita ? ('bold' as const) : ('normal' as const) };
+    const desc: CellDef = { content: l.descripcion, styles: { ...estilo, cellPadding: { top: 0.45, bottom: 0.45, left: 1.4 + (l.sangria ?? 0) * 3.5, right: 1.4 } } };
+    if (l.tipo === 'texto') {
+      return [desc, ...['', '', ''].map(() => ({ content: '', styles: { lineWidth: lados } })), { content: '', styles: { lineWidth: { ...lados, right: grueso } } }];
+    }
+    const conPrecio = (l.precio || 0) > 0;
+    return [
+      desc,
+      { content: l.unidad, styles: { ...estilo, halign: 'center' } },
+      { content: l.cantidad ? fmtCant(l.cantidad) : '', styles: { ...estilo, halign: 'center' } },
+      { content: conPrecio ? num(l.precio) : '', styles: { ...estilo, halign: 'right' } },
+      { content: conPrecio ? num(totalLinea(l)) : '', styles: { ...estilo, halign: 'right', lineWidth: { ...lados, right: grueso } } },
+    ];
+  };
+
   const filas: CellDef[][] = [];
   q.secciones.forEach((s, i) => {
     const sub = subtotalSeccion(s);
+    const lineas = lineasResumen(s);
     filas.push([
       {
         content: `${i + 1}.0`,
-        rowSpan: s.lineas.length + 2,
+        rowSpan: lineas.length + 2,
         styles: { halign: 'center', valign: 'middle', fontStyle: 'bold', fontSize: 9.5, lineWidth: { top: grueso, bottom: grueso, left: grueso, right: grueso } },
       },
       { content: s.titulo.toUpperCase(), styles: { fontStyle: 'bold', fillColor: CELESTE, lineWidth: { top: grueso, left: fino } } },
       ...[0, 1, 2, 3].map(() => ({ content: '', styles: { fillColor: CELESTE, lineWidth: { top: grueso } } })),
     ]);
-    for (const l of s.lineas) {
-      filas.push([
-        { content: l.descripcion, styles: { lineWidth: lados } },
-        { content: l.unidad, styles: { halign: 'center', lineWidth: lados } },
-        { content: cant(l.cantidad), styles: { halign: 'center', lineWidth: lados } },
-        { content: num(l.precio), styles: { halign: 'right', lineWidth: lados } },
-        { content: num(totalLinea(l)), styles: { halign: 'right', lineWidth: { ...lados, right: grueso } } },
-      ]);
-    }
+    for (const l of lineas) filas.push(filaLinea(l, cant));
     const borde = { top: grueso, bottom: grueso, left: fino, right: fino };
     filas.push([
       { content: `SUB TOTAL ${mon}`, styles: { halign: 'right', fontStyle: 'bold', lineWidth: borde } },
@@ -249,6 +261,66 @@ export async function descargarCotizacionPdf(d: DatosCotizacionPdf): Promise<voi
       if (c) doc.text(c, W - M - 4, yb, { align: 'right' });
       yb += 4.4;
     }
+  }
+
+  // ── Hojas de DETALLE: una por cada área con grupos ─────────────
+  const cantDetalle = (n: number) => (Number.isInteger(n) ? n.toLocaleString('en-US') : num(n));
+  for (const s of q.secciones.filter(conDetalle)) {
+    doc.addPage();
+    const yd = cabecera(s.detalle?.trim() || s.titulo);
+    const filasDet: CellDef[][] = [];
+    s.grupos!.forEach((g, gi) => {
+      filasDet.push([
+        {
+          content: `${gi + 1}.0`,
+          rowSpan: g.lineas.length + 2,
+          styles: { halign: 'center', valign: 'middle', fontStyle: 'bold', fontSize: 9.5, lineWidth: { top: grueso, bottom: grueso, left: grueso, right: grueso } },
+        },
+        { content: g.titulo, styles: { fontStyle: 'bold', fillColor: CELESTE, lineWidth: { top: grueso, left: fino } } },
+        ...[0, 1, 2, 3].map(() => ({ content: '', styles: { fillColor: CELESTE, lineWidth: { top: grueso } } })),
+      ]);
+      for (const l of g.lineas) filasDet.push(filaLinea(l, cantDetalle));
+      const borde = { top: grueso, bottom: grueso, left: fino, right: fino };
+      filasDet.push([
+        { content: `Sub Total (${mon})`, styles: { halign: 'right', fontStyle: 'bold', lineWidth: borde } },
+        ...[0, 1, 2].map(() => ({ content: '', styles: { lineWidth: borde } })),
+        { content: num(subtotalGrupo(g)), styles: { halign: 'right', fontStyle: 'bold', lineWidth: { ...borde, right: grueso } } },
+      ]);
+    });
+    autoTable(doc, {
+      startY: yd,
+      margin: { left: M, right: M, top: 16, bottom: 16 },
+      theme: 'plain',
+      head: [
+        [
+          { content: 'Item', rowSpan: 2, styles: encabezado },
+          { content: 'Descripción', rowSpan: 2, styles: encabezado },
+          { content: 'Unidad', rowSpan: 2, styles: encabezado },
+          { content: 'Cant.', rowSpan: 2, styles: encabezado },
+          { content: 'Precio Venta', colSpan: 2, styles: encabezado },
+        ],
+        [
+          { content: 'Unitario', styles: encabezado },
+          { content: 'Total', styles: encabezado },
+        ],
+      ],
+      body: filasDet,
+      styles: { font: 'helvetica', fontSize: 8.3, cellPadding: { top: 0.45, bottom: 0.45, left: 1.4, right: 1.4 }, textColor: NEGRO, lineColor: NEGRO, overflow: 'linebreak' },
+      columnStyles: { 0: { cellWidth: 16 }, 2: { cellWidth: 18 }, 3: { cellWidth: 16 }, 4: { cellWidth: 25 }, 5: { cellWidth: 28 } },
+    });
+    let yi = finTabla();
+    if (yi + 22 > H - 12) {
+      doc.addPage();
+      yi = 18;
+    }
+    // "Inversión Total, en US$" alineada con la columna Total
+    doc.setDrawColor(...NEGRO).setLineWidth(grueso).rect(M, yi, W - 2 * M, 6);
+    doc.line(W - M - 28, yi, W - M - 28, yi + 6);
+    doc.setFont('helvetica', 'bold').setFontSize(9);
+    doc.text(`Inversión Total, en ${mon}`, W - M - 30, yi + 4.2, { align: 'right' });
+    doc.text(num(subtotalSeccion(s)), W - M - 1.5, yi + 4.2, { align: 'right' });
+    doc.setTextColor(...ROJO).text('Notas : Los precios no incluyen el IGV', M + 2, yi + 16);
+    doc.setTextColor(...NEGRO);
   }
 
   // ── Marco negro y numeración de páginas ────────────────────────

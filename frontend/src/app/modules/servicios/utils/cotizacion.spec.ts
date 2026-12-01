@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Cotizacion } from '../models/cotizacion.model';
-import { hitosConMonto, numeroCotizacion, problemasCotizacion, sumaHitos, totalesCotizacion, venceEl } from './cotizacion';
+import type { Cotizacion, SeccionCot } from '../models/cotizacion.model';
+import { hitosConMonto, lineasResumen, numeroCotizacion, problemasCotizacion, subtotalGrupo, subtotalSeccion, sumaHitos, totalesCotizacion, totalLinea, venceEl } from './cotizacion';
 
 const base: Cotizacion = {
   id: 'x',
@@ -42,6 +42,49 @@ describe('cotización', () => {
     expect(t.valorVenta).toBe(30143.53);
     expect(t.igv).toBe(5425.84);
     expect(t.total).toBe(35569.37);
+  });
+
+  it('total de línea como el Excel: cantidad × precio exacto (60 × 42.353 = 2,541.18)', () => {
+    expect(totalLinea({ cantidad: 60, precio: 42.353 })).toBe(2541.18);
+    expect(totalLinea({ cantidad: 3, precio: 9, tipo: 'texto' })).toBe(0);
+  });
+
+  it('con hoja de detalle: el resumen se arma solo (desglosado y resumido en GLB.)', () => {
+    const s: SeccionCot = {
+      id: 'a',
+      titulo: 'Cámara #1',
+      lineas: [],
+      grupos: [
+        {
+          id: 'g1',
+          titulo: 'Equipos de frío',
+          resumir: false,
+          lineas: [
+            { id: '1', descripcion: '- Unidad Cond. 12HP', unidad: 'u.', cantidad: 2, precio: 12250 },
+            { id: '2', descripcion: 'Incluye:', unidad: '', cantidad: 0, precio: 0, tipo: 'texto' },
+            { id: '3', descripcion: 'Compresor Bitzer', unidad: '', cantidad: 0, precio: 0, tipo: 'texto', sangria: 1 },
+          ],
+        },
+        {
+          id: 'g2',
+          titulo: 'Montaje',
+          resumir: true,
+          lineas: [
+            { id: '4', descripcion: 'Materiales', unidad: 'glb.', cantidad: 1, precio: 600 },
+            { id: '5', descripcion: 'Tubería FN', unidad: 'glb.', cantidad: 1, precio: 0 },
+            { id: '6', descripcion: 'Instalación', unidad: 'glb.', cantidad: 1, precio: 300 },
+          ],
+        },
+      ],
+    };
+    const r = lineasResumen(s);
+    expect(r.map((l) => [l.descripcion, l.unidad, l.cantidad, l.precio])).toEqual([
+      ['Equipos de frío', '', 0, 0],
+      ['- Unidad Cond. 12HP', 'u.', 2, 12250],
+      ['Montaje', 'GLB.', 1, 900],
+    ]);
+    expect(subtotalGrupo(s.grupos![1])).toBe(900);
+    expect(subtotalSeccion(s)).toBe(25400);
   });
 
   it('margen solo con las líneas que tienen costo', () => {
