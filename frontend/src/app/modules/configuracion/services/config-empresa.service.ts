@@ -1,6 +1,7 @@
-import { effect, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { ApiService } from '../../../core/api/services/api.service';
 import { EmpresaActualService } from '../../../core/empresa/services/empresa-actual.service';
+import { fijarLogoEmpresa } from '../../../shared/utils/logo-empresa';
 
 export interface CuentaBancaria {
   banco: string;
@@ -23,6 +24,10 @@ export interface ConfigEmpresa {
   cotValidezServ: number;
   cotDetraccion: number;
   cotNotas: string;
+  /** Ruta del logo en el almacenamiento privado (null = el de COLDWORK). */
+  logo?: string | null;
+  /** Enlace firmado para mostrarlo (vence en 1 h; se renueva al recargar). */
+  logoUrl?: string | null;
 }
 
 export const CONFIG_POR_DEFECTO: ConfigEmpresa = {
@@ -63,18 +68,33 @@ export class ConfigEmpresaService {
     });
   }
 
+  /** Logo para mostrar (enlace firmado); null = el de COLDWORK. */
+  readonly logoUrl = computed(() => this.config().logoUrl ?? null);
+
   async recargar() {
     try {
-      this.config.set({ ...CONFIG_POR_DEFECTO, ...(await this.api.get<ConfigEmpresa>('/empresas/actual/config')) });
+      const c = { ...CONFIG_POR_DEFECTO, ...(await this.api.get<ConfigEmpresa>('/empresas/actual/config')) };
+      this.config.set(c);
+      fijarLogoEmpresa(c.logoUrl ?? null);
     } catch {
       this.config.set(CONFIG_POR_DEFECTO);
+      fijarLogoEmpresa(null);
     } finally {
       this.cargada.set(true);
     }
   }
 
   async guardar(c: ConfigEmpresa) {
-    await this.api.put<void>('/empresas/actual/config', c);
-    this.config.set(structuredClone(c));
+    const datos = { ...c };
+    delete datos.logo;
+    delete datos.logoUrl;
+    await this.api.put<void>('/empresas/actual/config', datos);
+    this.config.update((x) => ({ ...structuredClone(c), logo: x.logo, logoUrl: x.logoUrl }));
+  }
+
+  /** Fija el logo ya subido (o lo quita con null) y recarga para obtener su enlace. */
+  async guardarLogo(ruta: string | null) {
+    await this.api.put<void>('/empresas/actual/logo', { ruta });
+    await this.recargar();
   }
 }

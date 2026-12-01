@@ -88,15 +88,27 @@ export class EmpresasService {
   }
 
   /** Configuración de la empresa (contacto, cuentas, valores de cotización). Si no la guardó, valores por defecto. */
-  async config(u: UsuarioActual, empresaId: string): Promise<ConfigEmpresaDto> {
+  async config(u: UsuarioActual, empresaId: string): Promise<ConfigEmpresaDto & { logoUrl: string | null }> {
     const f = datosOError(
       await this.supabase.paraUsuario(u.token).from('empresa_config').select('*').eq('empresa_id', empresaId).maybeSingle(),
     ) as Record<string, unknown> | null;
-    return aConfig(f);
+    const config = aConfig(f);
+    // Enlace firmado (1 h) para mostrar el logo privado sin que el navegador cargue más librerías
+    let logoUrl: string | null = null;
+    if (config.logo) {
+      const r = await this.supabase.paraUsuario(u.token).storage.from('empresa-logos').createSignedUrl(config.logo, 3600);
+      logoUrl = r.data?.signedUrl ?? null;
+    }
+    return Object.assign(config, { logoUrl });
   }
 
   async guardarConfig(u: UsuarioActual, empresaId: string, dto: ConfigEmpresaDto): Promise<void> {
     datosOError(await this.supabase.paraUsuario(u.token).rpc('empresa_guardar_config', { p_empresa: empresaId, p_datos: dto }));
+  }
+
+  /** Fija el logo ya subido al almacenamiento privado (o lo quita con null). */
+  async guardarLogo(u: UsuarioActual, empresaId: string, ruta: string | null): Promise<void> {
+    datosOError(await this.supabase.paraUsuario(u.token).rpc('empresa_guardar_logo', { p_empresa: empresaId, p_ruta: ruta }));
   }
 }
 
@@ -118,5 +130,6 @@ export function aConfig(f: Record<string, unknown> | null): ConfigEmpresaDto {
     cotValidezServ: Number(f?.['cot_validez_serv'] ?? 7),
     cotDetraccion: Number(f?.['cot_detraccion'] ?? 12),
     cotNotas: texto(f?.['cot_notas'], 'No incluye obras civiles ni acometidas eléctricas.'),
+    logo: typeof f?.['logo'] === 'string' ? f['logo'] : null,
   };
 }

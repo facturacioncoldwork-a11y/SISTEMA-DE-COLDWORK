@@ -1,3 +1,4 @@
+import { encajar, logoParaPdf } from '../../../shared/utils/logo-empresa';
 import type { CellDef } from 'jspdf-autotable';
 import { DOCUMENTO_OC } from '../../logistica/config/documento-oc';
 import type { Cotizacion, LineaCot } from '../models/cotizacion.model';
@@ -37,21 +38,6 @@ const num = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2,
 /** Cantidades como en el Excel: 2.0 */
 const cant = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 3 });
 
-async function cargarLogo(): Promise<string | null> {
-  try {
-    const r = await fetch(new URL(DOCUMENTO_OC.logo, document.baseURI).href, { cache: 'force-cache' });
-    if (!r.ok || !(r.headers.get('content-type') ?? '').startsWith('image/')) return null;
-    const blob = await r.blob();
-    return await new Promise((ok) => {
-      const lector = new FileReader();
-      lector.onload = () => ok(lector.result as string);
-      lector.onerror = () => ok(null);
-      lector.readAsDataURL(blob);
-    });
-  } catch {
-    return null;
-  }
-}
 
 export async function descargarCotizacionPdf(d: DatosCotizacionPdf): Promise<void> {
   const [{ jsPDF }, { autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
@@ -64,7 +50,7 @@ export async function descargarCotizacionPdf(d: DatosCotizacionPdf): Promise<voi
   const mon = q.moneda === 'USD' ? 'US$' : 'S/';
   const finTabla = () => (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
 
-  const logo = await cargarLogo();
+  const logo = await logoParaPdf();
   const direccion = (d.empresa.direccion || DOCUMENTO_OC.direccion).toUpperCase();
 
   /**
@@ -83,7 +69,10 @@ export async function descargarCotizacionPdf(d: DatosCotizacionPdf): Promise<voi
 
   /** Encabezado de cada hoja (resumen y detalle): logo, empresa, título y datos del cliente. */
   const cabecera = (proyecto: string): number => {
-    if (logo) doc.addImage(logo, 'PNG', M, 13, 64, 15.1, undefined, 'FAST');
+    if (logo) {
+      const t = encajar(logo, 64, 20);
+      doc.addImage(logo.data, 'PNG', M, 13, t.ancho, t.alto, undefined, 'FAST');
+    }
     else doc.setFont('helvetica', 'bold').setFontSize(20).setTextColor(...CELESTE).text('COLD WORK', M, 24);
     doc.setTextColor(...NEGRO).setFont('helvetica', 'bold').setFontSize(9.5);
     let yh = 15;

@@ -61,4 +61,14 @@ export class ConfigEmpresaDto {
   @ApiProperty() @IsInt() @Min(1) @Max(365) cotValidezServ!: number;
   @ApiProperty() @IsNumber() @Min(0) @Max(100) cotDetraccion!: number;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(1000) cotNotas!: string;
+
+  /** Solo lectura aquí: el logo se cambia con PUT /empresas/actual/logo. */
+  @ApiPropertyOptional({ nullable: true, type: String }) @IsOptional() @IsString() @MaxLength(200) logo?: string | null;
+}
+
+export class LogoDto {
+  @ApiPropertyOptional({ nullable: true, type: String, description: 'Ruta en el bucket empresa-logos; null para quitarlo' })
+  @IsOptional()
+  @Matches(/^[0-9a-f-]{36}\/[A-Za-z0-9_.-]{1,120}$/, { message: 'Ruta de logo inválida' })
+  ruta!: string | null;
 }

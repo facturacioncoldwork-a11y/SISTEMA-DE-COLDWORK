@@ -1,21 +1,18 @@
-import { Component, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { ConfigEmpresaService } from '../../../modules/configuracion/services/config-empresa.service';
+import { LOGO_POR_DEFECTO } from '../../utils/logo-empresa';
 
 /**
- * Logo oficial de COLD WORK (public/documentos/logo-coldwork.png).
- * Va sobre una "pastilla" blanca para que se lea igual sobre fondos oscuros.
- * El mismo archivo lo usa el PDF de la orden de compra.
+ * Logo de la empresa: el que subió en Sistema → Configuración o, si no subió ninguno, el de
+ * COLDWORK. Va sobre una "pastilla" blanca para que se lea igual sobre fondos oscuros.
+ * El mismo logo sale en todos los PDF (cotizaciones, órdenes de compra, informes, guías).
  */
 @Component({
   selector: 'app-logo',
   template: `
     <span class="pastilla" [class.plano]="plano()" [style.height]="alto()">
-      @if (!falla()) {
-        <img
-          src="documentos/logo-coldwork.png"
-          alt="COLD WORK Refrigeración Industrial"
-          (error)="falla.set(true)"
-          draggable="false"
-        />
+      @if (src(); as s) {
+        <img [src]="s" alt="Logo de la empresa" (error)="fallo(s)" draggable="false" />
       } @else {
         <b>COLD WORK</b>
       }
@@ -42,6 +39,8 @@ import { Component, input, signal } from '@angular/core';
     img {
       height: 100%;
       width: auto;
+      max-width: 100%;
+      object-fit: contain;
       display: block;
     }
     b {
@@ -52,9 +51,19 @@ import { Component, input, signal } from '@angular/core';
   `,
 })
 export class Logo {
+  private readonly config = inject(ConfigEmpresaService);
   /** Alto total, ej. '2.6rem'. */
   readonly alto = input('2.6rem');
   /** Sin fondo blanco (para fondos claros). */
   readonly plano = input(false);
-  protected readonly falla = signal(false);
+
+  private readonly fallidos = signal<string[]>([]);
+  /** Logo de la empresa; si no carga, el de COLDWORK; si tampoco, el nombre. */
+  protected readonly src = computed(() =>
+    [this.config.logoUrl(), LOGO_POR_DEFECTO].find((s): s is string => !!s && !this.fallidos().includes(s)) ?? null,
+  );
+
+  protected fallo(s: string) {
+    this.fallidos.update((l) => [...l, s]);
+  }
 }

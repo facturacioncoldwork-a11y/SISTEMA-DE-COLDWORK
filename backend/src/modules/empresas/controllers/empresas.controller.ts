@@ -12,6 +12,7 @@ import {
   ActualizarEmpresaDto,
   ConfigEmpresaDto,
   CrearEmpresaDto,
+  LogoDto,
   EmpresaCreadaDto,
   EmpresaRespuestaDto,
   MiEmpresaDto,
@@ -74,5 +75,14 @@ export class EmpresasController {
   @ApiHeader(CABECERA_EMPRESA)
   guardarConfig(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual, @Body() dto: ConfigEmpresaDto) {
     return this.empresas.guardarConfig(u, e.id, dto);
+  }
+
+  /** Logo de la empresa (sale en el menú y en todos los PDF). Solo dueño o administrador. */
+  @Put('actual/logo')
+  @HttpCode(204)
+  @RequiereEmpresa(Rol.Dueno, Rol.Admin)
+  @ApiHeader(CABECERA_EMPRESA)
+  guardarLogo(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual, @Body() dto: LogoDto) {
+    return this.empresas.guardarLogo(u, e.id, dto.ruta ?? null);
   }
 }

@@ -1,3 +1,4 @@
+import { encajar, logoParaPdf } from '../../../shared/utils/logo-empresa';
 import { DOCUMENTO_OC } from '../../logistica/config/documento-oc';
 import { ATS, MEDICIONES, TIPOS_SERVICIO } from '../data/catalogos';
 import type { Cliente, Equipo, OrdenTrabajo, Tecnico } from '../models/servicios.model';
@@ -44,21 +45,6 @@ async function aJpeg(url: string, maximo = 1200): Promise<{ data: string; w: num
   }
 }
 
-async function cargarLogo(): Promise<string | null> {
-  try {
-    const r = await fetch(new URL(DOCUMENTO_OC.logo, document.baseURI).href, { cache: 'force-cache' });
-    if (!r.ok || !(r.headers.get('content-type') ?? '').startsWith('image/')) return null;
-    const blob = await r.blob();
-    return await new Promise((ok) => {
-      const lector = new FileReader();
-      lector.onload = () => ok(lector.result as string);
-      lector.onerror = () => ok(null);
-      lector.readAsDataURL(blob);
-    });
-  } catch {
-    return null;
-  }
-}
 
 export async function descargarInformePdf(d: DatosInformePdf): Promise<void> {
   const [{ jsPDF }, { autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
@@ -70,8 +56,11 @@ export async function descargarInformePdf(d: DatosInformePdf): Promise<void> {
   const i = o.informe;
 
   // ── Encabezado ────────────────────────────────────────────────
-  const logo = await cargarLogo();
-  if (logo) doc.addImage(logo, 'PNG', M, 10, 52, 12.3, undefined, 'FAST');
+  const logo = await logoParaPdf();
+  if (logo) {
+    const t = encajar(logo, 52, 16);
+    doc.addImage(logo.data, 'PNG', M, 10, t.ancho, t.alto, undefined, 'FAST');
+  }
   else doc.setFont('helvetica', 'bold').setFontSize(18).setTextColor(...AZUL).text('COLD WORK', M, 19);
   doc.setFont('helvetica', 'normal').setFontSize(7).setTextColor(...GRIS);
   doc.text(DOCUMENTO_OC.direccion, M, 27);

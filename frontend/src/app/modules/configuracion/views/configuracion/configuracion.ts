@@ -5,11 +5,25 @@ import { MessageService } from 'primeng/api';
 import { mensajeError } from '../../../../core/api/errores';
 import { AuthService } from '../../../../core/auth/services/auth.service';
 import { EmpresaActualService } from '../../../../core/empresa/services/empresa-actual.service';
+import { SupabaseService } from '../../../../core/supabase/services/supabase.service';
+import { Logo } from '../../../../shared/components/logo/logo';
 import type { Empresa } from '../../../empresas/models/empresa.model';
 import { EmpresasService } from '../../../empresas/services/empresas.service';
 import { ConfigEmpresaService, type ConfigEmpresa, type CuentaBancaria } from '../../services/config-empresa.service';
 
 const RUC = /^(10|15|17|20)\d{9}$/;
+
+/** Logo a PNG de máx. 900 × 300 px (conserva el fondo transparente). */
+async function logoEnPng(archivo: File): Promise<Blob> {
+  const img = await createImageBitmap(archivo);
+  const escala = Math.min(1, 900 / img.width, 300 / img.height);
+  const lienzo = document.createElement('canvas');
+  lienzo.width = Math.round(img.width * escala);
+  lienzo.height = Math.round(img.height * escala);
+  lienzo.getContext('2d')!.drawImage(img, 0, 0, lienzo.width, lienzo.height);
+  img.close();
+  return new Promise((ok, mal) => lienzo.toBlob((b) => (b ? ok(b) : mal(new Error('No se pudo leer la imagen'))), 'image/png'));
+}
 const CUENTA = /^[0-9][0-9 -]{4,28}[0-9]$/;
 /** Vacío, o 20 dígitos con guiones o espacios opcionales (como lo escriben los bancos). */
 const CCI = /^$|^(?=(?:[^0-9]*[0-9]){20}[^0-9]*$)[0-9 -]+$/;
@@ -20,7 +34,7 @@ const CCI = /^$|^(?=(?:[^0-9]*[0-9]){20}[^0-9]*$)[0-9 -]+$/;
  */
 @Component({
   selector: 'app-configuracion',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, Logo],
   template: `
     <div class="lg">
       <header class="lg-hero">
@@ -37,6 +51,25 @@ const CCI = /^$|^(?=(?:[^0-9]*[0-9]){20}[^0-9]*$)[0-9 -]+$/;
         @if (!listo()) {
           <div class="lg-vacio"><i class="pi pi-spin pi-spinner"></i><h4>Cargando…</h4></div>
         } @else {
+          <section class="lg-card logo-card">
+            <div class="lg-card__head"><div><h3>Logo de la empresa</h3><p>Sale en el menú y en todos los documentos: cotizaciones, órdenes de compra, informes y guías</p></div></div>
+            <div class="logo-fila">
+              <div class="vista"><app-logo alto="4.2rem" /></div>
+              <div class="logo-acciones">
+                @if (puedeEditar()) {
+                  <label class="lg-cta" [class.deshabilitado]="subiendoLogo()">
+                    <i [class]="subiendoLogo() ? 'pi pi-spin pi-spinner' : 'pi pi-upload'"></i> {{ configSvc.config().logo ? 'Cambiar logo' : 'Subir logo' }}
+                    <input type="file" accept="image/png,image/jpeg,image/webp" (change)="subirLogo($event)" [disabled]="subiendoLogo()" hidden />
+                  </label>
+                  @if (configSvc.config().logo) {
+                    <button type="button" class="lg-cta lg-cta--suave" (click)="quitarLogo()" [disabled]="subiendoLogo()"><i class="pi pi-undo"></i> Volver al logo de COLDWORK</button>
+                  }
+                }
+                <small>PNG con fondo transparente o blanco, horizontal (ej. 900 × 250 px). Se ajusta solo, sin deformarse.</small>
+              </div>
+            </div>
+          </section>
+
           <form class="rejilla" (ngSubmit)="guardar()">
             <section class="lg-card">
               <div class="lg-card__head"><div><h3>Datos de la empresa</h3><p>Salen en cotizaciones, órdenes de compra e informes</p></div></div>
@@ -145,11 +178,18 @@ const CCI = /^$|^(?=(?:[^0-9]*[0-9]){20}[^0-9]*$)[0-9 -]+$/;
     .puntos { list-style: none; margin: 0 0 0.9rem; padding: 0; display: grid; gap: 0.55rem; font-size: 0.85rem; }
     .puntos li { display: flex; gap: 0.55rem; }
     .puntos i { color: var(--lg-blue); margin-top: 0.15rem; }
+    .logo-card { margin-bottom: 1rem; }
+    .logo-fila { display: flex; gap: 1.2rem; align-items: center; flex-wrap: wrap; }
+    .vista { padding: 0.8rem 1rem; border-radius: 0.8rem; background: linear-gradient(135deg, #0b1b2b, #1e3a8a); }
+    .logo-acciones { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; flex: 1; }
+    .logo-acciones small { flex-basis: 100%; color: var(--lg-muted); font-size: 0.78rem; }
+    .deshabilitado { opacity: 0.6; pointer-events: none; }
   `,
 })
 export class Configuracion implements OnInit {
   private readonly empresasApi = inject(EmpresasService);
-  private readonly configSvc = inject(ConfigEmpresaService);
+  protected readonly configSvc = inject(ConfigEmpresaService);
+  private readonly supabase = inject(SupabaseService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly avisos = inject(MessageService);
@@ -240,6 +280,46 @@ export class Configuracion implements OnInit {
       this.error.set(mensajeError(e) ?? 'No se pudo guardar. Revisa tu conexión.');
     } finally {
       this.guardando.set(false);
+    }
+  }
+
+  // ── Logo ──────────────────────────────────────────────────────
+  protected readonly subiendoLogo = signal(false);
+
+  /** Achica el logo (máx. 900 × 300 px, conserva la transparencia), lo sube y lo fija para toda la empresa. */
+  protected async subirLogo(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const archivo = input.files?.[0];
+    input.value = '';
+    const empresaId = this.empresa.id();
+    if (!archivo || !empresaId) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(archivo.type)) return this.error.set('El logo debe ser PNG, JPG o WebP.');
+    this.subiendoLogo.set(true);
+    this.error.set(null);
+    try {
+      const blob = await logoEnPng(archivo);
+      if (blob.size > 1_000_000) throw new Error('El logo pesa más de 1 MB: usa una imagen más pequeña.');
+      const ruta = `${empresaId}/logo-${crypto.randomUUID()}.png`;
+      const sb = await this.supabase.cliente();
+      const { error } = await sb.storage.from('empresa-logos').upload(ruta, blob, { contentType: 'image/png', upsert: false });
+      if (error) throw new Error('No se pudo subir el logo.');
+      await this.configSvc.guardarLogo(ruta);
+      this.avisos.add({ severity: 'success', summary: 'Logo actualizado', detail: 'Ya sale en el menú y en los documentos nuevos.', life: 3500 });
+    } catch (e) {
+      this.error.set(e instanceof Error ? e.message : (mensajeError(e) ?? 'No se pudo subir el logo.'));
+    } finally {
+      this.subiendoLogo.set(false);
+    }
+  }
+
+  protected async quitarLogo() {
+    this.subiendoLogo.set(true);
+    try {
+      await this.configSvc.guardarLogo(null);
+    } catch (e) {
+      this.error.set(mensajeError(e) ?? 'No se pudo quitar el logo.');
+    } finally {
+      this.subiendoLogo.set(false);
     }
   }
 

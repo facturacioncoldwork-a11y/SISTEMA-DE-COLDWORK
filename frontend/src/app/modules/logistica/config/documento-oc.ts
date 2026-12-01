@@ -3,9 +3,7 @@
  * La razón social y el RUC salen de la empresa actual; esto completa lo demás.
  * Cámbialo aquí si cambia la dirección, el gerente o las notas.
  *
- * Logo: guarda el logo oficial como `frontend/public/documentos/logo-coldwork.png`
- * (fondo blanco o transparente, ~600×200 px). Si no existe, el PDF dibuja el
- * nombre "COLD WORK – Refrigeración industrial".
+ * Logo: el que la empresa sube en Sistema → Configuración (shared/utils/logo-empresa).
  */
 export const DOCUMENTO_OC = {
   razonSocial: 'COLD WORK S.A.C.',
@@ -26,5 +24,4 @@ export const DOCUMENTO_OC = {
     'A cada despacho adjuntar una copia de la orden de compra',
     'A cada producto a despachar adjuntar Guía de Remisión y Factura',
   ],
-  logo: 'documentos/logo-coldwork.png',
 } as const;

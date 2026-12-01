@@ -1,3 +1,4 @@
+import { encajar, logoParaPdf } from '../../../shared/utils/logo-empresa';
 import { DOCUMENTO_OC } from '../config/documento-oc';
 
 /**
@@ -52,24 +53,6 @@ export function totalesOrden(items: DatosOrdenPdf['items']) {
   return { base: base / 100, igv: igv / 100, total: (base + igv) / 100 };
 }
 
-/** Logo oficial si existe en public/documentos; si no, null (se dibuja el nombre). */
-async function cargarLogo(): Promise<string | null> {
-  try {
-    const r = await fetch(new URL(DOCUMENTO_OC.logo, document.baseURI).href, {
-      cache: 'force-cache',
-    });
-    if (!r.ok || !(r.headers.get('content-type') ?? '').startsWith('image/')) return null;
-    const blob = await r.blob();
-    return await new Promise((ok) => {
-      const lector = new FileReader();
-      lector.onload = () => ok(lector.result as string);
-      lector.onerror = () => ok(null);
-      lector.readAsDataURL(blob);
-    });
-  } catch {
-    return null;
-  }
-}
 
 export async function crearPdfOrden(
   d: DatosOrdenPdf,
@@ -85,10 +68,11 @@ export async function crearPdfOrden(
   const simbolo = d.moneda === 'USD' ? '$' : 'S/';
 
   // ---------- Encabezado ----------
-  const logo = await cargarLogo();
+  const logo = await logoParaPdf();
   if (logo) {
-    // 322×76 px → 58 × 13.7 mm, misma proporción
-    doc.addImage(logo, 'PNG', M, 9, 58, 13.7, undefined, 'FAST');
+    // Logo de la empresa (Configuración), sin deformarlo
+    const t = encajar(logo, 58, 16);
+    doc.addImage(logo.data, 'PNG', M, 9, t.ancho, t.alto, undefined, 'FAST');
   } else {
     dibujarCopo(doc, M + 6.5, 16.5, 5.2);
     doc
