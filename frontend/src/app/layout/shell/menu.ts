@@ -37,6 +37,7 @@ export const MENU: GrupoMenu[] = [
       { etiqueta: 'Compras', icono: 'pi pi-arrow-down-left', ruta: '/finanzas/compras', area: 'contabilidad' },
       { etiqueta: 'Cuentas por cobrar', icono: 'pi pi-inbox', ruta: '/finanzas/cuentas-cobrar', area: 'finanzas' },
       { etiqueta: 'Cuentas por pagar', icono: 'pi pi-send', ruta: '/finanzas/cuentas-pagar', area: 'finanzas' },
+      { etiqueta: 'Viáticos y rendiciones', icono: 'pi pi-wallet', ruta: '/rendiciones/revision', area: 'finanzas' },
     ],
   },
   {
@@ -44,6 +45,7 @@ export const MENU: GrupoMenu[] = [
     items: [
       { etiqueta: 'Asientos y libros', icono: 'pi pi-book', ruta: '/contabilidad', area: 'contabilidad' },
       { etiqueta: 'Reportes', icono: 'pi pi-chart-bar', ruta: '/reportes', area: 'contabilidad' },
+      { etiqueta: 'Rendiciones por revisar', icono: 'pi pi-inbox', ruta: '/rendiciones/revision', area: 'contabilidad' },
     ],
   },
   {
@@ -71,6 +73,7 @@ export const MENU: GrupoMenu[] = [
       { etiqueta: 'Área técnica', icono: 'pi pi-wrench', ruta: '/servicios', area: 'tecnica' },
       { etiqueta: 'Asistencia', icono: 'pi pi-id-card', ruta: '/personal', area: 'personal', exacta: true },
       { etiqueta: 'Marcar asistencia', icono: 'pi pi-mobile', ruta: '/personal/marcar' },
+      { etiqueta: 'Mis viáticos', icono: 'pi pi-wallet', ruta: '/rendiciones', exacta: true },
     ],
   },
   {

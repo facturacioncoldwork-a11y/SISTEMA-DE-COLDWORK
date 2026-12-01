@@ -62,7 +62,8 @@ export class FotosService {
   }
 }
 
-async function comprimir(archivo: File): Promise<Blob> {
+/** Achica la foto en el celular (lado mayor 1600 px, JPEG 80 %): sube rápido con datos móviles. */
+export async function comprimir(archivo: File): Promise<Blob> {
   const img = await createImageBitmap(archivo);
   const escala = Math.min(1, LADO_MAX / Math.max(img.width, img.height));
   const lienzo = document.createElement('canvas');

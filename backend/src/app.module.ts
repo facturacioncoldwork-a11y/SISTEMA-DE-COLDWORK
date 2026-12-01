@@ -15,6 +15,7 @@ import { FinanzasModule } from './modules/finanzas/finanzas.module.js';
 import { LogisticaModule } from './modules/logistica/logistica.module.js';
 import { OperacionesModule } from './modules/operaciones/operaciones.module.js';
 import { PreciosModule } from './modules/precios/precios.module.js';
+import { RendicionesModule } from './modules/rendiciones/rendiciones.module.js';
 
 /**
  * Módulo raíz. Cada módulo de negocio del ERP (terceros, caja, ventas,
@@ -74,6 +75,7 @@ import { PreciosModule } from './modules/precios/precios.module.js';
     AsistenciaModule,
     OperacionesModule,
     PreciosModule,
+    RendicionesModule,
   ],
 })
 export class AppModule {}

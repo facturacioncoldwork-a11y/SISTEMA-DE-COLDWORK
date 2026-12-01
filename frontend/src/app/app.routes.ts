@@ -9,6 +9,7 @@ import { EQUIPO_ROUTES } from './modules/equipo/equipo.routes';
 import { FINANZAS_ROUTES } from './modules/finanzas/finanzas.routes';
 import { LOGISTICA_ROUTES } from './modules/logistica/logistica.routes';
 import { PERSONAL_ROUTES } from './modules/personal/personal.routes';
+import { RENDICIONES_ROUTES } from './modules/rendiciones/rendiciones.routes';
 import { REPORTES_ROUTES } from './modules/reportes/reportes.routes';
 import { PROYECTOS_ROUTES } from './modules/servicios/proyectos.routes';
 import { SERVICIOS_ROUTES } from './modules/servicios/servicios.routes';
@@ -47,6 +48,7 @@ export const routes: Routes = [
       ...PROYECTOS_ROUTES,
       ...SERVICIOS_ROUTES,
       ...PERSONAL_ROUTES,
+      ...RENDICIONES_ROUTES,
       {
         path: 'configuracion',
         canActivate: [soloAdmin],
