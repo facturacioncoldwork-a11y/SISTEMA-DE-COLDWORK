@@ -85,7 +85,11 @@
               @for (l of s.lineas; track l.id; let li = $index) {
                 <tr>
                   @if (editable()) {
-                    <td><input [ngModel]="l.descripcion" (ngModelChange)="linea(si, li, { descripcion: $event })" placeholder="Descripción" [title]="l.descripcion" /></td>
+                    <td>
+                      <input [ngModel]="l.descripcion" (ngModelChange)="linea(si, li, { descripcion: $event })" placeholder="Descripción (te sugiero precios al escribir)" [title]="l.descripcion"
+                        (focus)="lineaActiva.set(l.id)" (blur)="lineaActiva.set(null)" autocomplete="off" />
+                      <app-sugerencias-precio [texto]="l.descripcion" [moneda]="c()!.moneda" [activo]="lineaActiva() === l.id" (elegir)="usarSugerencia(si, li, $event)" />
+                    </td>
                     <td class="u">
                       <select [ngModel]="l.unidad" (ngModelChange)="linea(si, li, { unidad: $event })">
                         @for (u of unidades; track u) { <option [value]="u">{{ u }}</option> }

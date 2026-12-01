@@ -62,6 +62,14 @@ export const LOGISTICA_ROUTES: Routes = [
         loadComponent: () => import('./views/proveedores/proveedores').then((m) => m.Proveedores),
       },
       {
+        path: 'precios',
+        data: {
+          titulo: 'Precios de proveedores',
+          sub: 'Quién te cotizó cada producto, a cuánto, si subió y a quién llamar.',
+        },
+        loadComponent: () => import('./views/precios/precios').then((m) => m.Precios),
+      },
+      {
         path: 'almacenes',
         data: {
           titulo: 'Almacenes',

@@ -37,6 +37,7 @@ export class Logistica {
     { ruta: '/logistica/salidas', etiqueta: 'Salidas', icono: 'pi pi-upload' },
     { ruta: '/logistica/ordenes-compra', etiqueta: 'Órdenes de compra', icono: 'pi pi-file-edit' },
     { ruta: '/logistica/proveedores', etiqueta: 'Proveedores', icono: 'pi pi-truck' },
+    { ruta: '/logistica/precios', etiqueta: 'Precios', icono: 'pi pi-tags' },
     { ruta: '/logistica/almacenes', etiqueta: 'Almacenes', icono: 'pi pi-warehouse' },
   ];
   /** Pagos a proveedores y asistencia: solo los ve el dueño (CEO). */

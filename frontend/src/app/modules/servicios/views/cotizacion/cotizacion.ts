@@ -9,6 +9,7 @@ import { mensajeError } from '../../../../core/api/errores';
 import { EmpresaActualService } from '../../../../core/empresa/services/empresa-actual.service';
 import { EmpresasService } from '../../../empresas/services/empresas.service';
 import { dinero, hoy } from '../../../finanzas/utils/calculos';
+import { SugerenciasPrecio, type Eleccion } from '../../../precios/components/sugerencias-precio/sugerencias-precio';
 import type { Cotizacion, LineaCot } from '../../models/cotizacion.model';
 import { CotizacionesStore } from '../../services/cotizaciones-store.service';
 import { ServiciosStore } from '../../services/servicios-store.service';
@@ -19,7 +20,7 @@ const UNIDADES = ['UND.', 'GLB.', 'SERV.', 'M', 'ML', 'KG', 'JGO.', 'SIS.'];
 /** Editor de una cotización (formato COLD WORK) y su paso a servicio cuando el cliente aprueba. */
 @Component({
   selector: 'app-cotizacion',
-  imports: [FormsModule, RouterLink, DialogModule],
+  imports: [FormsModule, RouterLink, DialogModule, SugerenciasPrecio],
   templateUrl: './cotizacion.html',
   styleUrl: './cotizacion.scss',
 })
@@ -91,6 +92,22 @@ export class CotizacionView {
 
   protected linea(si: number, li: number, cambios: Partial<LineaCot>) {
     this.editar((c) => Object.assign(c.secciones[si].lineas[li], cambios));
+  }
+
+  /** Línea donde se está escribiendo (muestra sus sugerencias de precio). */
+  protected readonly lineaActiva = signal<string | null>(null);
+
+  /** Llena la línea con lo elegido de la memoria de precios (unidad solo si es una de la lista). */
+  protected usarSugerencia(si: number, li: number, e: Eleccion) {
+    const unidad = e.unidad ? UNIDADES.find((u) => u.replace('.', '') === e.unidad!.toUpperCase().replace('.', '')) : undefined;
+    this.linea(si, li, {
+      ...(e.descripcion ? { descripcion: e.descripcion } : {}),
+      ...(unidad ? { unidad } : {}),
+      ...(e.costo !== undefined ? { costo: e.costo } : {}),
+      ...(e.precio !== undefined ? { precio: e.precio } : {}),
+    });
+    if (e.costo !== undefined) this.verCostos.set(true);
+    this.lineaActiva.set(null);
   }
 
   protected tituloSeccion(si: number, titulo: string) {
