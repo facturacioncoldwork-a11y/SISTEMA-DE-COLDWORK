@@ -60,7 +60,12 @@
               <option value="PEN">Soles (S/)</option>
             </select>
           </label>
+          <label class="ancho">Enviar orden a (correo)
+            <input type="email" maxlength="120" [ngModel]="q.enviarOrdenA" (ngModelChange)="campo('enviarOrdenA', $event)" [disabled]="!editable()"
+              [placeholder]="sim.datosPdf().enviarOrdenA || 'correo@tuempresa.com'" />
+          </label>
         </div>
+        <p class="nota-campo">Si lo dejas vacío sale el correo de Sistema → Configuración ({{ sim.datosPdf().enviarOrdenA || 'aún no configurado' }}).</p>
       </section>
 
       <!-- Secciones -->

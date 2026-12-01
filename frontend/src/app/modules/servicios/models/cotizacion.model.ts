@@ -70,6 +70,8 @@ export interface Cotizacion {
   estado: EstadoCotizacion;
   expedienteId?: string;
   motivoRechazo?: string;
+  /** Correo para recibir la orden en ESTA cotización; vacío = el de Configuración. */
+  enviarOrdenA?: string;
   /** Versión en la base (evita que dos personas se pisen los cambios). */
   version?: number;
 }

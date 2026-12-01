@@ -67,6 +67,20 @@ export async function descargarCotizacionPdf(d: DatosCotizacionPdf): Promise<voi
   const logo = await cargarLogo();
   const direccion = (d.empresa.direccion || DOCUMENTO_OC.direccion).toUpperCase();
 
+  /**
+   * Escribe un texto sin salirse del ancho: baja la letra hasta 6.5 pt y, si aún no entra,
+   * lo corta con "…" (un correo o un proyecto largo nunca cruza el marco).
+   */
+  const textoQueEntre = (texto: string, x: number, yy: number, ancho: number) => {
+    let tam = 8.8;
+    doc.setFont('helvetica', 'normal').setFontSize(tam);
+    while (doc.getTextWidth(texto) > ancho && tam > 6.5) doc.setFontSize((tam -= 0.3));
+    let t = texto;
+    while (doc.getTextWidth(t) > ancho && t.length > 4) t = `${t.slice(0, -2)}…`;
+    doc.text(t, x, yy);
+    doc.setFontSize(8.8);
+  };
+
   /** Encabezado de cada hoja (resumen y detalle): logo, empresa, título y datos del cliente. */
   const cabecera = (proyecto: string): number => {
     if (logo) doc.addImage(logo, 'PNG', M, 13, 64, 15.1, undefined, 'FAST');
@@ -93,14 +107,18 @@ export async function descargarCotizacionPdf(d: DatosCotizacionPdf): Promise<voi
       ['Validez de oferta', `${q.validezDias} días`],
       ['Enviar orden a', d.datos.enviarOrdenA],
     ];
+    // Columna derecha: etiqueta en 120 mm y valor desde 149 mm hasta el margen
+    const xEtqDer = 120;
+    const xValDer = 149;
     izq.forEach(([k, v], i) => {
-      doc.setFont('helvetica', 'bold').text(k, M + 2, y0 + i * 4.6);
-      doc.setFont('helvetica', 'normal').text(`: ${v ?? ''}`.slice(0, 80), M + 26, y0 + i * 4.6);
+      doc.setFont('helvetica', 'bold').setFontSize(8.8).text(k, M + 2, y0 + i * 4.6);
+      textoQueEntre(`: ${v ?? ''}`, M + 26, y0 + i * 4.6, xEtqDer - 3 - (M + 26));
     });
     der.forEach(([k, v], i) => {
-      doc.setFont('helvetica', 'bold').text(k, 132, y0 + i * 4.6);
-      doc.setFont('helvetica', 'normal').text(`: ${v ?? ''}`, 163, y0 + i * 4.6);
+      doc.setFont('helvetica', 'bold').setFontSize(8.8).text(k, xEtqDer, y0 + i * 4.6);
+      textoQueEntre(`: ${v ?? ''}`, xValDer, y0 + i * 4.6, W - M - 1 - xValDer);
     });
+    doc.setFontSize(8.8);
     return y0 + izq.length * 4.6 + 2;
   };
 

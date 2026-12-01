@@ -246,7 +246,7 @@ export class CotizacionView {
         cotizacion: c,
         cliente: this.servicios.cliente(c.clienteId),
         empresa: { razonSocial: empresa?.razonSocial ?? e?.razonSocial ?? '', ruc: empresa?.ruc ?? e?.ruc ?? null, direccion: empresa?.direccion },
-        datos: this.sim.datosPdf(),
+        datos: { ...this.sim.datosPdf(), enviarOrdenA: c.enviarOrdenA?.trim() || this.sim.datosPdf().enviarOrdenA },
       });
     } catch {
       this.avisos.add({ severity: 'error', summary: 'No se pudo generar el PDF', life: 4000 });

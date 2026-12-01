@@ -40,18 +40,18 @@ export const UNIDADES = ['UND.', 'GLB.', 'SERV.', 'M', 'M2', 'ML', 'KG', 'JGO.',
                 </div>
               </td>
               @if (l.tipo !== 'texto') {
-                <td class="u">
+                <td class="u" data-etq="Unidad">
                   <select [ngModel]="l.unidad" (ngModelChange)="cambiar(i, { unidad: $event })" aria-label="Unidad">
                     @for (u of unidades; track u) { <option [value]="u">{{ u }}</option> }
                     @if (!unidades.includes(l.unidad)) { <option [value]="l.unidad">{{ l.unidad }}</option> }
                   </select>
                 </td>
-                <td class="n"><input type="number" min="0" step="any" [ngModel]="l.cantidad" (ngModelChange)="cambiar(i, { cantidad: +$event })" aria-label="Cantidad" /></td>
-                <td class="p"><input type="number" min="0" step="any" [ngModel]="l.precio" (ngModelChange)="cambiar(i, { precio: +$event })" aria-label="Precio unitario" /></td>
+                <td class="n" data-etq="Cant."><input type="number" min="0" step="any" [ngModel]="l.cantidad" (ngModelChange)="cambiar(i, { cantidad: +$event })" aria-label="Cantidad" /></td>
+                <td class="p" data-etq="P. unitario"><input type="number" min="0" step="any" [ngModel]="l.precio" (ngModelChange)="cambiar(i, { precio: +$event })" aria-label="Precio unitario" /></td>
                 @if (verCostos()) {
-                  <td class="p interno-col"><input type="number" min="0" step="0.01" [ngModel]="l.costo" (ngModelChange)="cambiar(i, { costo: $event === '' ? null : +$event })" aria-label="Costo" /></td>
+                  <td class="p interno-col" data-etq="Costo"><input type="number" min="0" step="0.01" [ngModel]="l.costo" (ngModelChange)="cambiar(i, { costo: $event === '' ? null : +$event })" aria-label="Costo" /></td>
                 }
-                <td class="p total">{{ l.precio ? fmt(total(l)) : '' }}</td>
+                <td class="p total" data-etq="Total">{{ l.precio ? fmt(total(l)) : '' }}</td>
               }
               <td class="acc">
                 <span class="herr">
@@ -69,7 +69,7 @@ export const UNIDADES = ['UND.', 'GLB.', 'SERV.', 'M', 'M2', 'ML', 'KG', 'JGO.',
                 @if (verCostos()) {
                   <td class="p interno-col">{{ l.costo === null || l.costo === undefined ? '—' : fmt(l.costo) }}</td>
                 }
-                <td class="p total">{{ l.precio ? fmt(total(l)) : '' }}</td>
+                <td class="p total" data-etq="Total">{{ l.precio ? fmt(total(l)) : '' }}</td>
               }
               <td class="acc"></td>
             }
@@ -104,7 +104,19 @@ export const UNIDADES = ['UND.', 'GLB.', 'SERV.', 'M', 'M2', 'ML', 'KG', 'JGO.',
     .herr button { border: 0; background: transparent; cursor: pointer; color: var(--lg-muted); padding: 0.2rem 0.3rem; border-radius: 0.35rem; font: inherit; font-size: 0.78rem; }
     .herr button:hover, .herr button.on { background: var(--lg-soft); color: var(--lg-ink); }
     .enlace { border: 0; background: transparent; color: var(--lg-blue); cursor: pointer; font: inherit; font-size: 0.82rem; margin-right: 0.8rem; padding: 0.35rem 0; }
-  `,
+    /* Espacio angosto (celular o panel estrecho): cada fila como tarjeta, nada se encima */
+    :host { display: block; container-type: inline-size; }
+    @container (max-width: 760px) {
+      .lineas, .lineas tbody, .lineas tfoot { display: block; }
+      .lineas thead { display: none; }
+      .lineas tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem 0.5rem; padding: 0.55rem 0.2rem; border-bottom: 1px solid var(--lg-line); }
+      .lineas td { display: block; width: auto; border: 0; padding: 0; text-align: left; }
+      .lineas td:first-child, .lineas td.acc { grid-column: 1 / -1; }
+      .lineas td.acc { text-align: right; }
+      .lineas td[data-etq]::before { content: attr(data-etq); display: block; font-size: 0.7rem; color: var(--lg-muted); margin-bottom: 0.15rem; }
+      .lineas td.total { align-self: end; padding-bottom: 0.4rem; }
+      .lineas tfoot tr { display: block; border: 0; }
+    }  `,
 })
 export class TablaLineas {
   readonly lineas = input.required<LineaCot[]>();
