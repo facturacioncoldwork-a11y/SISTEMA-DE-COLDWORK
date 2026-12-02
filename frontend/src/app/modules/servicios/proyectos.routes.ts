@@ -15,22 +15,22 @@ export const PROYECTOS_ROUTES: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        data: { titulo: 'Panel de coordinación', sub: 'Qué espera al cliente, qué espera materiales y qué falta facturar o cobrar.' },
+        data: { titulo: 'Panel de coordinación', sub: 'Servicios pendientes de cliente, de materiales, de facturar y de cobrar.' },
         loadComponent: () => import('./views/expedientes/expedientes').then((m) => m.Expedientes),
       },
       {
         path: 'cotizaciones',
-        data: { titulo: 'Cotizaciones', sub: 'Propuestas para tus clientes, con su forma de pago y su PDF formal.' },
+        data: { titulo: 'Cotizaciones', sub: 'Propuestas a clientes con forma de pago y PDF.' },
         loadComponent: () => import('./views/cotizaciones/cotizaciones').then((m) => m.Cotizaciones),
       },
       {
         path: 'cotizaciones/:id',
-        data: { titulo: 'Cotización', sub: 'Secciones, precios, IGV y adelantos. Los costos internos no salen en el PDF.' },
+        data: { titulo: 'Cotización', sub: 'Secciones, precios, IGV y forma de pago.' },
         loadComponent: () => import('./views/cotizacion/cotizacion').then((m) => m.CotizacionView),
       },
       {
         path: 'servicios/:id',
-        data: { titulo: 'Servicio en curso', sub: 'Qué falta, quién lo hace, los pagos y todo lo que pasó, en un solo lugar.' },
+        data: { titulo: 'Servicio en curso', sub: 'Etapas, tareas, pagos e historial del servicio.' },
         loadComponent: () => import('./views/expediente/expediente').then((m) => m.ExpedienteView),
       },
     ],

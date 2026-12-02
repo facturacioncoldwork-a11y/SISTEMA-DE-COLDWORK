@@ -16,7 +16,7 @@ export const SERVICIOS_ROUTES: Routes = [
       },
       {
         path: 'ordenes/:id',
-        data: { titulo: 'Informe técnico', sub: 'Lo que el técnico encontró e hizo en campo, con fotos y firma del cliente.' },
+        data: { titulo: 'Informe técnico', sub: 'Diagnóstico, trabajos realizados, fotos y conformidad del cliente.' },
         loadComponent: () => import('./views/informe/informe').then((m) => m.InformeTecnico),
       },
       {

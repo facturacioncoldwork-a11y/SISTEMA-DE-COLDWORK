@@ -21,7 +21,7 @@ import { AsistenciaStore } from '../../services/asistencia-store.service';
           <div><label for="h-refd">Almuerzan normalmente desde</label><input id="h-refd" name="refd" type="time" [(ngModel)]="h.refrigerioDesde" /></div>
           <div><label for="h-refh">hasta</label><input id="h-refh" name="refh" type="time" [(ngModel)]="h.refrigerioHasta" /></div>
           <div><label for="h-ref">Refrigerio (min)</label><input id="h-ref" name="ref" type="number" min="45" [(ngModel)]="h.refrigerio" /></div>
-          <p class="full nota-ref">El refrigerio se descuenta por duración, sea a la hora que sea dentro de ese rango (a las 12, a la 1 o a las 2): nadie tiene que marcar salida ni regreso del almuerzo.</p>
+          <p class="full nota-ref">El refrigerio se descuenta automáticamente dentro de este rango; no se marca.</p>
           <div><label for="h-tol">Tolerancia (min)</label><input id="h-tol" name="tol" type="number" min="0" max="30" [(ngModel)]="h.tolerancia" /></div>
           @if (error(); as e) {
             <p class="error full"><i class="pi pi-exclamation-circle"></i> {{ e }}</p>
@@ -36,7 +36,6 @@ import { AsistenciaStore } from '../../services/asistencia-store.service';
           <li><label><input type="checkbox" [(ngModel)]="h.metodos.gps" /> <span><b>Celular + GPS</b><small>Técnicos en campo y oficina</small></span></label></li>
           <li><label><input type="checkbox" [(ngModel)]="h.metodos.codigo" /> <span><b>Código de la oficina</b><small>Tablet en la entrada, cambia cada 30 s</small></span></label></li>
           <li><label><input type="checkbox" [(ngModel)]="h.metodos.manual" /> <span><b>Manual por supervisor</b><small>Con motivo obligatorio</small></span></label></li>
-          <li><label class="apagado"><input type="checkbox" disabled /> <span><b>Pedir selfie con el celular</b><small>Próximamente (se guardará cifrada, Ley 29733)</small></span></label></li>
         </ul>
         <label class="radio">Radio de la oficina: <b>{{ h.radioOficina }} m</b>
           <input type="range" min="50" max="500" step="10" [(ngModel)]="h.radioOficina" />
@@ -50,7 +49,7 @@ import { AsistenciaStore } from '../../services/asistencia-store.service';
           <button type="button" class="lg-cta lg-cta--suave" (click)="fijarOficina()" [disabled]="buscando()">
             <i [class]="buscando() ? 'pi pi-spin pi-spinner' : 'pi pi-compass'"></i> Usar mi ubicación actual como oficina
           </button>
-          <small>Hazlo una vez estando en la oficina. Sirve para validar las marcas con GPS.</small>
+          <small>Hazlo desde la oficina.</small>
         </div>
       </section>
     </div>
@@ -69,7 +68,6 @@ import { AsistenciaStore } from '../../services/asistencia-store.service';
     .nota-ref { margin: 0; font-size: 0.8rem; color: var(--lg-muted); }
     .ubicacion { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--lg-line); }
     .ubicacion small { color: var(--lg-muted); font-size: 0.78rem; }
-    .apagado { opacity: 0.6; cursor: default !important; }
     .radio { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.86rem; color: var(--lg-muted); }
   `,
 })

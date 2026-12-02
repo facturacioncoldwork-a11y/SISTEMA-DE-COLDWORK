@@ -41,7 +41,7 @@
               @if (zona(); as z) {
                 <small [class.mal]="!z.ok"><i [class]="z.ok ? 'pi pi-check-circle' : 'pi pi-times-circle'"></i> {{ z.texto }}</small>
               } @else {
-                <small>Se pide solo al marcar. No se rastrea al trabajador.</small>
+                <small>La ubicación se usa solo al momento de marcar.</small>
               }
               <div class="botones">
                 <button type="button" class="lg-cta lg-cta--suave chico" (click)="obtenerUbicacion()" [disabled]="buscando()">
@@ -119,22 +119,12 @@
       </div>
     }
     <section class="lg-card">
-      <div class="lg-card__head"><div><h3>Por qué así</h3><p>Ventajas y cuándo usar cada forma</p></div></div>
+      <div class="lg-card__head"><div><h3>Cómo marcar</h3></div></div>
       <ul class="puntos">
-        <li><i class="pi pi-map-marker"></i><span><b>Celular + GPS:</b> ideal para técnicos que empiezan el día en la obra del cliente. Sin aparatos extra. La distancia la valida el servidor y la hora es la del servidor (no la del celular).</span></li>
-        <li><i class="pi pi-qrcode"></i><span><b>Código de oficina:</b> una tablet barata en la entrada. Como el número cambia cada 30 s, no sirve mandarlo por WhatsApp para marcar desde la casa.</span></li>
-        <li><i class="pi pi-user-edit"></i><span><b>Manual:</b> respaldo para casos excepcionales; siempre con motivo y nombre del supervisor.</span></li>
-        <li><i class="pi pi-mobile"></i><span><b>Sin GPS:</b> si el celular falla, el trabajador indica la hora y el motivo; queda "por aprobar" hasta que el supervisor lo confirme.</span></li>
-        <li><i class="pi pi-wifi"></i><span><b>Datos móviles:</b> cada marca pesa menos de 2 KB. Un mes entero gasta menos que mandar una foto por WhatsApp.</span></li>
-        <li><i class="pi pi-bolt"></i><span><b>Detección automática al llegar:</b> en la web, al abrir la app ya sabe si estás en la oficina y marcas con un toque. Que se marque sola sin abrirla necesita la app instalada en el celular (Android), que se puede hacer después.</span></li>
-      </ul>
-    </section>
-    <section class="lg-card legal">
-      <div class="lg-card__head"><div><h3>Lo que pide la ley en Perú</h3></div></div>
-      <ul class="puntos">
-        <li><i class="pi pi-check"></i><span>Registro de control de asistencia obligatorio, con hora de ingreso y salida, marcado por el propio trabajador (DS 004-2006-TR). Puede ser digital.</span></li>
-        <li><i class="pi pi-check"></i><span>Se conserva 5 años y se muestra a SUNAFIL si lo pide; las marcas no se pueden borrar ni editar, solo corregir con justificación.</span></li>
-        <li><i class="pi pi-check"></i><span>Ubicación y foto son datos personales (Ley 29733): se avisa al trabajador, se piden solo al marcar y no se rastrea su posición.</span></li>
+        <li><i class="pi pi-map-marker"></i><span><b>Celular + GPS:</b> activa la ubicación, pulsa "Usar mi GPS" y luego "Marcar entrada" o "Marcar salida".</span></li>
+        <li><i class="pi pi-qrcode"></i><span><b>Código de oficina:</b> escribe los 6 números que muestra la tablet de la entrada.</span></li>
+        <li><i class="pi pi-mobile"></i><span><b>Sin GPS:</b> indica la hora y el motivo; tu supervisor lo aprueba.</span></li>
+        <li><i class="pi pi-clock"></i><span>La hora la registra el sistema. Las marcas no se pueden modificar.</span></li>
       </ul>
     </section>
   </div>

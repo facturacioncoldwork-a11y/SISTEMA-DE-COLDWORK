@@ -67,7 +67,7 @@ import { aHoras, resumenDia } from '../../utils/horas';
         }
       </section>
     </div>
-    <p class="nota"><i class="pi pi-info-circle"></i> Este registro alimenta la planilla (PLAME). Las horas extra solo se pagan si fueron autorizadas; el sistema las calcula desde los 10 minutos.</p>
+    <p class="nota"><i class="pi pi-info-circle"></i> Horas extra calculadas desde los 10 minutos; se pagan solo si fueron autorizadas.</p>
   `,
   styles: `
     .mes::first-letter { text-transform: uppercase; }

@@ -27,13 +27,12 @@ import { AsistenciaApi, type Tableta } from '../../services/asistencia-api.servi
           }
         </ul>
         <p class="nota">
-          Para nombrar a alguien encargado, dale el área <b>Personal</b> en
+          Se asigna con el área <b>Personal</b> en
           @if (empresa.esDueno()) {
             <a routerLink="/equipo">Equipo y accesos</a>.
           } @else {
-            Equipo y accesos (lo hace el dueño).
+            Equipo y accesos.
           }
-          Los demás solo marcan su propia asistencia.
         </p>
       </section>
 
@@ -47,7 +46,7 @@ import { AsistenciaApi, type Tableta } from '../../services/asistencia-api.servi
               <button type="button" class="lg-cta" (click)="copiar(e)"><i class="pi pi-copy"></i> Copiar enlace</button>
               <button type="button" class="lg-cta lg-cta--suave" (click)="enlace.set(null)">Listo</button>
             </div>
-            <small>Por seguridad no se volverá a mostrar. Si lo pierdes, desactiva la tablet y crea otra.</small>
+            <small>El enlace se muestra una sola vez.</small>
           </div>
         } @else {
           <form class="nueva" (ngSubmit)="crear()">
@@ -65,7 +64,7 @@ import { AsistenciaApi, type Tableta } from '../../services/asistencia-api.servi
               }
             </li>
           } @empty {
-            <li class="vacia">Aún no hay tabletas. Cualquier tablet o celular viejo con internet sirve.</li>
+            <li class="vacia">Sin tabletas autorizadas.</li>
           }
         </ul>
       </section>

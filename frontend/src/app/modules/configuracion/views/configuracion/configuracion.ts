@@ -42,7 +42,7 @@ const CCI = /^$|^(?=(?:[^0-9]*[0-9]){20}[^0-9]*$)[0-9 -]+$/;
           <div>
             <div class="lg-hero__miga"><i class="pi pi-cog"></i> Sistema</div>
             <h1 class="lg-hero__titulo">Configuración</h1>
-            <p class="lg-hero__sub">Datos de tu empresa, cuentas bancarias y cómo salen tus cotizaciones.</p>
+            <p class="lg-hero__sub">Datos de la empresa, cuentas bancarias y cotizaciones.</p>
           </div>
         </div>
       </header>
@@ -52,7 +52,7 @@ const CCI = /^$|^(?=(?:[^0-9]*[0-9]){20}[^0-9]*$)[0-9 -]+$/;
           <div class="lg-vacio"><i class="pi pi-spin pi-spinner"></i><h4>Cargando…</h4></div>
         } @else {
           <section class="lg-card logo-card">
-            <div class="lg-card__head"><div><h3>Logo de la empresa</h3><p>Sale en el menú y en todos los documentos: cotizaciones, órdenes de compra, informes y guías</p></div></div>
+            <div class="lg-card__head"><div><h3>Logo de la empresa</h3><p>Se usa en el menú y en los documentos</p></div></div>
             <div class="logo-fila">
               <div class="vista"><app-logo alto="4.2rem" /></div>
               <div class="logo-acciones">
@@ -65,7 +65,7 @@ const CCI = /^$|^(?=(?:[^0-9]*[0-9]){20}[^0-9]*$)[0-9 -]+$/;
                     <button type="button" class="lg-cta lg-cta--suave" (click)="quitarLogo()" [disabled]="subiendoLogo()"><i class="pi pi-undo"></i> Volver al logo de COLDWORK</button>
                   }
                 }
-                <small>PNG con fondo transparente o blanco, horizontal (ej. 900 × 250 px). Se ajusta solo, sin deformarse.</small>
+                <small>PNG o JPG horizontal, fondo blanco o transparente.</small>
               </div>
             </div>
           </section>
@@ -97,7 +97,6 @@ const CCI = /^$|^(?=(?:[^0-9]*[0-9]){20}[^0-9]*$)[0-9 -]+$/;
                 <div><label for="c-oc">Correo para recibir órdenes</label><input id="c-oc" name="oc" type="email" maxlength="120" [(ngModel)]="c.correoOrdenes" /></div>
                 <div class="full"><label for="c-not">Notas que van en el PDF</label><textarea id="c-not" name="not" rows="3" maxlength="1000" [(ngModel)]="c.cotNotas"></textarea></div>
               </div>
-              <p class="nota">La detracción la confirma tu contador: 12 % para servicios y 4 % para construcción (SPOT, SUNAT).</p>
             </section>
 
             <section class="lg-card full">
@@ -114,7 +113,7 @@ const CCI = /^$|^(?=(?:[^0-9]*[0-9]){20}[^0-9]*$)[0-9 -]+$/;
                   <button type="button" class="quitar" (click)="quitarCuenta(i)" aria-label="Quitar cuenta"><i class="pi pi-trash"></i></button>
                 </div>
               } @empty {
-                <p class="nota">Aún no hay cuentas. Agrega la cuenta en soles y, si cobras en dólares, también esa.</p>
+                <p class="nota">Sin cuentas registradas.</p>
               }
               <div class="cuenta detraccion">
                 <span class="etiqueta">Cuenta de detracciones (Banco de la Nación)</span>
@@ -137,19 +136,12 @@ const CCI = /^$|^(?=(?:[^0-9]*[0-9]){20}[^0-9]*$)[0-9 -]+$/;
 
           <div class="rejilla">
             <section class="lg-card">
-              <div class="lg-card__head"><div><h3>Seguridad</h3><p>Tu cuenta y tus sesiones</p></div></div>
-              <ul class="puntos">
-                <li><i class="pi pi-shield"></i> Cada persona ve solo las áreas que le das; la base de datos lo exige aunque alguien intente saltarse la pantalla.</li>
-                <li><i class="pi pi-lock"></i> Las marcas de asistencia, los informes firmados y el historial no se pueden borrar ni editar.</li>
-                <li><i class="pi pi-eye-slash"></i> Las fotos de los informes y los datos de ubicación son privados de tu empresa (Ley 29733).</li>
-              </ul>
+              <div class="lg-card__head"><div><h3>Sesiones</h3><p>Dispositivos donde tu cuenta está abierta</p></div></div>
               <button type="button" class="lg-cta lg-cta--suave" (click)="salirDeTodo()"><i class="pi pi-sign-out"></i> Cerrar sesión en todos los dispositivos</button>
-              <p class="nota">Úsalo si perdiste tu celular o entraste desde una computadora ajena.</p>
             </section>
 
             <section class="lg-card">
               <div class="lg-card__head"><div><h3>Personas y accesos</h3><p>Quién entra y a qué áreas</p></div></div>
-              <p class="texto">Invita a tu personal por correo y dale solo las áreas que necesita: contabilidad, finanzas, ventas, logística, área técnica o personal (asistencia).</p>
               @if (empresa.esDueno()) {
                 <a class="lg-cta" routerLink="/equipo"><i class="pi pi-users"></i> Ir a Equipo y accesos</a>
               } @else {
@@ -169,7 +161,6 @@ const CCI = /^$|^(?=(?:[^0-9]*[0-9]){20}[^0-9]*$)[0-9 -]+$/;
     .etiqueta { display: block; font-size: 0.82rem; font-weight: 600; color: var(--lg-muted); }
     .ejemplo { margin: 0; padding: 0.55rem 0; font-family: ui-monospace, monospace; font-weight: 600; }
     .nota { font-size: 0.8rem; color: var(--lg-muted); margin: 0.6rem 0 0; }
-    .texto { font-size: 0.88rem; margin: 0 0 0.8rem; }
     .cuenta { display: grid; grid-template-columns: 1.2fr 0.8fr 1.3fr 1.5fr auto; gap: 0.5rem; padding: 0.45rem 0; border-top: 1px solid var(--lg-line); }
     @media (max-width: 760px) { .cuenta { grid-template-columns: 1fr 1fr; } }
     .detraccion { grid-template-columns: 1.2fr 1.3fr 1.5fr; align-items: center; margin-top: 0.4rem; }
@@ -177,9 +168,6 @@ const CCI = /^$|^(?=(?:[^0-9]*[0-9]){20}[^0-9]*$)[0-9 -]+$/;
     .barra { display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap; }
     .espacio { flex: 1; }
     .error { color: var(--lg-danger); margin: 0; font-size: 0.86rem; }
-    .puntos { list-style: none; margin: 0 0 0.9rem; padding: 0; display: grid; gap: 0.55rem; font-size: 0.85rem; }
-    .puntos li { display: flex; gap: 0.55rem; }
-    .puntos i { color: var(--lg-blue); margin-top: 0.15rem; }
     .logo-card { margin-bottom: 1rem; }
     .logo-fila { display: flex; gap: 1.2rem; align-items: center; flex-wrap: wrap; }
     .vista { padding: 0.8rem 1rem; border-radius: 0.8rem; background: linear-gradient(135deg, #0b1b2b, #1e3a8a); }

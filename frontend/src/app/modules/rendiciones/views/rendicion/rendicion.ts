@@ -81,7 +81,7 @@ const BUCKET = 'rendiciones';
 
           @if (editable()) {
             <section class="lg-card">
-              <div class="lg-card__head"><div><h3>Agregar gasto</h3><p>Toma foto al comprobante en el momento: es lo que pide el contador</p></div></div>
+              <div class="lg-card__head"><div><h3>Agregar gasto</h3><p>Adjunta la foto de cada comprobante</p></div></div>
               <form class="lg-form" (ngSubmit)="agregar()">
                 <div><label for="g-f">Fecha</label><input id="g-f" name="f" type="date" [max]="hoy" [(ngModel)]="g.fecha" /></div>
                 <div><label for="g-c">Tipo de gasto</label>

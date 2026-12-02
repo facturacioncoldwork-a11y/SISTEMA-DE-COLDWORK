@@ -14,12 +14,12 @@ export const FINANZAS_ROUTES: Routes = [
         path: '',
         pathMatch: 'full',
         canActivate: [conArea('finanzas')],
-        data: { titulo: 'Panel de finanzas', sub: 'Dinero disponible, lo que te deben y lo que debes, en un vistazo.' },
+        data: { titulo: 'Panel de finanzas', sub: 'Saldos disponibles, cuentas por cobrar y cuentas por pagar.' },
         loadComponent: () => import('./views/panel/panel').then((m) => m.PanelFinanzas),
       },
       {
         path: 'terceros',
-        data: { titulo: 'Clientes y proveedores', sub: 'Con quién trabajas: RUC validado, crédito y contacto.' },
+        data: { titulo: 'Clientes y proveedores', sub: 'Registro de clientes y proveedores: RUC, crédito y contacto.' },
         loadComponent: () => import('./views/terceros/terceros').then((m) => m.Terceros),
       },
       {

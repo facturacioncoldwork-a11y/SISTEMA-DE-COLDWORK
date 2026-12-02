@@ -27,7 +27,7 @@ import { ESTADOS, RendicionesApi, type Entrega, type NuevaEntrega } from '../../
           <div>
             <div class="lg-hero__miga"><i class="pi pi-wallet"></i> Viáticos</div>
             <h1 class="lg-hero__titulo">Viáticos y rendición de cuentas</h1>
-            <p class="lg-hero__sub">Dinero entregado para viajes y los gastos que cada trabajador rinde con su comprobante.</p>
+            <p class="lg-hero__sub">Entregas a rendir y gastos sustentados por trabajador.</p>
           </div>
         </div>
         @if (gestor()) {
@@ -80,7 +80,6 @@ import { ESTADOS, RendicionesApi, type Entrega, type NuevaEntrega } from '../../
             </table>
           }
         </section>
-        <p class="nota"><i class="pi pi-info-circle"></i> Los gastos de viaje son deducibles con su comprobante. Sin comprobante solo se aceptan con declaración jurada o planilla de movilidad, dentro de los límites de SUNAT.</p>
       </div>
     </div>
 
@@ -128,7 +127,6 @@ import { ESTADOS, RendicionesApi, type Entrega, type NuevaEntrega } from '../../
     .clic:hover td { background: var(--lg-soft); }
     .sub { display: block; font-size: 0.74rem; color: var(--lg-muted); }
     .vacia { text-align: center; color: var(--lg-muted); padding: 1.5rem; }
-    .nota { display: flex; gap: 0.5rem; font-size: 0.82rem; color: var(--lg-muted); margin-top: 1rem; }
     .lg-form input, .lg-form select { width: 100%; padding: 0.55rem; border: 1px solid var(--lg-line); border-radius: 0.6rem; font: inherit; background: #fff; }
     .ayuda { font-size: 0.8rem; color: var(--lg-muted); margin: 0; }
     .error { color: var(--lg-danger); margin: 0; font-size: 0.86rem; }

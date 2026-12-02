@@ -16,7 +16,7 @@ export const LOGISTICA_ROUTES: Routes = [
         pathMatch: 'full',
         data: {
           titulo: 'Panel de almacén',
-          sub: 'Cómo está tu inventario hoy: valor, alertas de reposición y movimiento.',
+          sub: 'Valor del inventario, alertas de reposición y movimientos.',
         },
         loadComponent: () => import('./views/panel/panel').then((m) => m.Panel),
       },
@@ -24,7 +24,7 @@ export const LOGISTICA_ROUTES: Routes = [
         path: 'inventario',
         data: {
           titulo: 'Inventario',
-          sub: 'Stock por producto y almacén. Toca un producto para ver su kardex.',
+          sub: 'Stock por producto y almacén, con su kardex.',
         },
         loadComponent: () => import('./views/inventario/inventario').then((m) => m.Inventario),
       },
@@ -65,7 +65,7 @@ export const LOGISTICA_ROUTES: Routes = [
         path: 'precios',
         data: {
           titulo: 'Precios de proveedores',
-          sub: 'Quién te cotizó cada producto, a cuánto, si subió y a quién llamar.',
+          sub: 'Historial de precios por producto y proveedor.',
         },
         loadComponent: () => import('./views/precios/precios').then((m) => m.Precios),
       },
@@ -91,7 +91,7 @@ export const LOGISTICA_ROUTES: Routes = [
         canActivate: [soloDueno],
         data: {
           titulo: 'Asistencia del equipo',
-          sub: 'Quién llegó, tardanzas y faltas del personal de almacén. Lo supervisa el CEO.',
+          sub: 'Asistencia, tardanzas y faltas del personal de almacén.',
         },
         loadComponent: () =>
           import('./views/asistencia/asistencia').then((m) => m.AsistenciaLogistica),

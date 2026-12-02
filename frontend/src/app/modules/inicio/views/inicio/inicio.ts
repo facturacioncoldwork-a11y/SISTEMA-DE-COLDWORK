@@ -23,49 +23,6 @@ const GRUPOS: Record<string, { descripcion: string; sticker: NombreIcono; colore
   Sistema: { descripcion: 'Equipo, accesos y datos de la empresa', sticker: 'estrella', colores: ['#0f172a', '#334155'] },
 };
 
-/** Cómo pasa la información de un área a otra (sin volver a escribirla). */
-const FLUJOS: { titulo: string; pasos: string[] }[] = [
-  { titulo: 'De la cotización al cobro', pasos: ['Cotización aprobada', 'Servicio con su forma de pago', 'Orden de trabajo e informe firmado', 'Factura en Ventas', 'Cobro en Caja', 'Asiento contable'] },
-  { titulo: 'De la compra al pago', pasos: ['Orden de compra', 'Llegada al almacén (kardex)', 'Factura en Compras', 'Pago en Caja', 'Asiento contable'] },
-  { titulo: 'Del personal a la planilla', pasos: ['Marca con GPS o código de tablet', 'Registro mensual', 'Horas extra y tardanzas', 'Planilla (PLAME)'] },
-];
-
-const CONSEJOS: {
-  sticker: NombreIcono;
-  titulo: string;
-  texto: string;
-  ruta?: string;
-  query?: Record<string, number>;
-}[] = [
-  {
-    sticker: 'cohete',
-    titulo: 'Importa cotizaciones en segundos',
-    texto:
-      'Suelta el PDF que te manda el proveedor por WhatsApp y sale tu orden de compra con el formato de COLD WORK.',
-    ruta: '/logistica/ordenes-compra',
-    query: { importar: 1 },
-  },
-  {
-    sticker: 'camion',
-    titulo: '¿Cuándo llega lo que pediste?',
-    texto:
-      'Pon el plazo como lo dijo el proveedor ("2-3 semanas") y el sistema calcula la fecha y te avisa si se atrasa.',
-    ruta: '/logistica/ordenes-compra',
-  },
-  {
-    sticker: 'idea',
-    titulo: 'El stock siempre cuadra',
-    texto:
-      'Si eliminas una llegada o una salida, el sistema devuelve el stock y corrige el kardex solo.',
-  },
-  {
-    sticker: 'estrella',
-    titulo: 'Dólares sin enredos',
-    texto:
-      'Las compras en US$ piden el tipo de cambio al llegar: tu inventario siempre queda valorizado en soles.',
-  },
-];
-
 /** Vista: INICIO. Saludo según la hora, indicadores en vivo, áreas y atajos. */
 @Component({
   selector: 'app-inicio',
@@ -81,8 +38,6 @@ export class Inicio implements OnInit {
 
   protected readonly nombreRol = NOMBRE_ROL;
   protected readonly ahora = signal(new Date());
-  protected readonly consejos = CONSEJOS;
-  protected readonly consejo = signal(0);
   protected readonly resumen = signal<ResumenLogistica | null>(null);
   protected readonly ordenes = signal<OrdenCompra[]>([]);
   protected readonly colorLlegada = colorLlegada;
@@ -120,7 +75,6 @@ export class Inicio implements OnInit {
       }))
       .filter((g) => g.items.length > 0);
   });
-  protected readonly flujos = FLUJOS;
   protected readonly misAreas = computed(() => {
     const e = this.empresa.actual();
     return !e || veTodo(e.rol)
@@ -144,10 +98,8 @@ export class Inicio implements OnInit {
 
   constructor() {
     const reloj = setInterval(() => this.ahora.set(new Date()), 30_000);
-    const giro = setInterval(() => this.consejo.update((i) => (i + 1) % CONSEJOS.length), 7000);
     inject(DestroyRef).onDestroy(() => {
       clearInterval(reloj);
-      clearInterval(giro);
     });
   }
 
