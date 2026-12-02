@@ -12,6 +12,7 @@ type Fila = Record<string, unknown>;
 // ─── DTOs ─────────────────────────────────────────────────────────
 export class CrearEntregaDto {
   @ApiProperty() @IsUUID() trabajadorId!: string;
+  @ApiPropertyOptional() @IsOptional() @Matches(/^(\d{8})?$/, { message: 'El DNI tiene 8 dígitos' }) trabajadorDni?: string;
   @ApiProperty() @IsString() @MinLength(3) @MaxLength(200) @Transform(recortar) motivo!: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(120) @Transform(recortar) destino?: string;
   @ApiProperty() @Matches(FECHA) desde!: string;
@@ -36,6 +37,14 @@ export class GastoDto {
   @ApiProperty() @IsString() @MinLength(2) @MaxLength(200) @Transform(recortar) descripcion!: string;
   @ApiProperty() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0.01) total!: number;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(200) foto?: string;
+  /** Movilidad: destino, dpto./código y N.° de proyecto (planilla de movilidad de SUNAT). */
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(120) @Transform(recortar) destino?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(40) @Transform(recortar) dpto?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(40) @Transform(recortar) proyecto?: string;
+}
+
+export class DniDto {
+  @ApiProperty() @Matches(/^\d{8}$/, { message: 'El DNI tiene 8 dígitos' }) dni!: string;
 }
 
 export class RevisarGastoDto {
@@ -67,6 +76,7 @@ export function aEntrega(f: Fila) {
     id: f['id'],
     numero: `REN-${String(f['numero']).padStart(4, '0')}`,
     trabajadorId: f['trabajador_id'],
+    trabajadorDni: f['trabajador_dni'] ?? '',
     motivo: f['motivo'],
     destino: f['destino'],
     desde: f['desde'],
@@ -100,10 +110,13 @@ export function aGasto(f: Fila) {
     foto: f['foto'] ?? null,
     estado: f['estado'],
     observacion: f['observacion'],
+    destino: f['destino'] ?? '',
+    dpto: f['dpto'] ?? '',
+    proyecto: f['proyecto'] ?? '',
   };
 }
 
-const COLUMNAS = 'id, numero, trabajador_id, motivo, destino, desde, hasta, moneda, tipo_cambio, monto_entregado, estado, comentario, asiento_id, creado_en, rend_gastos(total, estado)';
+const COLUMNAS = 'id, numero, trabajador_id, trabajador_dni, motivo, destino, desde, hasta, moneda, tipo_cambio, monto_entregado, estado, comentario, asiento_id, creado_en, rend_gastos(total, estado)';
 
 @Injectable()
 export class RendicionesService {
@@ -156,6 +169,9 @@ export class RendicionesService {
   }
   async aprobar(u: UsuarioActual, e: EmpresaActual, id: string, dto: AprobarDto) {
     return { asientoId: await this.rpc(u, 'rend_aprobar', { p_empresa: e.id, p_id: id, p_fecha: dto.fecha ?? null }) };
+  }
+  async guardarDni(u: UsuarioActual, e: EmpresaActual, id: string, dni: string) {
+    await this.rpc(u, 'rend_guardar_dni', { p_empresa: e.id, p_id: id, p_dni: dni });
   }
   async liquidar(u: UsuarioActual, e: EmpresaActual, id: string, dto: LiquidarDto) {
     await this.rpc(u, 'rend_liquidar', { p_empresa: e.id, p_id: id, p_datos: dto });
@@ -221,6 +237,12 @@ export class RendicionesController {
   @Post(':id/aprobar')
   aprobar(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual, @Param('id', ParseUUIDPipe) id: string, @Body() dto: AprobarDto) {
     return this.r.aprobar(u, e, id, dto);
+  }
+
+  @Post(':id/dni')
+  @HttpCode(204)
+  guardarDni(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual, @Param('id', ParseUUIDPipe) id: string, @Body() dto: DniDto) {
+    return this.r.guardarDni(u, e, id, dto.dni);
   }
 
   @Post(':id/liquidar')

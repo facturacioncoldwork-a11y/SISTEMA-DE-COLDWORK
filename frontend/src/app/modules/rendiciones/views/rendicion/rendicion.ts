@@ -10,6 +10,7 @@ import { SupabaseService } from '../../../../core/supabase/services/supabase.ser
 import type { CuentaFinanciera } from '../../../finanzas/models/finanzas.model';
 import { FinanzasApi } from '../../../finanzas/services/finanzas-api.service';
 import { dinero, hoy } from '../../../finanzas/utils/calculos';
+import { ConfigEmpresaService } from '../../../configuracion/services/config-empresa.service';
 import { DatosEmpresa } from '../../../servicios/services/datos-empresa.service';
 import { comprimir } from '../../../servicios/services/fotos.service';
 import {
@@ -57,6 +58,23 @@ const BUCKET = 'rendiciones';
             <div class="lg-kpi" style="--c: #6366f1"><small>Estado</small><strong><span class="lg-chip" [class]="estados[x.estado].clase">{{ estados[x.estado].nombre }}</span></strong><span class="pie">{{ ayudaEstado() }}</span></div>
           </section>
 
+          <section class="lg-card descargas">
+            <div><b>Descargar</b><p>Con el formato de la empresa</p></div>
+            @if (!x.trabajadorDni && x.estado !== 'aprobada' && x.estado !== 'liquidada' && (esDuenoDeLaRendicion() || gestor())) {
+              <form class="dni" (ngSubmit)="guardarDni()">
+                <input name="dni" inputmode="numeric" maxlength="8" placeholder="DNI del trabajador" [(ngModel)]="dni" aria-label="DNI del trabajador" />
+                <button type="submit" class="lg-cta lg-cta--suave chico" [disabled]="ocupado()">Guardar DNI</button>
+              </form>
+            }
+            <span class="espacio"></span>
+            <button type="button" class="lg-cta lg-cta--suave" (click)="descargar('rendicion', 'pdf')" [disabled]="!gastos().length || generando()"><i class="pi pi-file-pdf"></i> Rendición</button>
+            <button type="button" class="lg-cta lg-cta--suave" (click)="descargar('rendicion', 'excel')" [disabled]="!gastos().length || generando()"><i class="pi pi-file-excel"></i> Excel</button>
+            @if (hayMovilidad()) {
+              <button type="button" class="lg-cta lg-cta--suave" (click)="descargar('movilidad', 'pdf')" [disabled]="generando()"><i class="pi pi-file-pdf"></i> Planilla de movilidad</button>
+              <button type="button" class="lg-cta lg-cta--suave" (click)="descargar('movilidad', 'excel')" [disabled]="generando()"><i class="pi pi-file-excel"></i> Excel</button>
+            }
+          </section>
+
           @if (x.estado === 'observada' && x.comentario) {
             <p class="aviso"><i class="pi pi-exclamation-triangle"></i> <span><b>Por corregir:</b> {{ x.comentario }}</span></p>
           }
@@ -82,7 +100,12 @@ const BUCKET = 'rendiciones';
                   <div><label for="g-s">Serie y número {{ g.tipoDoc === '01' ? '' : '(opcional)' }}</label><input id="g-s" name="s" maxlength="30" placeholder="F001-1234" [(ngModel)]="g.serieNumero" /></div>
                   <div class="full"><label for="g-p">Negocio (opcional)</label><input id="g-p" name="p" maxlength="150" placeholder="Ej. Restaurante El Sabor" [(ngModel)]="g.proveedor" /></div>
                 }
-                <div class="full"><label for="g-d">Detalle</label><input id="g-d" name="d" maxlength="200" placeholder="Ej. Almuerzo de 3 técnicos" [(ngModel)]="g.descripcion" /></div>
+                <div class="full"><label for="g-d">{{ g.categoria === 'movilidad' ? 'Motivo del desplazamiento' : 'Detalle' }}</label><input id="g-d" name="d" maxlength="200" [placeholder]="g.categoria === 'movilidad' ? 'Ej. Traslado a planta del cliente' : 'Ej. Almuerzo de 3 técnicos'" [(ngModel)]="g.descripcion" /></div>
+                @if (g.categoria === 'movilidad') {
+                  <div><label for="g-de">Destino</label><input id="g-de" name="de" maxlength="120" placeholder="Ej. Planta Agrokasa – Pedregal" [(ngModel)]="g.destino" /></div>
+                  <div><label for="g-dp">Dpto. / código (opcional)</label><input id="g-dp" name="dp" maxlength="40" placeholder="Ej. Arequipa" [(ngModel)]="g.dpto" /></div>
+                  <div><label for="g-pr">N.° de proyecto (opcional)</label><input id="g-pr" name="pr" maxlength="40" placeholder="Ej. YG-PROY202600098" [(ngModel)]="g.proyecto" /></div>
+                }
                 <div class="full foto">
                   <label class="lg-cta lg-cta--suave">
                     <i [class]="subiendo() ? 'pi pi-spin pi-spinner' : 'pi pi-camera'"></i> {{ g.foto ? 'Cambiar foto' : 'Foto del comprobante' }}
@@ -105,7 +128,7 @@ const BUCKET = 'rendiciones';
                 @for (x of gastos(); track x.id) {
                   <tr>
                     <td>{{ fecha(x.fecha) }}</td>
-                    <td><i [class]="cat(x.categoria).icono"></i> {{ x.descripcion }}<small class="sub">{{ cat(x.categoria).nombre }}</small></td>
+                    <td><i [class]="cat(x.categoria).icono"></i> {{ x.descripcion }}<small class="sub">{{ cat(x.categoria).nombre }}{{ x.destino ? ' · ' + x.destino : '' }}{{ x.proyecto ? ' · ' + x.proyecto : '' }}</small></td>
                     <td>{{ tipoNombre(x.tipoDoc) }}<small class="sub">{{ x.serieNumero }} {{ x.ruc ? '· RUC ' + x.ruc : '' }} {{ x.proveedor }}</small></td>
                     <td class="num lg-mono">{{ din(x.total) }}@if (x.igv) {<small class="sub">IGV {{ din(x.igv) }}</small>}</td>
                     <td>
@@ -201,6 +224,11 @@ const BUCKET = 'rendiciones';
     .asiento { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
     .asiento td { padding: 0.25rem 0.4rem; border-bottom: 1px solid var(--lg-line); }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .descargas { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+    .descargas p { margin: 0.1rem 0 0; color: var(--lg-muted); font-size: 0.8rem; }
+    .dni { display: flex; gap: 0.4rem; }
+    .dni input { width: 10rem; }
+    .espacio { flex: 1; }
   `,
 })
 export class Rendicion {
@@ -209,6 +237,7 @@ export class Rendicion {
   private readonly supabase = inject(SupabaseService);
   private readonly avisos = inject(MessageService);
   private readonly datos = inject(DatosEmpresa);
+  private readonly config = inject(ConfigEmpresaService);
   protected readonly empresa = inject(EmpresaActualService);
 
   protected readonly estados = ESTADOS;
@@ -274,7 +303,7 @@ export class Rendicion {
   }
 
   private gastoVacio(): NuevoGasto {
-    return { fecha: hoy(), categoria: 'alimentacion', tipoDoc: '03', ruc: '', proveedor: '', serieNumero: '', descripcion: '', total: 0 };
+    return { fecha: hoy(), categoria: 'alimentacion', tipoDoc: '03', ruc: '', proveedor: '', serieNumero: '', descripcion: '', total: 0, destino: '', dpto: '', proyecto: '' };
   }
 
   protected cuentasMoneda() {
@@ -317,10 +346,48 @@ export class Rendicion {
       return this.aviso('warn', 'Datos de la factura', 'La factura necesita el RUC (11 dígitos) y la serie y número.');
     }
     if (g.ruc && !/^(10|15|17|20)\d{9}$/.test(g.ruc)) return this.aviso('warn', 'RUC inválido', 'El RUC tiene 11 dígitos.');
+    if (g.categoria === 'movilidad' && (g.destino ?? '').trim().length < 2) return this.aviso('warn', 'Falta el destino', 'La planilla de movilidad pide a dónde fuiste.');
     await this.accion(async () => {
       await this.api.agregarGasto(this.id(), { ...g, ruc: g.tipoDoc === 'DJ' ? '' : g.ruc, foto: g.foto || undefined });
       this.g = { ...this.gastoVacio(), fecha: g.fecha, categoria: g.categoria, tipoDoc: g.tipoDoc };
     }, 'Gasto agregado');
+  }
+
+  // ── Formatos para descargar ──────────────────────────────────
+  protected readonly generando = signal(false);
+  protected dni = '';
+  protected readonly hayMovilidad = computed(() => this.gastos().some((x) => x.categoria === 'movilidad'));
+
+  protected guardarDni() {
+    if (!/^\d{8}$/.test(this.dni.trim())) return this.aviso('warn', 'DNI inválido', 'El DNI tiene 8 dígitos.');
+    void this.accion(() => this.api.guardarDni(this.id(), this.dni.trim()), 'DNI guardado');
+  }
+
+  protected async descargar(formato: 'rendicion' | 'movilidad', tipo: 'pdf' | 'excel') {
+    const x = this.r();
+    const e = this.empresa.actual();
+    if (!x || !e) return;
+    const cfg = this.config.config();
+    const datos = {
+      empresa: { razonSocial: e.razonSocial, ruc: e.ruc ?? '' },
+      representante: { nombre: cfg.representanteNombre, dni: cfg.representanteDni },
+      trabajador: { nombre: this.nombre(x.trabajadorId), dni: x.trabajadorDni },
+      entrega: x,
+      gastos: this.gastos(),
+    };
+    if (formato === 'movilidad' && (!x.trabajadorDni || !cfg.representanteNombre)) {
+      this.aviso('warn', 'Faltan datos para la planilla', 'SUNAT pide el DNI del trabajador y quién firma por la empresa (Sistema → Configuración). Sin ellos la planilla no sustenta el gasto.');
+    }
+    this.generando.set(true);
+    try {
+      const docs = await import('../../services/rendicion-docs');
+      if (formato === 'rendicion') await (tipo === 'pdf' ? docs.pdfRendicion(datos) : docs.excelRendicion(datos));
+      else await (tipo === 'pdf' ? docs.pdfMovilidad(datos) : docs.excelMovilidad(datos));
+    } catch {
+      this.aviso('error', 'No se pudo generar el archivo', 'Inténtalo de nuevo.');
+    } finally {
+      this.generando.set(false);
+    }
   }
 
   protected quitar(x: Gasto) {

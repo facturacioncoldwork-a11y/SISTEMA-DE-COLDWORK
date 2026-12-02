@@ -131,5 +131,7 @@ export function aConfig(f: Record<string, unknown> | null): ConfigEmpresaDto {
     cotDetraccion: Number(f?.['cot_detraccion'] ?? 12),
     cotNotas: texto(f?.['cot_notas'], 'No incluye obras civiles ni acometidas eléctricas.'),
     logo: typeof f?.['logo'] === 'string' ? f['logo'] : null,
+    representanteNombre: texto(f?.['representante_nombre']),
+    representanteDni: texto(f?.['representante_dni']),
   };
 }

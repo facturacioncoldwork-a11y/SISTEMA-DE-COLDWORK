@@ -62,6 +62,10 @@ export class ConfigEmpresaDto {
   @ApiProperty() @IsNumber() @Min(0) @Max(100) cotDetraccion!: number;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(1000) cotNotas!: string;
 
+  /** Quien firma por la empresa (planilla de movilidad y otros formatos). */
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(120) @Transform(recortar) representanteNombre?: string;
+  @ApiPropertyOptional() @IsOptional() @Matches(/^(\d{8})?$/, { message: 'El DNI tiene 8 dígitos' }) representanteDni?: string;
+
   /** Solo lectura aquí: el logo se cambia con PUT /empresas/actual/logo. */
   @ApiPropertyOptional({ nullable: true, type: String }) @IsOptional() @IsString() @MaxLength(200) logo?: string | null;
 }

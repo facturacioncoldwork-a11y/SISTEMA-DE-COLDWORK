@@ -92,6 +92,7 @@ import { ESTADOS, RendicionesApi, type Entrega, type NuevaEntrega } from '../../
             @for (p of datos.activos(); track p.usuarioId) { <option [value]="p.usuarioId">{{ p.nombre }}</option> }
           </select>
         </div>
+        <div><label for="r-dni">DNI del trabajador</label><input id="r-dni" name="dni" inputmode="numeric" maxlength="8" placeholder="Para la planilla de movilidad" [(ngModel)]="n.trabajadorDni" /></div>
         <div class="full"><label for="r-mot">Motivo</label><input id="r-mot" name="mot" maxlength="200" placeholder="Ej. Instalación de cámara en Pedregal" [(ngModel)]="n.motivo" /></div>
         <div><label for="r-des">Destino</label><input id="r-des" name="des" maxlength="120" placeholder="Ej. Arequipa" [(ngModel)]="n.destino" /></div>
         <div><label for="r-mon">Moneda</label><select id="r-mon" name="mon" [(ngModel)]="n.moneda"><option value="PEN">Soles</option><option value="USD">Dólares</option></select></div>
@@ -183,7 +184,7 @@ export class Rendiciones {
   }
 
   private vacia(): NuevaEntrega {
-    return { trabajadorId: '', motivo: '', destino: '', desde: hoy(), hasta: hoy(), moneda: 'PEN', monto: 0, cuentaId: '', medio: 'efectivo' };
+    return { trabajadorId: '', trabajadorDni: '', motivo: '', destino: '', desde: hoy(), hasta: hoy(), moneda: 'PEN', monto: 0, cuentaId: '', medio: 'efectivo' };
   }
 
   protected cuentasMoneda() {
@@ -203,6 +204,7 @@ export class Rendiciones {
     if (n.hasta < n.desde) return this.error.set('La fecha final es anterior a la inicial.');
     if (n.monto > 0 && !n.cuentaId) return this.error.set('Elige de qué caja o banco sale el dinero.');
     if (n.moneda === 'USD' && !(n.tipoCambio && n.tipoCambio > 0)) return this.error.set('Indica el tipo de cambio.');
+    if (n.trabajadorDni && !/^\d{8}$/.test(n.trabajadorDni.trim())) return this.error.set('El DNI tiene 8 dígitos.');
     this.guardando.set(true);
     this.error.set(null);
     try {

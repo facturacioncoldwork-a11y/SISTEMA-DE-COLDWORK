@@ -24,6 +24,9 @@ export interface ConfigEmpresa {
   cotValidezServ: number;
   cotDetraccion: number;
   cotNotas: string;
+  /** Quien firma por la empresa (planilla de movilidad y otros formatos). */
+  representanteNombre: string;
+  representanteDni: string;
   /** Ruta del logo en el almacenamiento privado (null = el de COLDWORK). */
   logo?: string | null;
   /** Enlace firmado para mostrarlo (vence en 1 h; se renueva al recargar). */
@@ -42,6 +45,8 @@ export const CONFIG_POR_DEFECTO: ConfigEmpresa = {
   cotValidezServ: 7,
   cotDetraccion: 12,
   cotNotas: 'No incluye obras civiles ni acometidas eléctricas.',
+  representanteNombre: '',
+  representanteDni: '',
 };
 
 /**

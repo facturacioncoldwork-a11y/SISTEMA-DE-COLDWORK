@@ -81,6 +81,8 @@ const CCI = /^$|^(?=(?:[^0-9]*[0-9]){20}[^0-9]*$)[0-9 -]+$/;
                 <div><label for="c-tel">Teléfono</label><input id="c-tel" name="tel" maxlength="30" [(ngModel)]="c.telefono" /></div>
                 <div><label for="c-mail">Correo de contacto</label><input id="c-mail" name="mail" type="email" maxlength="120" [(ngModel)]="c.correo" /></div>
                 <div class="full"><label for="c-web">Página web</label><input id="c-web" name="web" maxlength="120" placeholder="www.tuempresa.com" [(ngModel)]="c.web" /></div>
+                <div><label for="c-rep">Firma por la empresa (nombre)</label><input id="c-rep" name="rep" maxlength="120" placeholder="Gerente general" [(ngModel)]="c.representanteNombre" /></div>
+                <div><label for="c-repdni">DNI de quien firma</label><input id="c-repdni" name="repdni" inputmode="numeric" maxlength="8" [(ngModel)]="c.representanteDni" /></div>
               </div>
             </section>
 
@@ -244,6 +246,7 @@ export class Configuracion implements OnInit {
   private validar(): string | null {
     if (this.e.razonSocial.trim().length < 2) return 'Escribe la razón social.';
     if (this.e.ruc && !RUC.test(this.e.ruc.trim())) return 'El RUC tiene 11 dígitos y empieza con 10, 15, 17 o 20.';
+    if (this.c.representanteDni && !/^\d{8}$/.test(this.c.representanteDni.trim())) return 'El DNI de quien firma tiene 8 dígitos.';
     if (!/^[A-Z0-9-]{1,8}$/.test(this.c.cotPrefijo)) return 'Prefijo: solo mayúsculas, números y guion (máximo 8).';
     for (const cu of this.c.cuentas) {
       if (cu.banco.trim().length < 2) return 'Indica el banco de cada cuenta.';

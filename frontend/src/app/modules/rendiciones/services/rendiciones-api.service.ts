@@ -9,6 +9,7 @@ export interface Entrega {
   id: string;
   numero: string;
   trabajadorId: string;
+  trabajadorDni: string;
   motivo: string;
   destino: string;
   desde: string;
@@ -41,6 +42,9 @@ export interface Gasto {
   foto: string | null;
   estado: 'pendiente' | 'aceptado' | 'observado';
   observacion: string;
+  destino: string;
+  dpto: string;
+  proyecto: string;
 }
 
 export interface NuevoGasto {
@@ -53,10 +57,14 @@ export interface NuevoGasto {
   descripcion: string;
   total: number;
   foto?: string;
+  destino?: string;
+  dpto?: string;
+  proyecto?: string;
 }
 
 export interface NuevaEntrega {
   trabajadorId: string;
+  trabajadorDni?: string;
   motivo: string;
   destino?: string;
   desde: string;
@@ -123,6 +131,9 @@ export class RendicionesApi {
   }
   aprobar(id: string, fecha?: string) {
     return this.api.post<{ asientoId: string }>(`/rendiciones/${id}/aprobar`, { fecha });
+  }
+  guardarDni(id: string, dni: string) {
+    return this.api.post<void>(`/rendiciones/${id}/dni`, { dni });
   }
   liquidar(id: string, d: { cuentaId?: string; fecha?: string; medio?: string }) {
     return this.api.post<void>(`/rendiciones/${id}/liquidar`, d);
