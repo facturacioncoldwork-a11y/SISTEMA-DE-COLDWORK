@@ -9,6 +9,7 @@ import { SupabaseService } from '../../../../core/supabase/services/supabase.ser
 import { Logo } from '../../../../shared/components/logo/logo';
 import type { Empresa } from '../../../empresas/models/empresa.model';
 import { EmpresasService } from '../../../empresas/services/empresas.service';
+import { TransferenciasApi } from '../../../finanzas/services/transferencias-api.service';
 import { ConfigEmpresaService, type ConfigEmpresa, type CuentaBancaria } from '../../services/config-empresa.service';
 
 const RUC = /^(10|15|17|20)\d{9}$/;
@@ -140,6 +141,23 @@ const CCI = /^$|^(?=(?:[^0-9]*[0-9]){20}[^0-9]*$)[0-9 -]+$/;
               <button type="button" class="lg-cta lg-cta--suave" (click)="salirDeTodo()"><i class="pi pi-sign-out"></i> Cerrar sesión en todos los dispositivos</button>
             </section>
 
+            @if (empresa.puede('finanzas')) {
+              <section class="lg-card">
+                <div class="lg-card__head"><div><h3>Firmas para transferencias</h3><p>Autorizan el dueño o un administrador</p></div></div>
+                <div class="lg-form">
+                  <div><label for="f-n">Firmas requeridas</label>
+                    <select id="f-n" [(ngModel)]="firmas.firmas" [disabled]="!puedeEditar()"><option [ngValue]="1">Una firma</option><option [ngValue]="2">Dos firmas desde un monto</option></select>
+                  </div>
+                  @if (firmas.firmas === 2) {
+                    <div><label for="f-m">Dos firmas desde (S/ o US$)</label><input id="f-m" type="number" min="0" step="100" [(ngModel)]="firmas.montoDosFirmas" [disabled]="!puedeEditar()" /></div>
+                  }
+                </div>
+                @if (puedeEditar()) {
+                  <button type="button" class="lg-cta lg-cta--suave mt" (click)="guardarFirmas()" [disabled]="guardando()"><i class="pi pi-check"></i> Guardar firmas</button>
+                }
+              </section>
+            }
+
             <section class="lg-card">
               <div class="lg-card__head"><div><h3>Personas y accesos</h3><p>Quién entra y a qué áreas</p></div></div>
               @if (empresa.esDueno()) {
@@ -174,6 +192,7 @@ const CCI = /^$|^(?=(?:[^0-9]*[0-9]){20}[^0-9]*$)[0-9 -]+$/;
     .logo-acciones { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; flex: 1; }
     .logo-acciones small { flex-basis: 100%; color: var(--lg-muted); font-size: 0.78rem; }
     .deshabilitado { opacity: 0.6; pointer-events: none; }
+    .mt { margin-top: 0.8rem; }
   `,
 })
 export class Configuracion implements OnInit {
@@ -184,6 +203,8 @@ export class Configuracion implements OnInit {
   private readonly router = inject(Router);
   private readonly avisos = inject(MessageService);
   protected readonly empresa = inject(EmpresaActualService);
+  private readonly trf = inject(TransferenciasApi);
+  protected firmas = { firmas: 1, montoDosFirmas: 0 };
 
   /** Copias de trabajo (se guardan con "Guardar cambios"). */
   protected e: Pick<Empresa, 'razonSocial' | 'ruc' | 'nombreComercial' | 'direccion'> = { razonSocial: '', ruc: '', nombreComercial: '', direccion: '' };
@@ -210,6 +231,7 @@ export class Configuracion implements OnInit {
   }
 
   async ngOnInit() {
+    if (this.empresa.puede('finanzas')) void this.trf.firmas().then((f) => (this.firmas = f), () => undefined);
     try {
       this.original = await this.empresasApi.actual();
       this.e = {
@@ -220,6 +242,20 @@ export class Configuracion implements OnInit {
       };
     } finally {
       this.empresaLista.set(true);
+    }
+  }
+
+  protected async guardarFirmas() {
+    const f = this.firmas;
+    if (f.firmas === 2 && !(f.montoDosFirmas >= 0)) return this.avisos.add({ severity: 'warn', summary: 'Revisa el monto', life: 4000 });
+    this.guardando.set(true);
+    try {
+      await this.trf.guardarFirmas(f.firmas, f.firmas === 2 ? f.montoDosFirmas : 0);
+      this.avisos.add({ severity: 'success', summary: 'Firmas guardadas', life: 3000 });
+    } catch (e) {
+      this.avisos.add({ severity: 'error', summary: 'No se pudo guardar', detail: mensajeError(e), life: 5000 });
+    } finally {
+      this.guardando.set(false);
     }
   }
 

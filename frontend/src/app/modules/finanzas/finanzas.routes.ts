@@ -49,6 +49,12 @@ export const FINANZAS_ROUTES: Routes = [
         loadComponent: () => import('./views/caja-bancos/caja-bancos').then((m) => m.CajaBancos),
       },
       {
+        path: 'transferencias',
+        canActivate: [conArea('finanzas')],
+        data: { titulo: 'Transferencias', sub: 'Solicitud, autorización por firmas y ejecución de transferencias bancarias.' },
+        loadComponent: () => import('./views/transferencias/transferencias').then((m) => m.Transferencias),
+      },
+      {
         path: 'cuentas-cobrar',
         canActivate: [conArea('finanzas')],
         data: { titulo: 'Cuentas por cobrar', sub: 'Lo que te deben tus clientes, por antigüedad.', operacion: 'venta' },

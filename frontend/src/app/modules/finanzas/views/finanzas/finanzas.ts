@@ -33,6 +33,7 @@ export class Finanzas {
     { ruta: '/finanzas/ventas', etiqueta: 'Ventas', icono: 'pi pi-arrow-up-right', area: 'ventas' },
     { ruta: '/finanzas/compras', etiqueta: 'Compras', icono: 'pi pi-arrow-down-left', area: 'contabilidad' },
     { ruta: '/finanzas/caja-bancos', etiqueta: 'Caja y bancos', icono: 'pi pi-wallet', area: 'finanzas' },
+    { ruta: '/finanzas/transferencias', etiqueta: 'Transferencias', icono: 'pi pi-arrow-right-arrow-left', area: 'finanzas' },
     { ruta: '/finanzas/cuentas-cobrar', etiqueta: 'Por cobrar', icono: 'pi pi-inbox', area: 'finanzas' },
     { ruta: '/finanzas/cuentas-pagar', etiqueta: 'Por pagar', icono: 'pi pi-send', area: 'finanzas' },
     { ruta: '/finanzas/terceros', etiqueta: 'Clientes y proveedores', icono: 'pi pi-users', area: null },
