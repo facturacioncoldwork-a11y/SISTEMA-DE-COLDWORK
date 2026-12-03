@@ -1,0 +1,68 @@
+<ion-header>
+  <ion-toolbar><ion-title>Asistencia</ion-title></ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="refrescar($event)">
+    <ion-refresher-content />
+  </ion-refresher>
+
+  @if (error()) {
+    <div class="cw-aviso error">{{ error() }}</div>
+  }
+
+  <section class="cw-bloque hoy">
+    <p class="cw-suave">Hoy · {{ hoy }}</p>
+    <div class="marcas">
+      <div>
+        <span class="cw-suave">Entrada</span>
+        <strong>{{ marca()?.entrada ?? '—' }}</strong>
+        @if (marca()?.lugar) {
+          <span class="cw-suave">{{ marca()?.lugar }}</span>
+        }
+      </div>
+      <div>
+        <span class="cw-suave">Salida</span>
+        <strong>{{ marca()?.salida ?? '—' }}</strong>
+        @if (marca()?.lugarSalida) {
+          <span class="cw-suave">{{ marca()?.lugarSalida }}</span>
+        }
+      </div>
+    </div>
+    @if (marca()?.pendiente) {
+      <p class="cw-suave">Marca por aprobar por el supervisor.</p>
+    }
+    @if (horario(); as h) {
+      <p class="cw-suave">Horario: {{ h.entrada }} a {{ h.salida }}</p>
+    }
+  </section>
+
+  @if (accion() === 'listo') {
+    <div class="cw-aviso info">Ya marcaste entrada y salida hoy.</div>
+  } @else {
+    @if (conGps()) {
+      <section class="cw-bloque">
+        <h2>Con GPS</h2>
+        <p class="cw-suave">Se envía tu ubicación actual; el servidor la valida.</p>
+        <ion-button expand="block" size="large" [color]="accion() === 'entrada' ? 'success' : 'warning'" (click)="marcarGps()" [disabled]="marcando() || cargando()">
+          @if (marcando()) {
+            <ion-spinner name="crescent" />
+          } @else {
+            <ion-icon slot="start" [name]="accion() === 'entrada' ? 'log-in-outline' : 'log-out-outline'" />
+            Marcar {{ accion() }}
+          }
+        </ion-button>
+      </section>
+    }
+    @if (conCodigo()) {
+      <section class="cw-bloque">
+        <h2>Con el código de la oficina</h2>
+        <p class="cw-suave">Escribe los 6 dígitos que muestra la tablet.</p>
+        <ion-input-otp [length]="6" type="number" fill="outline" [value]="codigo()" (ionInput)="codigo.set($event.detail.value ?? '')" (ionComplete)="marcarCodigo()" />
+        <ion-button expand="block" fill="outline" (click)="marcarCodigo()" [disabled]="marcando() || codigo().length !== 6">
+          <ion-icon slot="start" name="keypad-outline" /> Marcar {{ accion() }} con código
+        </ion-button>
+      </section>
+    }
+  }
+</ion-content>

@@ -1,0 +1,49 @@
+{
+  "name": "coldwork-tecnicos",
+  "version": "0.1.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "test": "ng test",
+    "lint": "ng lint",
+    "config": "node scripts/generar-config.mjs",
+    "android": "ng build && npx cap sync android && npx cap open android",
+    "apk": "ng build && npx cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "private": true,
+  "packageManager": "npm@11.13.0",
+  "dependencies": {
+    "@angular/common": "^22.2.0",
+    "@angular/compiler": "^22.2.0",
+    "@angular/core": "^22.2.0",
+    "@angular/forms": "^22.2.0",
+    "@angular/platform-browser": "^22.2.0",
+    "@angular/router": "^22.2.0",
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/app": "^9.0.0",
+    "@capacitor/camera": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/geolocation": "^9.0.0",
+    "@ionic/angular": "^9.0.15",
+    "@supabase/auth-js": "^2.119.2",
+    "@supabase/supabase-js": "^2.119.1",
+    "ionicons": "^8.1.1",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.2.7",
+    "@angular/cli": "^22.2.7",
+    "@angular/compiler-cli": "^22.2.0",
+    "@capacitor/cli": "^9.0.0",
+    "@eslint/js": "^10.0.1",
+    "angular-eslint": "22.8.0",
+    "eslint": "^10.14.0",
+    "jsdom": "^30.0.0",
+    "prettier": "^3.8.1",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "8.74.0",
+    "vitest": "^5.0.0"
+  }
+}

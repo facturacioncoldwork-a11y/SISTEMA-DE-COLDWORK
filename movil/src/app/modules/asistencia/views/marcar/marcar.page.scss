@@ -1,0 +1,24 @@
+.marcas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 8px 0;
+}
+.marcas div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+.marcas strong {
+  font-size: 1.8rem;
+  font-weight: 800;
+}
+.hoy {
+  text-align: center;
+}
+ion-input-otp {
+  margin: 6px 0 12px;
+}

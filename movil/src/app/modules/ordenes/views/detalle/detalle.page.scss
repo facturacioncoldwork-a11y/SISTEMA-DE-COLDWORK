@@ -1,0 +1,46 @@
+.estado {
+  margin-right: 10px;
+}
+.pendiente {
+  font-size: 1.3rem;
+  margin-right: 6px;
+}
+dl {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 6px 10px;
+  margin: 0;
+  font-size: 0.9rem;
+}
+dt {
+  color: var(--cw-suave);
+}
+dd {
+  margin: 0;
+}
+.descripcion {
+  margin: 12px 0 0;
+  white-space: pre-line;
+  font-size: 0.92rem;
+}
+.enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 6px 0;
+  color: var(--ion-color-primary);
+  text-decoration: none;
+  font-size: 0.92rem;
+}
+ion-checkbox {
+  display: flex;
+  margin: 10px 0;
+  --size: 22px;
+  font-size: 0.9rem;
+}
+ion-checkbox::part(label) {
+  white-space: normal;
+}
+ion-footer ion-toolbar {
+  padding: 4px 12px;
+}

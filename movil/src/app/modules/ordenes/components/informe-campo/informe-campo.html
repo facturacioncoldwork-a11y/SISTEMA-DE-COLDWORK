@@ -1,0 +1,114 @@
+@if (orden().estado === 'programada') {
+  <div class="cw-aviso info">Primero marca el ATS y toca «Empezar trabajo» (pestaña Resumen).</div>
+}
+
+<section class="cw-bloque">
+  <h2>Mediciones</h2>
+  <div class="medidas">
+    @for (m of mediciones; track m.clave) {
+      <ion-input
+        type="text"
+        inputmode="decimal"
+        fill="outline"
+        labelPlacement="stacked"
+        [label]="m.nombre + ' (' + m.unidad + ')'"
+        [value]="valor(m.clave)"
+        [disabled]="bloqueado()"
+        (ionChange)="medir(m.clave, $event.detail.value)"
+      />
+    }
+  </div>
+</section>
+
+<section class="cw-bloque">
+  <h2>Diagnóstico y trabajo</h2>
+  <ion-textarea
+    label="Diagnóstico (qué encontraste)"
+    labelPlacement="stacked"
+    fill="outline"
+    [autoGrow]="true"
+    [rows]="3"
+    [maxlength]="2000"
+    [value]="inf().diagnostico"
+    [disabled]="bloqueado()"
+    (ionInput)="cambiar({ diagnostico: $event.detail.value ?? '' })"
+  />
+  <ion-textarea
+    label="Trabajos realizados *"
+    labelPlacement="stacked"
+    fill="outline"
+    [autoGrow]="true"
+    [rows]="3"
+    [maxlength]="2000"
+    [value]="inf().trabajos"
+    [disabled]="bloqueado()"
+    (ionInput)="cambiar({ trabajos: $event.detail.value ?? '' })"
+  />
+  <ion-textarea
+    label="Recomendaciones al cliente"
+    labelPlacement="stacked"
+    fill="outline"
+    [autoGrow]="true"
+    [rows]="2"
+    [maxlength]="1000"
+    [value]="inf().recomendaciones"
+    [disabled]="bloqueado()"
+    (ionInput)="cambiar({ recomendaciones: $event.detail.value ?? '' })"
+  />
+</section>
+
+<section class="cw-bloque">
+  <h2>Refrigerante (Protocolo de Montreal)</h2>
+  <div class="medidas">
+    <ion-input type="text" inputmode="decimal" fill="outline" labelPlacement="stacked" label="Cargado (kg)"
+      [value]="inf().gasCargadoKg" [disabled]="bloqueado()" (ionChange)="gas('gasCargadoKg', $event.detail.value)" />
+    <ion-input type="text" inputmode="decimal" fill="outline" labelPlacement="stacked" label="Recuperado (kg)"
+      [value]="inf().gasRecuperadoKg" [disabled]="bloqueado()" (ionChange)="gas('gasRecuperadoKg', $event.detail.value)" />
+  </div>
+</section>
+
+<section class="cw-bloque">
+  <h2>Repuestos y materiales usados</h2>
+  @if (inf().repuestos.length) {
+    <ion-list lines="full">
+      @for (r of inf().repuestos; track $index) {
+        <ion-item>
+          <ion-label>{{ r.descripcion }}<p>{{ r.cantidad }} {{ r.unidad }}</p></ion-label>
+          @if (!bloqueado()) {
+            <ion-button slot="end" fill="clear" color="danger" (click)="quitarRepuesto($index)" aria-label="Quitar repuesto">
+              <ion-icon slot="icon-only" name="trash-outline" />
+            </ion-button>
+          }
+        </ion-item>
+      }
+    </ion-list>
+  }
+  @if (!bloqueado()) {
+    <div class="nuevo">
+      <ion-input fill="outline" placeholder="Descripción (ej. filtro secador 3/8)" aria-label="Descripción del repuesto"
+        [value]="nuevo().descripcion" (ionInput)="editarNuevo('descripcion', $event.detail.value)" />
+      <div class="cw-fila">
+        <ion-input fill="outline" type="text" inputmode="decimal" aria-label="Cantidad"
+          [value]="nuevo().cantidad" (ionInput)="editarNuevo('cantidad', $event.detail.value)" />
+        <ion-select fill="outline" interface="popover" aria-label="Unidad" [value]="nuevo().unidad" (ionChange)="editarNuevo('unidad', $event.detail.value)">
+          @for (u of unidades; track u) {
+            <ion-select-option [value]="u">{{ u }}</ion-select-option>
+          }
+        </ion-select>
+        <ion-button (click)="agregarRepuesto()" aria-label="Agregar repuesto"><ion-icon slot="icon-only" name="add-outline" /></ion-button>
+      </div>
+    </div>
+  }
+</section>
+
+<section class="cw-bloque">
+  <h2>¿El equipo queda operativo? *</h2>
+  <ion-segment
+    [value]="inf().equipoOperativo === true ? 'si' : inf().equipoOperativo === false ? 'no' : ''"
+    [disabled]="bloqueado()"
+    (ionChange)="operativo($event.detail.value)"
+  >
+    <ion-segment-button value="si"><ion-label>Sí, operativo</ion-label></ion-segment-button>
+    <ion-segment-button value="no"><ion-label>No</ion-label></ion-segment-button>
+  </ion-segment>
+</section>

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">COLDWORK Técnicos</string>
+    <string name="title_activity_main">COLDWORK Técnicos</string>
+    <string name="package_name">pe.coldwork.tecnicos</string>
+    <string name="custom_url_scheme">pe.coldwork.tecnicos</string>
+</resources>

@@ -6,6 +6,7 @@ ERP para COLDWORK, empresa de refrigeración industrial. El plan y las etapas es
 |---|---|---|
 | Frontend | [`frontend/`](frontend) | Angular 22 (standalone + signals) + PrimeNG 22 |
 | Backend | [`backend/`](backend) | NestJS 12: API REST `/api/v1`, sin estado, escalable horizontalmente |
+| App de técnicos | [`movil/`](movil) | Angular 22 + Ionic 9 + Capacitor 9 → APK Android. Mismo backend y misma cuenta ([guía](movil/README.md)) |
 | Base de datos | [`supabase/`](supabase) | Supabase: Postgres + Auth + RLS, migraciones versionadas |
 | Despliegue | `Dockerfile` en cada carpeta + [`docker-compose.yml`](docker-compose.yml) + [CI](.github/workflows/ci.yml) | Docker (nginx / node) + GitHub Actions → GHCR |
 
@@ -96,10 +97,15 @@ SISTEMA-DE-COLDWORK/
 │   ├── test/                        pruebas e2e
 │   └── Dockerfile
 │
+├── movil/                           App Android de técnicos (Ionic + Capacitor). Ver movil/README.md
+│   ├── src/app/                     core · layout/tabs · shared · modules/{auth,ordenes,asistencia,perfil}
+│   └── android/                     proyecto nativo (el APK lo compila GitHub Actions)
+│
 ├── supabase/
 │   ├── migrations/                  cambios de BD versionados (nunca editar a mano en prod)
 │   └── seed.sql                     datos de prueba solo para local
 ├── .github/workflows/ci.yml         lint + test + build + migraciones + imágenes Docker
+├── .github/workflows/movil.yml      lint + test + APK de la app de técnicos
 ├── docker-compose.yml               frontend + backend con las imágenes de producción
 └── PLAN.md                          plan, etapas y sprints
 ```

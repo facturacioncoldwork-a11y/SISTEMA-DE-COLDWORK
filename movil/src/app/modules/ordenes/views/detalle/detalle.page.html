@@ -1,0 +1,126 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button defaultHref="/app/ordenes" text="" /></ion-buttons>
+    <ion-title>{{ orden()?.numero ?? 'Orden' }}</ion-title>
+    @if (orden(); as o) {
+      <ion-buttons slot="end">
+        @if (store.pendientes().has(o.id)) {
+          <ion-icon name="cloud-upload-outline" color="warning" class="pendiente" aria-label="Cambios por enviar" />
+        }
+        <ion-badge [color]="estados[o.estado].color" class="estado">{{ estados[o.estado].nombre }}</ion-badge>
+      </ion-buttons>
+    }
+  </ion-toolbar>
+  @if (orden() && !cerrada()) {
+    <ion-progress-bar [value]="avance() / 100" />
+  }
+  <ion-toolbar color="light">
+    <ion-segment scrollable [value]="seccion()" (ionChange)="seccion.set($any($event.detail.value))">
+      <ion-segment-button value="resumen"><ion-label>Resumen</ion-label></ion-segment-button>
+      <ion-segment-button value="informe"><ion-label>Informe</ion-label></ion-segment-button>
+      <ion-segment-button value="fotos"><ion-label>Fotos ({{ orden()?.informe?.fotos?.length ?? 0 }})</ion-label></ion-segment-button>
+      <ion-segment-button value="cierre"><ion-label>Firma</ion-label></ion-segment-button>
+      <ion-segment-button value="chat"><ion-label>Chat</ion-label></ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  @if (orden(); as o) {
+    @switch (seccion()) {
+      @case ('resumen') {
+        <section class="cw-bloque">
+          <h2>{{ cliente()?.razonSocial ?? 'Cliente' }}</h2>
+          @if (cliente()?.numeroDocumento) {
+            <p class="cw-suave">RUC/DNI {{ cliente()?.numeroDocumento }}</p>
+          }
+          @if (cliente()?.direccion) {
+            <a class="enlace" [href]="mapa(cliente()!.direccion!)" target="_blank" rel="noopener">
+              <ion-icon name="navigate-outline" /> {{ cliente()?.direccion }}
+            </a>
+          }
+          @if (cliente()?.contacto || cliente()?.telefono) {
+            <p class="cw-fila">
+              <span>{{ cliente()?.contacto }}</span>
+              @if (cliente()?.telefono) {
+                <a class="enlace" [href]="telefono(cliente()!.telefono!)"><ion-icon name="call-outline" /> {{ cliente()?.telefono }}</a>
+              }
+            </p>
+          }
+        </section>
+
+        <section class="cw-bloque">
+          <h2>Servicio</h2>
+          <dl>
+            <dt>Tipo</dt><dd>{{ tipos[o.tipo] }}</dd>
+            <dt>Prioridad</dt><dd>{{ prioridades[o.prioridad].nombre }}</dd>
+            <dt>Fecha</dt><dd>{{ o.fecha }}{{ o.hora ? ' · ' + o.hora : '' }}</dd>
+            <dt>Técnicos</dt>
+            <dd>
+              @for (t of o.tecnicos; track t; let ultimo = $last) {
+                {{ store.nombre(t) }}{{ ultimo ? '' : ', ' }}
+              }
+            </dd>
+          </dl>
+          @if (o.descripcion) {
+            <p class="descripcion">{{ o.descripcion }}</p>
+          }
+        </section>
+
+        @if (equipo(); as eq) {
+          <section class="cw-bloque">
+            <h2>Equipo</h2>
+            <dl>
+              <dt>Equipo</dt><dd>{{ eq.tipo }} · {{ eq.codigo }}</dd>
+              <dt>Marca / modelo</dt><dd>{{ eq.marca }} {{ eq.modelo }}</dd>
+              <dt>N.° de serie</dt><dd>{{ eq.serie || '—' }}</dd>
+              <dt>Refrigerante</dt><dd>{{ eq.refrigerante }} · {{ eq.capacidad }}</dd>
+              <dt>Ubicación</dt><dd>{{ eq.ubicacion || '—' }}</dd>
+            </dl>
+          </section>
+        }
+
+        <section class="cw-bloque">
+          <h2>Análisis de Trabajo Seguro (ATS)</h2>
+          @for (a of ats; track a.clave) {
+            <ion-checkbox
+              labelPlacement="end"
+              justify="start"
+              [checked]="!!o.informe.ats[a.clave]"
+              [disabled]="o.estado !== 'programada'"
+              (ionChange)="marcarAts(a.clave, $event.detail.checked)"
+            >{{ a.texto }}</ion-checkbox>
+          }
+        </section>
+      }
+      @case ('informe') {
+        <app-informe-campo [orden]="o" />
+      }
+      @case ('fotos') {
+        <app-fotos-orden [orden]="o" />
+      }
+      @case ('cierre') {
+        <app-cierre-orden [orden]="o" [cliente]="cliente()?.razonSocial ?? ''" />
+      }
+      @case ('chat') {
+        <app-chat-orden [ordenId]="o.id" />
+      }
+    }
+  } @else {
+    <div class="cw-vacio"><p>No se encontró la orden. Desliza hacia abajo en la lista para actualizar.</p></div>
+  }
+</ion-content>
+
+@if (orden(); as o) {
+  @if (o.estado === 'programada' || o.estado === 'en_curso') {
+    <ion-footer>
+      <ion-toolbar color="light">
+        @if (o.estado === 'programada') {
+          <ion-button expand="block" (click)="empezar()"><ion-icon slot="start" name="play-outline" /> Empezar trabajo</ion-button>
+        } @else {
+          <ion-button expand="block" color="warning" (click)="terminar()"><ion-icon slot="start" name="stop-circle-outline" /> Terminar trabajo</ion-button>
+        }
+      </ion-toolbar>
+    </ion-footer>
+  }
+}

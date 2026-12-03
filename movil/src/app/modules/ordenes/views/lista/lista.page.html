@@ -1,0 +1,84 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>{{ store.verTodas() ? 'Todas las órdenes' : 'Mis órdenes' }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="store.recargar()" [disabled]="store.cargando()" aria-label="Actualizar">
+        <ion-icon slot="icon-only" name="refresh-outline" />
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+  @if (store.cargando()) {
+    <ion-progress-bar type="indeterminate" />
+  }
+  <ion-toolbar color="light">
+    <ion-segment [value]="vista()" (ionChange)="vista.set($any($event.detail.value))">
+      <ion-segment-button value="abiertas"><ion-label>Pendientes ({{ store.abiertas().length }})</ion-label></ion-segment-button>
+      <ion-segment-button value="cerradas"><ion-label>Cerradas</ion-label></ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="refrescar($event)">
+    <ion-refresher-content />
+  </ion-refresher>
+
+  @if (!red.enLinea()) {
+    <div class="cw-aviso"><ion-icon name="cloud-offline-outline" /> Sin señal: trabajas con lo guardado en el celular. Los cambios se envían solos al volver la conexión.</div>
+  } @else if (store.error()) {
+    <div class="cw-aviso error">{{ store.error() }}</div>
+  }
+  @if (store.pendientes().size) {
+    <div class="cw-aviso info">
+      <ion-icon name="cloud-upload-outline" />
+      <span>{{ store.pendientes().size }} orden(es) con cambios por enviar.</span>
+      @if (red.enLinea()) {
+        <ion-button size="small" fill="clear" (click)="store.reenviarPendientes()">Enviar</ion-button>
+      }
+    </div>
+  }
+
+  @if (empresa.esAdmin()) {
+    <div class="cw-fila todas">
+      <ion-toggle [checked]="store.verTodas()" (ionChange)="store.verTodas.set($event.detail.checked)" labelPlacement="start">Ver las de todo el equipo</ion-toggle>
+    </div>
+  }
+
+  @let lista = vista() === 'abiertas' ? store.abiertas() : store.cerradas();
+  @for (o of lista; track o.id) {
+    @let cli = store.cliente(o.clienteId);
+    @let eq = store.equipo(o.equipoId);
+    <a class="orden" [routerLink]="['/app/ordenes', o.id]" [class.urgente]="o.prioridad === 'urgente'">
+      <div class="cw-fila arriba">
+        <strong>{{ o.numero }}</strong>
+        <ion-badge [color]="estados[o.estado].color">{{ estados[o.estado].nombre }}</ion-badge>
+        @if (o.prioridad === 'alta' || o.prioridad === 'urgente') {
+          <ion-badge [color]="prioridades[o.prioridad].color">{{ prioridades[o.prioridad].nombre }}</ion-badge>
+        }
+        @if (store.pendientes().has(o.id)) {
+          <ion-icon name="cloud-upload-outline" color="warning" aria-label="Cambios por enviar" />
+        }
+        <span class="fecha" [class.atrasada]="etiquetaFecha(o) === 'Atrasada'">
+          <ion-icon name="time-outline" /> {{ etiquetaFecha(o) }}{{ o.hora ? ' · ' + o.hora : '' }}
+        </span>
+      </div>
+      <div class="cliente">{{ cli?.razonSocial ?? 'Cliente' }}</div>
+      <div class="cw-suave">{{ tipos[o.tipo] }}{{ eq ? ' · ' + eq.tipo + ' ' + eq.codigo : '' }}</div>
+      @if (eq?.ubicacion || cli?.direccion) {
+        <div class="cw-suave"><ion-icon name="location-outline" /> {{ eq?.ubicacion || cli?.direccion }}</div>
+      }
+      @if (o.estado !== 'cerrada') {
+        <ion-progress-bar [value]="avance(o.informe) / 100" />
+      }
+    </a>
+  } @empty {
+    <div class="cw-vacio">
+      <ion-icon name="clipboard-outline" />
+      <p>{{ vista() === 'abiertas' ? 'No tienes órdenes pendientes.' : 'Aún no hay órdenes cerradas.' }}</p>
+    </div>
+  }
+
+  @if (store.actualizado()) {
+    <p class="cw-suave al-pie">Actualizado {{ store.actualizado() | date: 'dd/MM HH:mm' }}</p>
+  }
+</ion-content>

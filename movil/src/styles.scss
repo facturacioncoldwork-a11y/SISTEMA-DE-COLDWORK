@@ -1,0 +1,81 @@
+/* Tema COLDWORK (mismos colores que la web: azul "sky"). */
+:root {
+  --ion-font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --ion-color-primary: #0284c7;
+  --ion-color-primary-rgb: 2, 132, 199;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #0274af;
+  --ion-color-primary-tint: #1b90cd;
+  --ion-color-tertiary: #7c3aed;
+  --ion-color-tertiary-rgb: 124, 58, 237;
+  --ion-color-tertiary-contrast: #ffffff;
+  --ion-color-tertiary-contrast-rgb: 255, 255, 255;
+  --ion-color-tertiary-shade: #6d33d1;
+  --ion-color-tertiary-tint: #894eef;
+  --ion-background-color: #f1f5f9;
+  --ion-toolbar-background: #082f49;
+  --ion-toolbar-color: #ffffff;
+  --cw-linea: #e2e8f0;
+  --cw-suave: #64748b;
+}
+
+ion-toolbar ion-button,
+ion-toolbar ion-back-button {
+  --color: #ffffff;
+}
+
+/* Tarjetas y bloques de formulario */
+.cw-bloque {
+  background: #fff;
+  border-radius: 14px;
+  margin: 12px;
+  padding: 14px;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 6%);
+}
+.cw-bloque h2 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin: 0 0 10px;
+  color: #0f172a;
+}
+.cw-suave {
+  color: var(--cw-suave);
+  font-size: 0.85rem;
+}
+.cw-fila {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cw-aviso {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  background: #fef3c7;
+  color: #92400e;
+}
+.cw-aviso.error {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.cw-aviso.info {
+  background: #e0f2fe;
+  color: #075985;
+}
+.cw-vacio {
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--cw-suave);
+}
+.cw-vacio ion-icon {
+  font-size: 3rem;
+  opacity: 0.5;
+}
+.cw-acciones {
+  padding: 4px 12px 24px;
+}

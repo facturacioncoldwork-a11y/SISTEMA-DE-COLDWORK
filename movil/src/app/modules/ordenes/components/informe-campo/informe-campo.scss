@@ -1,0 +1,17 @@
+.medidas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+ion-textarea {
+  margin-bottom: 12px;
+}
+.nuevo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.nuevo ion-select {
+  max-width: 7rem;
+}

@@ -27,7 +27,8 @@ services:
       - key: SUPABASE_KEY
         value: sb_publishable_bXH6c2gnu7fF-pwwX_1Y-Q_ohK-81m3
       # Link(s) del frontend separados por coma. Render lo pide al crear el Blueprint.
-      # Ej: https://coldwork.pages.dev,http://localhost:4200
+      # Ej: https://coldwork.pages.dev,http://localhost:4200,https://localhost
+      # https://localhost = la app Android de técnicos (Capacitor sirve la app con ese origen).
       - key: CORS_ORIGINS
         sync: false
       # La documentación de la API NO se publica en producción (sería un mapa para atacantes).

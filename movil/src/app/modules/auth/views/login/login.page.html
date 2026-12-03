@@ -1,0 +1,50 @@
+<ion-content class="ion-padding">
+  <div class="marco">
+    <div class="marca">
+      <ion-icon name="snow-outline" aria-hidden="true" />
+      <h1>COLDWORK</h1>
+      <p>Técnicos</p>
+      @if (entorno !== 'prod') {
+        <span class="entorno">{{ entorno }}</span>
+      }
+    </div>
+
+    <form (ngSubmit)="entrar()">
+      <ion-input
+        label="Correo"
+        labelPlacement="floating"
+        fill="outline"
+        type="email"
+        inputmode="email"
+        autocomplete="email"
+        name="correo"
+        [(ngModel)]="correo"
+      />
+      <ion-input
+        label="Contraseña"
+        labelPlacement="floating"
+        fill="outline"
+        type="password"
+        autocomplete="current-password"
+        name="clave"
+        [(ngModel)]="clave"
+      >
+        <ion-input-password-toggle slot="end" />
+      </ion-input>
+
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+
+      <ion-button type="submit" expand="block" [disabled]="entrando()">
+        @if (entrando()) {
+          <ion-spinner name="crescent" />
+        } @else {
+          Ingresar
+        }
+      </ion-button>
+    </form>
+
+    <p class="ayuda">Usa el mismo correo y contraseña de la web de COLDWORK. Si no tienes acceso, pídelo al administrador.</p>
+  </div>
+</ion-content>
