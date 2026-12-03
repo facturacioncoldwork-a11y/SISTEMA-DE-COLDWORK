@@ -160,7 +160,7 @@ export class InformeTecnico {
       return;
     }
     this.sim.actualizar(o.id, { estado: 'en_curso' });
-    this.cambiar({ inicio: new Date().toISOString().slice(0, 16) });
+    this.cambiar({ inicio: ahoraLocal() });
   }
 
   protected terminar() {
@@ -172,7 +172,7 @@ export class InformeTecnico {
       return;
     }
     this.sim.actualizar(o.id, { estado: 'por_firmar' });
-    this.cambiar({ fin: new Date().toISOString().slice(0, 16) });
+    this.cambiar({ fin: ahoraLocal() });
   }
 
   protected cerrar() {
@@ -230,4 +230,13 @@ export class InformeTecnico {
   protected iniciales(id: string) {
     return (this.sim.tecnico(id)?.nombre ?? '?').split(' ').map((p) => p[0]).slice(0, 2).join('');
   }
+}
+
+/**
+ * Fecha y hora LOCAL "AAAA-MM-DDTHH:MM". No usar toISOString(): es UTC y el informe mostraría
+ * la hora de Lima con 5 horas de más (el técnico empieza 09:00 y el PDF dice 14:00).
+ */
+export function ahoraLocal(d = new Date()): string {
+  const dos = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}T${dos(d.getHours())}:${dos(d.getMinutes())}`;
 }

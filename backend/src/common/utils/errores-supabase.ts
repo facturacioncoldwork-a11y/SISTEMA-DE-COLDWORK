@@ -54,6 +54,14 @@ export function aHttp(error: ErrorPostgrest): HttpException {
       return new BadRequestException('Un importe es demasiado grande');
     case 'P0001': // raise exception desde una función SQL: mensaje pensado para el usuario
       return new BadRequestException(error.message);
+    // Códigos que usan NUESTRAS funciones SQL (`raise ... using errcode`) con un mensaje en español
+    // para el usuario. Si el texto es técnico (lo lanzó Postgres), se responde uno genérico.
+    case '22023': // dato inválido (ej. "Para cerrar, el cliente debe firmar")
+      return new BadRequestException(mensajePropio(error.message, 'Algún dato no es válido'));
+    case '40001': // otra persona cambió el registro (control de versión)
+      return new ConflictException(mensajePropio(error.message, 'Alguien más cambió este registro. Recarga para ver los cambios.'));
+    case 'P0002': // no encontrado dentro de una función
+      return new NotFoundException(mensajePropio(error.message, 'No encontrado'));
     default:
       return new InternalServerErrorException('Error al consultar la base de datos');
   }
@@ -66,6 +74,12 @@ export function aHttp(error: ErrorPostgrest): HttpException {
 function mensajePermiso(mensaje: string | undefined): string {
   const tecnico = !mensaje || /permission denied|row-level security|violates|policy/i.test(mensaje);
   return tecnico ? 'No tienes permiso para esta acción' : mensaje;
+}
+
+/** Mensaje de nuestras funciones SQL (español, para el usuario); si parece texto técnico de Postgres, el genérico. */
+function mensajePropio(mensaje: string | undefined, generico: string): string {
+  const tecnico = !mensaje || /could not|invalid|parameter|serializ|relation|column|function|constraint/i.test(mensaje);
+  return tecnico ? generico : mensaje;
 }
 
 /** Lanza si Supabase devolvió error; si no, devuelve los datos. */
