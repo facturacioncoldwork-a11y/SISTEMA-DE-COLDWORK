@@ -45,6 +45,14 @@ export const LOGISTICA_ROUTES: Routes = [
         loadComponent: () => import('./views/salidas/salidas').then((m) => m.Salidas),
       },
       {
+        path: 'guias',
+        data: {
+          titulo: 'Guías de remisión',
+          sub: 'Guías de remisión electrónicas emitidas a SUNAT.',
+        },
+        loadComponent: () => import('./views/guias/guias').then((m) => m.Guias),
+      },
+      {
         path: 'ordenes-compra',
         data: {
           titulo: 'Órdenes de compra',

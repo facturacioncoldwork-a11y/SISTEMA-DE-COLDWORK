@@ -35,6 +35,7 @@ export class Logistica {
     { ruta: '/logistica/inventario', etiqueta: 'Inventario', icono: 'pi pi-box' },
     { ruta: '/logistica/llegadas', etiqueta: 'Llegadas', icono: 'pi pi-download' },
     { ruta: '/logistica/salidas', etiqueta: 'Salidas', icono: 'pi pi-upload' },
+    { ruta: '/logistica/guias', etiqueta: 'Guías de remisión', icono: 'pi pi-truck' },
     { ruta: '/logistica/ordenes-compra', etiqueta: 'Órdenes de compra', icono: 'pi pi-file-edit' },
     { ruta: '/logistica/proveedores', etiqueta: 'Proveedores', icono: 'pi pi-truck' },
     { ruta: '/logistica/precios', etiqueta: 'Precios', icono: 'pi pi-tags' },

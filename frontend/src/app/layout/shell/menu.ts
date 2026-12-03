@@ -56,6 +56,7 @@ export const MENU: GrupoMenu[] = [
       { etiqueta: 'Inventario', icono: 'pi pi-box', ruta: '/logistica/inventario', area: 'logistica' },
       { etiqueta: 'Llegadas', icono: 'pi pi-download', ruta: '/logistica/llegadas', area: 'logistica' },
       { etiqueta: 'Salidas', icono: 'pi pi-upload', ruta: '/logistica/salidas', area: 'logistica' },
+      { etiqueta: 'Guías de remisión', icono: 'pi pi-file-export', ruta: '/logistica/guias', area: 'logistica' },
       { etiqueta: 'Órdenes de compra', icono: 'pi pi-file-edit', ruta: '/logistica/ordenes-compra', area: 'logistica' },
       { etiqueta: 'Proveedores', icono: 'pi pi-truck', ruta: '/logistica/proveedores', area: 'logistica' },
       { etiqueta: 'Almacenes', icono: 'pi pi-warehouse', ruta: '/logistica/almacenes', area: 'logistica' },

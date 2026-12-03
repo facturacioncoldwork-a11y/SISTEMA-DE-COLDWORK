@@ -10,6 +10,7 @@ import { Logo } from '../../../../shared/components/logo/logo';
 import type { Empresa } from '../../../empresas/models/empresa.model';
 import { EmpresasService } from '../../../empresas/services/empresas.service';
 import { TransferenciasApi } from '../../../finanzas/services/transferencias-api.service';
+import { ConexionSunat } from '../../components/conexion-sunat/conexion-sunat';
 import { ConfigEmpresaService, type ConfigEmpresa, type CuentaBancaria } from '../../services/config-empresa.service';
 
 const RUC = /^(10|15|17|20)\d{9}$/;
@@ -35,7 +36,7 @@ const CCI = /^$|^(?=(?:[^0-9]*[0-9]){20}[^0-9]*$)[0-9 -]+$/;
  */
 @Component({
   selector: 'app-configuracion',
-  imports: [FormsModule, RouterLink, Logo],
+  imports: [FormsModule, RouterLink, Logo, ConexionSunat],
   template: `
     <div class="lg">
       <header class="lg-hero">
@@ -140,6 +141,10 @@ const CCI = /^$|^(?=(?:[^0-9]*[0-9]){20}[^0-9]*$)[0-9 -]+$/;
               <div class="lg-card__head"><div><h3>Sesiones</h3><p>Dispositivos donde tu cuenta está abierta</p></div></div>
               <button type="button" class="lg-cta lg-cta--suave" (click)="salirDeTodo()"><i class="pi pi-sign-out"></i> Cerrar sesión en todos los dispositivos</button>
             </section>
+
+            @if (empresa.puede('logistica')) {
+              <app-conexion-sunat [puedeEditar]="puedeEditar()" />
+            }
 
             @if (empresa.puede('finanzas')) {
               <section class="lg-card">

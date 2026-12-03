@@ -17,6 +17,7 @@ import { OperacionesModule } from './modules/operaciones/operaciones.module.js';
 import { PreciosModule } from './modules/precios/precios.module.js';
 import { RendicionesModule } from './modules/rendiciones/rendiciones.module.js';
 import { TransferenciasModule } from './modules/transferencias/transferencias.module.js';
+import { SunatModule } from './modules/sunat/sunat.module.js';
 
 /**
  * Módulo raíz. Cada módulo de negocio del ERP (terceros, caja, ventas,
@@ -78,6 +79,7 @@ import { TransferenciasModule } from './modules/transferencias/transferencias.mo
     PreciosModule,
     RendicionesModule,
     TransferenciasModule,
+    SunatModule,
   ],
 })
 export class AppModule {}

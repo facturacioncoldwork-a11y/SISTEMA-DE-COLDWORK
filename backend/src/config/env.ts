@@ -35,6 +35,10 @@ export const esquemaEnv = z.object({
   // Solo para proyectos antiguos que firman con HS256 (los nuevos usan claves asimétricas + JWKS).
   SUPABASE_JWT_SECRET: z.string().min(32).optional(),
 
+  // Clave con la que la API cifra las credenciales de SUNAT de cada empresa (mín. 32 caracteres
+  // aleatorios). Si cambia, cada empresa debe volver a ingresar sus credenciales.
+  SUNAT_CLAVE_CIFRADO: z.string().min(32).optional(),
+
   // Orígenes permitidos para CORS (separados por coma). Ej: https://erp.coldwork.pe
   CORS_ORIGINS: lista,
   SWAGGER_ENABLED: booleano,

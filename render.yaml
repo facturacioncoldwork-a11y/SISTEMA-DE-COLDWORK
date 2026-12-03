@@ -34,3 +34,7 @@ services:
       # El código además la apaga siempre que NODE_ENV=production.
       - key: SWAGGER_ENABLED
         value: "false"
+      # Cifra las credenciales de SUNAT de cada empresa. Render la genera una sola vez y no se cambia
+      # (si cambiara, cada empresa debe volver a ingresar sus credenciales).
+      - key: SUNAT_CLAVE_CIFRADO
+        generateValue: true
