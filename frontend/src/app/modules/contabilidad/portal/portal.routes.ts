@@ -39,6 +39,11 @@ export const PORTAL_TRABAJO_ROUTES: Routes = [
         loadComponent: () => import('../views/libros-sunat/libros-sunat').then((m) => m.LibrosSunat),
       },
       {
+        path: 'guias',
+        loadComponent: () =>
+          import('../../logistica/views/guias/guias-consulta').then((m) => m.GuiasConsulta),
+      },
+      {
         path: 'plan-cuentas',
         loadComponent: () => import('../views/plan-cuentas/plan-cuentas').then((m) => m.PlanCuentas),
       },

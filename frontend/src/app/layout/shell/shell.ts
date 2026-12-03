@@ -33,7 +33,7 @@ export class Shell implements OnInit {
           ? this.empresa.esDueno()
           : i.soloAdmin
             ? this.empresa.esAdmin()
-            : !i.area || this.empresa.puede(i.area),
+            : (!i.area || this.empresa.puede(i.area)) && !(i.sinArea && this.empresa.puede(i.sinArea)),
       ),
     })).filter((g) => g.items.length > 0);
   });

@@ -106,6 +106,11 @@ export const LOGISTICA_ROUTES: Routes = [
       },
     ],
   },
+  // Consulta de guías para todo el equipo (quien es de Logística las trabaja en /logistica/guias)
+  {
+    path: 'guias',
+    loadComponent: () => import('./views/guias/guias-consulta').then((m) => m.GuiasConsulta),
+  },
   // Rutas antiguas del menú → al módulo nuevo
   { path: 'inventario', redirectTo: 'logistica/inventario' },
 ];

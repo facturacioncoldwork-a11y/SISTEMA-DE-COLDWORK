@@ -6,6 +6,8 @@ export interface ItemMenu {
   ruta: string;
   /** Área necesaria para verlo. Sin área: lo ve todo miembro. */
   area?: Area;
+  /** Se oculta a quien tiene esta área (ya lo tiene en su propio grupo). */
+  sinArea?: Area;
   /** Solo dueño y admin. */
   soloAdmin?: boolean;
   /** Solo el dueño (CEO). */
@@ -75,6 +77,7 @@ export const MENU: GrupoMenu[] = [
       { etiqueta: 'Área técnica', icono: 'pi pi-wrench', ruta: '/servicios', area: 'tecnica' },
       { etiqueta: 'Asistencia', icono: 'pi pi-id-card', ruta: '/personal', area: 'personal', exacta: true },
       { etiqueta: 'Marcar asistencia', icono: 'pi pi-mobile', ruta: '/personal/marcar' },
+      { etiqueta: 'Guías de remisión', icono: 'pi pi-truck', ruta: '/guias', sinArea: 'logistica' },
       { etiqueta: 'Mis viáticos', icono: 'pi pi-wallet', ruta: '/rendiciones', exacta: true },
     ],
   },

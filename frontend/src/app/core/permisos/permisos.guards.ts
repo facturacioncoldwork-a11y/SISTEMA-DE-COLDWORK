@@ -18,6 +18,16 @@ export const conArea =
     return empresa.puede(area) ? true : router.createUrlTree(['/'], { queryParams: { sinAcceso: area } });
   };
 
+/** Entra quien tenga al menos una de las áreas (dueño y admin, siempre). */
+export const conAlgunaArea =
+  (...areas: Area[]): CanActivateFn =>
+  async () => {
+    const empresa = inject(EmpresaActualService);
+    const router = inject(Router);
+    await empresa.asegurar().catch(() => []);
+    return areas.some((a) => empresa.puede(a)) ? true : router.createUrlTree(['/'], { queryParams: { sinAcceso: areas[0] } });
+  };
+
 /**
  * En el ERP (shell): quien tiene un portal propio es llevado a él.
  * Así un contador nunca ve el menú ni los módulos del dueño, aunque escriba la dirección.

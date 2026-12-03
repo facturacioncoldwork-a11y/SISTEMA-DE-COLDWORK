@@ -1,11 +1,14 @@
 import { Routes } from '@angular/router';
-import { conArea } from '../../core/permisos/permisos.guards';
+import { conAlgunaArea } from '../../core/permisos/permisos.guards';
 
-/** Servicios técnicos (área técnica): órdenes de trabajo, informes de campo y equipos de clientes. */
+/**
+ * Servicios técnicos: órdenes de trabajo, informes de campo y equipos de clientes.
+ * Área técnica y el coordinador de Servicios y proyectos (área Ventas), que revisa los informes.
+ */
 export const SERVICIOS_ROUTES: Routes = [
   {
     path: 'servicios',
-    canActivate: [conArea('tecnica')],
+    canActivate: [conAlgunaArea('tecnica', 'ventas')],
     loadComponent: () => import('./views/servicios/servicios').then((m) => m.Servicios),
     children: [
       {

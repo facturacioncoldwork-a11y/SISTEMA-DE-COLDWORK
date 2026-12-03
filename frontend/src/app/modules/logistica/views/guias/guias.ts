@@ -40,6 +40,9 @@ const TIPO_DOC: Record<string, string> = { RUC: '6', DNI: '1', CE: '4', OTRO: '0
   selector: 'app-guias',
   imports: [FormsModule, DialogModule, DatePipe, RouterLink],
   template: `
+    @if (!puedeEditar()) {
+      <div class="aviso"><i class="pi pi-eye"></i><span>Consulta de guías: puedes verlas y descargar su PDF, XML y constancia. Las prepara y emite el área de Logística.</span></div>
+    }
     @if (conexion(); as c) {
       @if (!c.configurado) {
         <div class="aviso">
@@ -60,7 +63,7 @@ const TIPO_DOC: Record<string, string> = { RUC: '6', DNI: '1', CE: '4', OTRO: '0
       </div>
       <input class="buscar" type="search" placeholder="Buscar destinatario, número o dirección" aria-label="Buscar" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" />
       <span class="espacio"></span>
-      <button type="button" class="lg-cta" (click)="nueva()"><i class="pi pi-plus"></i> Nueva guía</button>
+      @if (puedeEditar()) { <button type="button" class="lg-cta" (click)="nueva()"><i class="pi pi-plus"></i> Nueva guía</button> }
     </div>
 
     <section class="lg-card lg-scroll">
@@ -125,6 +128,7 @@ const TIPO_DOC: Record<string, string> = { RUC: '6', DNI: '1', CE: '4', OTRO: '0
           @if (g.estado === 'aceptada' || g.estado === 'rechazada' || g.estado === 'anulada') {
             <button type="button" class="lg-cta lg-cta--suave" (click)="descargar(g, 'cdr')"><i class="pi pi-verified"></i> Constancia SUNAT</button>
           }
+          @if (puedeEditar()) {
           <button type="button" class="lg-cta lg-cta--suave" (click)="duplicar(g)"><i class="pi pi-copy"></i> Duplicar</button>
           <span class="espacio"></span>
           @if (g.estado === 'borrador') { <button type="button" class="lg-cta lg-cta--suave peligro" (click)="eliminar(g)" [disabled]="ocupado()">Eliminar</button> }
@@ -140,6 +144,7 @@ const TIPO_DOC: Record<string, string> = { RUC: '6', DNI: '1', CE: '4', OTRO: '0
           }
           @if (g.estado === 'pendiente') {
             <button type="button" class="lg-cta" (click)="consultar(g)" [disabled]="ocupado()"><i [class]="ocupado() ? 'pi pi-spin pi-spinner' : 'pi pi-refresh'"></i> Consultar SUNAT</button>
+          }
           }
         </div>
       }
@@ -289,6 +294,8 @@ export class Guias implements OnInit {
   private readonly avisos = inject(MessageService);
   private readonly confirmacion = inject(ConfirmationService);
   protected readonly empresa = inject(EmpresaActualService);
+  /** Preparar, emitir y dar de baja: Logística (y dueño/admin). El resto del equipo solo consulta. */
+  protected readonly puedeEditar = computed(() => this.empresa.puede('logistica'));
 
   protected readonly motivos = MOTIVOS;
   protected readonly documentos = DOCUMENTOS;
@@ -366,10 +373,15 @@ export class Guias implements OnInit {
   protected con = { tipoDoc: '1', numero: '', nombres: '', apellidos: '', licencia: '' };
 
   async ngOnInit() {
-    const [l, c] = await Promise.all([this.api.listar().catch(() => []), this.api.conexion().catch(() => null)]);
+    const editar = this.puedeEditar();
+    const [l, c] = await Promise.all([
+      this.api.listar().catch(() => []),
+      editar ? this.api.conexion().catch(() => null) : Promise.resolve(null),
+    ]);
     this.lista.set(l);
     this.conexion.set(c);
     this.cargando.set(false);
+    if (!editar) return;
     // Las que quedaron en SUNAT se consultan solas
     for (const g of l.filter((x) => x.estado === 'pendiente').slice(0, 5)) {
       void this.api.consultar(g.id).then((n) => this.reemplazar(n), () => undefined);
