@@ -9,7 +9,8 @@
     "lint": "ng lint",
     "config": "node scripts/generar-config.mjs",
     "android": "ng build && npx cap sync android && npx cap open android",
-    "apk": "ng build && npx cap sync android && cd android && ./gradlew assembleDebug"
+    "apk": "ng build && npx cap sync android && cd android && ./gradlew assembleDebug",
+    "demo": "ng build --configuration demo && node scripts/demo-un-archivo.mjs"
   },
   "private": true,
   "packageManager": "npm@11.13.0",

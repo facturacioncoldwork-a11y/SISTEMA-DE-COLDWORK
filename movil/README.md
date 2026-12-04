@@ -44,6 +44,7 @@ movil/
 │       ├── asistencia/       services · views/marcar
 │       └── perfil/views/
 ├── android/                  proyecto nativo (Capacitor). SÍ va a git: permisos y versión viven aquí
+├── src/demo/                 modo demo: backend simulado en memoria (no va en el APK)
 ├── public/config.json        API y Supabase (solo datos públicos)
 ├── scripts/generar-config.mjs
 └── capacitor.config.ts
@@ -62,6 +63,23 @@ npm start
 ```
 
 Se abre en http://localhost:8100. Usa la vista de celular del navegador (F12, luego el ícono de móvil). Por defecto apunta al backend local (`http://localhost:3000/api`). Para que el backend lo acepte, agrega `http://localhost:8100` a `CORS_ORIGINS` en `backend/.env`.
+
+## Modo demo (sin backend)
+
+La misma app con datos inventados, para mostrarla o revisarla sin servidor ni cuenta:
+
+```bash
+npm run demo
+```
+
+Genera `dist-demo/coldwork-tecnicos-demo.html`, **un solo archivo** que se abre con doble clic en el navegador. Funciona así:
+
+- Entra con cualquier correo y contraseña.
+- El backend simulado aplica las mismas reglas que la base de datos.
+- Todo vive en memoria y vuelve a los datos iniciales al recargar.
+- No hace ninguna petición a Internet.
+
+El código del demo está en `src/demo/` y no entra en el APK ni en el build normal.
 
 ## APK de prueba
 

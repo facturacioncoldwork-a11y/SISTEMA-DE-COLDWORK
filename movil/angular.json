@@ -65,6 +65,18 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "demo": {
+              "browser": "src/demo/main.demo.ts",
+              "outputPath": "dist-demo",
+              "outputHashing": "none",
+              "budgets": [
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "6kB",
+                  "maximumError": "12kB"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
