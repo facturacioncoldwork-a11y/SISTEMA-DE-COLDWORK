@@ -35,6 +35,11 @@ html = html.replace(/<link rel="icon"[^>]*>/g, '');
 html = html.replace(/<base href="[^"]*">/, '');
 html = html.replace(/<script src="main[^"]*\.js" type="module"><\/script>/, () => `<script>${js}</script>`);
 html = html.replace('<title>COLDWORK Técnicos</title>', '<title>COLDWORK Técnicos · DEMO</title>');
+// En pantallas anchas (PC) la app se ve del ancho de un celular, centrada
+html = html.replace(
+  '</head>',
+  `<style>@media (min-width:600px){html,body{background:#cbd5e1}html body ion-app{width:420px!important;left:calc(50% - 210px)!important;right:auto!important;top:16px!important;bottom:16px!important;border-radius:24px;overflow:hidden;box-shadow:0 20px 60px rgb(15 23 42/35%)}}</style></head>`,
+);
 
 writeFileSync(salida, html);
 console.log(`Demo en un archivo: ${salida} (${(html.length / 1024 / 1024).toFixed(1)} MB)`);
