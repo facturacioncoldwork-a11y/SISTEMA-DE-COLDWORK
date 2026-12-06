@@ -7,10 +7,13 @@
 }
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  // min(): en pantallas angostas (o con zoom) la tarjeta ocupa todo el ancho sin salirse
+  grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
   gap: 0.9rem;
 }
 .alm {
+  // Sin esto, un texto largo ensancha la tarjeta más que su columna y se corta
+  min-width: 0;
   position: relative;
   overflow: hidden;
   display: grid;
@@ -55,8 +58,17 @@
 .nom strong {
   display: block;
   font-size: 0.98rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.nom .lg-mono {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .editar {
+  flex: none;
   border: 0;
   background: var(--lg-soft);
   width: 2.1rem;
@@ -67,8 +79,9 @@
 }
 .cifras {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.5rem;
+  // El monto lleva más espacio que las otras dos cifras
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.5rem 0.75rem;
 }
 .cifras small {
   display: block;
@@ -76,7 +89,12 @@
   color: var(--lg-muted);
 }
 .cifras b {
+  display: block;
   font-size: 1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
 }
 .barra {
   height: 0.4rem;
@@ -100,20 +118,42 @@
 .top li {
   display: flex;
   justify-content: space-between;
-  gap: 0.5rem;
+  align-items: flex-start;
+  gap: 0.75rem;
   font-size: 0.8rem;
-  padding: 0.35rem 0.55rem;
+  line-height: 1.35;
+  padding: 0.4rem 0.6rem;
   background: var(--lg-soft);
   border-radius: 0.55rem;
 }
 .top span {
-  white-space: nowrap;
+  // Nombre largo: hasta dos líneas y luego "…"; la cantidad siempre queda visible
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
+}
+.top b {
+  flex: none;
+  white-space: nowrap;
 }
 .pie {
   display: grid;
   gap: 0.25rem;
   font-size: 0.78rem;
   color: var(--lg-muted);
+  span {
+    display: flex;
+    gap: 0.35rem;
+    align-items: flex-start;
+    overflow-wrap: anywhere;
+  }
+  i {
+    flex: none;
+    margin-top: 0.15rem;
+    font-size: 0.75rem;
+  }
 }
