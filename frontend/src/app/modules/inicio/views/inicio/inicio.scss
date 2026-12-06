@@ -5,39 +5,16 @@
   --marca: var(--p-primary-color);
   display: grid;
   gap: 1.25rem;
-  max-width: 90rem;
-  margin: 0 auto;
 }
 
-// ─── Encabezado ─────────────────────────────────────────────────
+// ─── Encabezado (usa .lg-hero del tema común) ───────────────────
 .cabecera {
-  padding: 1.4rem 1.6rem;
-  background: var(--p-content-background);
-  border: 1px solid var(--borde);
-  border-left: 4px solid var(--marca);
-  border-radius: 0.75rem;
-}
-.fecha {
-  margin: 0;
-  color: var(--tenue);
-  font-size: 0.85rem;
-  &::first-letter {
-    text-transform: uppercase;
-  }
-}
-.cabecera h1 {
-  margin: 0.2rem 0 0.7rem;
-  font-size: clamp(1.4rem, 2.4vw, 1.85rem);
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  color: var(--p-text-color);
+  padding-bottom: 1.4rem;
 }
 .quien {
-  margin: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem 1.2rem;
-  color: var(--tenue);
   font-size: 0.85rem;
   i {
     font-size: 0.8rem;
@@ -60,7 +37,9 @@
   border-radius: 0.75rem;
   color: var(--p-text-color);
   text-decoration: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
   &:hover {
     border-color: var(--marca);
     box-shadow: 0 4px 14px -8px rgb(15 23 42 / 0.25);
@@ -133,7 +112,9 @@
   border-radius: 0.6rem;
   text-decoration: none;
   color: inherit;
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
   &:hover {
     border-color: var(--marca);
     background: var(--p-surface-50);

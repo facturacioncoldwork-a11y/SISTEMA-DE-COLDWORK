@@ -1,102 +1,142 @@
-<div class="inicio">
-  <!-- ===== Encabezado ===== -->
-  <header class="cabecera">
-    <div>
-      <p class="fecha">{{ ahora() | date: "EEEE d 'de' MMMM 'de' y" }} · {{ ahora() | date: 'HH:mm' }}</p>
-      <h1>{{ saludo() }}{{ nombre() ? ', ' + nombre() : '' }}</h1>
-      @if (empresa.actual(); as e) {
-        <p class="quien">
-          <span><i class="pi pi-building"></i> {{ e.razonSocial }}</span>
-          <span><i class="pi pi-user"></i> {{ nombreRol[e.rol] }}</span>
-          <span><i class="pi pi-eye"></i> {{ misAreas() }}</span>
-        </p>
-      }
+<!-- Misma cabecera que los demás módulos: al navegar no cambia el color de golpe -->
+<div class="lg">
+  <header class="lg-hero">
+    <div class="lg-hero__fila cabecera">
+      <div>
+        <div class="lg-hero__miga fecha">
+          <i class="pi pi-home"></i> {{ ahora() | date: "EEEE d 'de' MMMM 'de' y" }} ·
+          {{ ahora() | date: 'HH:mm' }}
+        </div>
+        <h1 class="lg-hero__titulo">{{ saludo() }}{{ nombre() ? ', ' + nombre() : '' }}</h1>
+        @if (empresa.actual(); as e) {
+          <p class="lg-hero__sub quien">
+            <span><i class="pi pi-building"></i> {{ e.razonSocial }}</span>
+            <span><i class="pi pi-user"></i> {{ nombreRol[e.rol] }}</span>
+            <span><i class="pi pi-eye"></i> {{ misAreas() }}</span>
+          </p>
+        }
+      </div>
     </div>
   </header>
 
-  <!-- ===== Logística en vivo ===== -->
-  @if (logistica()) {
-    <section class="kpis">
-      <a class="kpi" routerLink="/logistica/inventario">
-        <span class="kpi__cab"><small>Productos en inventario</small><i class="pi pi-box"></i></span>
-        <strong><app-contador [valor]="resumen()?.productosActivos ?? 0" /></strong>
-        <em>Ver inventario</em>
-      </a>
-      <a class="kpi" [class.alerta]="(resumen()?.bajoMinimo ?? 0) > 0" routerLink="/logistica/inventario" [queryParams]="{ nivel: 'reponer' }">
-        <span class="kpi__cab"><small>Por reponer</small><i class="pi pi-exclamation-circle"></i></span>
-        <strong><app-contador [valor]="resumen()?.bajoMinimo ?? 0" /></strong>
-        <em>{{ resumen()?.sinStock ?? 0 }} agotados</em>
-      </a>
-      <a class="kpi" [class.alerta]="atrasadas() > 0" routerLink="/logistica/ordenes-compra">
-        <span class="kpi__cab"><small>Compras en camino</small><i class="pi pi-truck"></i></span>
-        <strong><app-contador [valor]="resumen()?.ocPendientes ?? 0" /></strong>
-        <em>{{ atrasadas() ? atrasadas() + ' atrasada(s)' : 'Todo a tiempo' }}</em>
-      </a>
-      <a class="kpi" routerLink="/logistica/llegadas">
-        <span class="kpi__cab"><small>Movimientos del mes</small><i class="pi pi-chart-bar"></i></span>
-        <strong><app-contador [valor]="(resumen()?.llegadasMes ?? 0) + (resumen()?.salidasMes ?? 0)" /></strong>
-        <em>{{ resumen()?.llegadasMes ?? 0 }} llegadas · {{ resumen()?.salidasMes ?? 0 }} salidas</em>
-      </a>
-    </section>
-
-    <div class="dos">
-      <section class="panel">
-        <h2>Acciones rápidas</h2>
-        <div class="acciones">
-          <a class="accion" routerLink="/logistica/ordenes-compra" [queryParams]="{ importar: 1 }">
-            <i class="pi pi-file-import"></i><span><b>Importar cotización</b><small>PDF del proveedor → orden de compra</small></span>
-          </a>
-          <a class="accion" routerLink="/logistica/llegadas" [queryParams]="{ nuevo: 1 }">
-            <i class="pi pi-download"></i><span><b>Registrar llegada</b><small>Lo que entra al almacén</small></span>
-          </a>
-          <a class="accion" routerLink="/logistica/salidas" [queryParams]="{ nuevo: 1 }">
-            <i class="pi pi-upload"></i><span><b>Registrar salida</b><small>Servicios, ventas, transferencias</small></span>
-          </a>
-          <a class="accion" routerLink="/logistica/inventario" [queryParams]="{ nuevo: 1 }">
-            <i class="pi pi-plus-circle"></i><span><b>Nuevo producto</b><small>Repuestos, gases, herramientas</small></span>
-          </a>
-        </div>
-      </section>
-
-      <section class="panel">
-        <h2>Próximas llegadas</h2>
-        <ul class="llegadas">
-          @for (x of proximas(); track x.o.id) {
-            <li>
-              <a routerLink="/logistica/ordenes-compra" [queryParams]="{ ver: x.o.id }">
-                <span class="punto" [style.background]="colorLlegada(x.s.llegada)"></span>
-                <span class="info">
-                  <b>{{ x.o.proveedor.razonSocial }}</b>
-                  <small>{{ x.o.codigo }}{{ x.o.cliente ? ' · para ' + x.o.cliente : '' }}</small>
-                </span>
-                <span class="eta" [style.color]="colorLlegada(x.s.llegada)">{{ x.s.textoLlegada }}</span>
-              </a>
-            </li>
-          } @empty {
-            <li class="vacio"><i class="pi pi-check-circle"></i> No hay compras en camino</li>
-          }
-        </ul>
-      </section>
-    </div>
-  }
-
-  <!-- ===== Áreas ===== -->
-  <h2 class="titulo-seccion">Tus áreas</h2>
-  <section class="areas">
-    @for (g of grupos(); track g.titulo) {
-      <div class="area">
-        <a class="cabeza" [routerLink]="g.items[0].ruta">
-          <i [class]="g.icono"></i>
-          <span><b>{{ g.titulo }}</b><small>{{ g.descripcion }}</small></span>
+  <div class="lg-cuerpo inicio">
+    <!-- ===== Logística en vivo ===== -->
+    @if (logistica()) {
+      <section class="kpis">
+        <a class="kpi" routerLink="/logistica/inventario">
+          <span class="kpi__cab"
+            ><small>Productos en inventario</small><i class="pi pi-box"></i
+          ></span>
+          <strong><app-contador [valor]="resumen()?.productosActivos ?? 0" /></strong>
+          <em>Ver inventario</em>
         </a>
-        <nav class="sub" [attr.aria-label]="g.titulo">
-          @for (i of g.items; track i.ruta) {
-            <a [routerLink]="i.ruta"><i [class]="i.icono"></i> {{ i.etiqueta }}</a>
-          }
-        </nav>
+        <a
+          class="kpi"
+          [class.alerta]="(resumen()?.bajoMinimo ?? 0) > 0"
+          routerLink="/logistica/inventario"
+          [queryParams]="{ nivel: 'reponer' }"
+        >
+          <span class="kpi__cab"
+            ><small>Por reponer</small><i class="pi pi-exclamation-circle"></i
+          ></span>
+          <strong><app-contador [valor]="resumen()?.bajoMinimo ?? 0" /></strong>
+          <em>{{ resumen()?.sinStock ?? 0 }} agotados</em>
+        </a>
+        <a class="kpi" [class.alerta]="atrasadas() > 0" routerLink="/logistica/ordenes-compra">
+          <span class="kpi__cab"><small>Compras en camino</small><i class="pi pi-truck"></i></span>
+          <strong><app-contador [valor]="resumen()?.ocPendientes ?? 0" /></strong>
+          <em>{{ atrasadas() ? atrasadas() + ' atrasada(s)' : 'Todo a tiempo' }}</em>
+        </a>
+        <a class="kpi" routerLink="/logistica/llegadas">
+          <span class="kpi__cab"
+            ><small>Movimientos del mes</small><i class="pi pi-chart-bar"></i
+          ></span>
+          <strong
+            ><app-contador [valor]="(resumen()?.llegadasMes ?? 0) + (resumen()?.salidasMes ?? 0)"
+          /></strong>
+          <em
+            >{{ resumen()?.llegadasMes ?? 0 }} llegadas ·
+            {{ resumen()?.salidasMes ?? 0 }} salidas</em
+          >
+        </a>
+      </section>
+
+      <div class="dos">
+        <section class="panel">
+          <h2>Acciones rápidas</h2>
+          <div class="acciones">
+            <a
+              class="accion"
+              routerLink="/logistica/ordenes-compra"
+              [queryParams]="{ importar: 1 }"
+            >
+              <i class="pi pi-file-import"></i
+              ><span
+                ><b>Importar cotización</b><small>PDF del proveedor → orden de compra</small></span
+              >
+            </a>
+            <a class="accion" routerLink="/logistica/llegadas" [queryParams]="{ nuevo: 1 }">
+              <i class="pi pi-download"></i
+              ><span><b>Registrar llegada</b><small>Lo que entra al almacén</small></span>
+            </a>
+            <a class="accion" routerLink="/logistica/salidas" [queryParams]="{ nuevo: 1 }">
+              <i class="pi pi-upload"></i
+              ><span><b>Registrar salida</b><small>Servicios, ventas, transferencias</small></span>
+            </a>
+            <a class="accion" routerLink="/logistica/inventario" [queryParams]="{ nuevo: 1 }">
+              <i class="pi pi-plus-circle"></i
+              ><span><b>Nuevo producto</b><small>Repuestos, gases, herramientas</small></span>
+            </a>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Próximas llegadas</h2>
+          <ul class="llegadas">
+            @for (x of proximas(); track x.o.id) {
+              <li>
+                <a routerLink="/logistica/ordenes-compra" [queryParams]="{ ver: x.o.id }">
+                  <span class="punto" [style.background]="colorLlegada(x.s.llegada)"></span>
+                  <span class="info">
+                    <b>{{ x.o.proveedor.razonSocial }}</b>
+                    <small>{{ x.o.codigo }}{{ x.o.cliente ? ' · para ' + x.o.cliente : '' }}</small>
+                  </span>
+                  <span class="eta" [style.color]="colorLlegada(x.s.llegada)">{{
+                    x.s.textoLlegada
+                  }}</span>
+                </a>
+              </li>
+            } @empty {
+              <li class="vacio"><i class="pi pi-check-circle"></i> No hay compras en camino</li>
+            }
+          </ul>
+        </section>
       </div>
-    } @empty {
-      <p class="sin-areas">Aún no tienes áreas asignadas. Pídele acceso al dueño de la empresa en "Equipo y accesos".</p>
     }
-  </section>
+
+    <!-- ===== Áreas ===== -->
+    <h2 class="titulo-seccion">Tus áreas</h2>
+    <section class="areas">
+      @for (g of grupos(); track g.titulo) {
+        <div class="area">
+          <a class="cabeza" [routerLink]="g.items[0].ruta">
+            <i [class]="g.icono"></i>
+            <span
+              ><b>{{ g.titulo }}</b
+              ><small>{{ g.descripcion }}</small></span
+            >
+          </a>
+          <nav class="sub" [attr.aria-label]="g.titulo">
+            @for (i of g.items; track i.ruta) {
+              <a [routerLink]="i.ruta"><i [class]="i.icono"></i> {{ i.etiqueta }}</a>
+            }
+          </nav>
+        </div>
+      } @empty {
+        <p class="sin-areas">
+          Aún no tienes áreas asignadas. Pídele acceso al dueño de la empresa en "Equipo y accesos".
+        </p>
+      }
+    </section>
+  </div>
 </div>

@@ -76,9 +76,15 @@ export class ConfigEmpresaService {
   /** Logo para mostrar (enlace firmado); null = el de COLDWORK. */
   readonly logoUrl = computed(() => this.config().logoUrl ?? null);
 
+  /** false mientras se averigua el logo de la empresa (para no mostrar antes el de COLDWORK). */
+  readonly logoListo = computed(() => !this.empresa.id() || this.cargada());
+
   async recargar() {
     try {
-      const c = { ...CONFIG_POR_DEFECTO, ...(await this.api.get<ConfigEmpresa>('/empresas/actual/config')) };
+      const c = {
+        ...CONFIG_POR_DEFECTO,
+        ...(await this.api.get<ConfigEmpresa>('/empresas/actual/config')),
+      };
       this.config.set(c);
       fijarLogoEmpresa(c.logoUrl ?? null);
     } catch {

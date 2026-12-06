@@ -11,8 +11,18 @@ import { LOGO_POR_DEFECTO } from '../../utils/logo-empresa';
   selector: 'app-logo',
   template: `
     <span class="pastilla" [class.plano]="plano()" [style.height]="alto()">
-      @if (src(); as s) {
-        <img [src]="s" alt="Logo de la empresa" (error)="fallo(s)" draggable="false" />
+      @if (!config.logoListo()) {
+        <!-- Aún no se sabe qué logo tiene la empresa: espacio vacío en vez de un logo equivocado -->
+        <span class="espera" aria-hidden="true"></span>
+      } @else if (src(); as s) {
+        <img
+          [src]="s"
+          alt="Logo de la empresa"
+          (error)="fallo(s)"
+          (load)="cargo.set(true)"
+          [class.visible]="cargo()"
+          draggable="false"
+        />
       } @else {
         <b>COLD WORK</b>
       }
@@ -42,6 +52,16 @@ import { LOGO_POR_DEFECTO } from '../../utils/logo-empresa';
       max-width: 100%;
       object-fit: contain;
       display: block;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    img.visible {
+      opacity: 1;
+    }
+    .espera {
+      display: block;
+      height: 100%;
+      width: 6rem;
     }
     b {
       color: #0a4a9c;
@@ -51,7 +71,9 @@ import { LOGO_POR_DEFECTO } from '../../utils/logo-empresa';
   `,
 })
 export class Logo {
-  private readonly config = inject(ConfigEmpresaService);
+  protected readonly config = inject(ConfigEmpresaService);
+  /** La imagen ya terminó de bajar (aparece suave, sin saltos). */
+  protected readonly cargo = signal(false);
   /** Alto total, ej. '2.6rem'. */
   readonly alto = input('2.6rem');
   /** Sin fondo blanco (para fondos claros). */
@@ -59,8 +81,11 @@ export class Logo {
 
   private readonly fallidos = signal<string[]>([]);
   /** Logo de la empresa; si no carga, el de COLDWORK; si tampoco, el nombre. */
-  protected readonly src = computed(() =>
-    [this.config.logoUrl(), LOGO_POR_DEFECTO].find((s): s is string => !!s && !this.fallidos().includes(s)) ?? null,
+  protected readonly src = computed(
+    () =>
+      [this.config.logoUrl(), LOGO_POR_DEFECTO].find(
+        (s): s is string => !!s && !this.fallidos().includes(s),
+      ) ?? null,
   );
 
   protected fallo(s: string) {
