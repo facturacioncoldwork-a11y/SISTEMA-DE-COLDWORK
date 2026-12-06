@@ -1,108 +1,79 @@
 <div class="inicio">
-  <!-- ===== Saludo ===== -->
-  <header class="hero {{ momento().clase }}">
-    <div class="burbujas" aria-hidden="true"><span></span><span></span><span></span></div>
-    <div class="texto">
-      <p class="fecha">
-        {{ ahora() | date: "EEEE d 'de' MMMM" }} · <b>{{ ahora() | date: 'HH:mm' }}</b>
-      </p>
-      <h1>{{ momento().saludo }}{{ nombre() ? ', ' + nombre() : '' }}</h1>
+  <!-- ===== Encabezado ===== -->
+  <header class="cabecera">
+    <div>
+      <p class="fecha">{{ ahora() | date: "EEEE d 'de' MMMM 'de' y" }} · {{ ahora() | date: 'HH:mm' }}</p>
+      <h1>{{ saludo() }}{{ nombre() ? ', ' + nombre() : '' }}</h1>
       @if (empresa.actual(); as e) {
         <p class="quien">
-          <span class="chip">{{ e.razonSocial }}</span>
-          <span class="chip">{{ nombreRol[e.rol] }}</span>
-          <span class="chip suave">Ves: {{ misAreas() }}</span>
+          <span><i class="pi pi-building"></i> {{ e.razonSocial }}</span>
+          <span><i class="pi pi-user"></i> {{ nombreRol[e.rol] }}</span>
+          <span><i class="pi pi-eye"></i> {{ misAreas() }}</span>
         </p>
       }
-    </div>
-    <div class="sticker" aria-hidden="true">
-      <app-emoji [nombre]="momento().sticker" style="--tam: 100%" />
     </div>
   </header>
 
   <!-- ===== Logística en vivo ===== -->
   @if (logistica()) {
     <section class="kpis">
-      <a class="kpi c1" routerLink="/logistica/inventario">
-        <span class="ico"><app-emoji nombre="caja" style="--tam: 1.9rem" /></span>
-        <small>Productos en inventario</small>
+      <a class="kpi" routerLink="/logistica/inventario">
+        <span class="kpi__cab"><small>Productos en inventario</small><i class="pi pi-box"></i></span>
         <strong><app-contador [valor]="resumen()?.productosActivos ?? 0" /></strong>
-        <em>Ver inventario →</em>
+        <em>Ver inventario</em>
       </a>
-      <a class="kpi c2" routerLink="/logistica/inventario" [queryParams]="{ nivel: 'reponer' }">
-        <span class="ico"><app-emoji nombre="idea" style="--tam: 1.9rem" /></span>
-        <small>Por reponer</small>
+      <a class="kpi" [class.alerta]="(resumen()?.bajoMinimo ?? 0) > 0" routerLink="/logistica/inventario" [queryParams]="{ nivel: 'reponer' }">
+        <span class="kpi__cab"><small>Por reponer</small><i class="pi pi-exclamation-circle"></i></span>
         <strong><app-contador [valor]="resumen()?.bajoMinimo ?? 0" /></strong>
-        <em>{{ resumen()?.sinStock ?? 0 }} agotados →</em>
+        <em>{{ resumen()?.sinStock ?? 0 }} agotados</em>
       </a>
-      <a class="kpi c3" routerLink="/logistica/ordenes-compra">
-        <span class="ico"><app-emoji nombre="camion" style="--tam: 1.9rem" /></span>
-        <small>Compras en camino</small>
+      <a class="kpi" [class.alerta]="atrasadas() > 0" routerLink="/logistica/ordenes-compra">
+        <span class="kpi__cab"><small>Compras en camino</small><i class="pi pi-truck"></i></span>
         <strong><app-contador [valor]="resumen()?.ocPendientes ?? 0" /></strong>
-        <em>{{ atrasadas() ? atrasadas() + ' atrasada(s) →' : 'Todo a tiempo →' }}</em>
+        <em>{{ atrasadas() ? atrasadas() + ' atrasada(s)' : 'Todo a tiempo' }}</em>
       </a>
-      <a class="kpi c4" routerLink="/logistica/llegadas">
-        <span class="ico"><app-emoji nombre="grafico" style="--tam: 1.9rem" /></span>
-        <small>Movimientos del mes</small>
-        <strong
-          ><app-contador [valor]="(resumen()?.llegadasMes ?? 0) + (resumen()?.salidasMes ?? 0)"
-        /></strong>
-        <em
-          >{{ resumen()?.llegadasMes ?? 0 }} llegadas · {{ resumen()?.salidasMes ?? 0 }} salidas</em
-        >
+      <a class="kpi" routerLink="/logistica/llegadas">
+        <span class="kpi__cab"><small>Movimientos del mes</small><i class="pi pi-chart-bar"></i></span>
+        <strong><app-contador [valor]="(resumen()?.llegadasMes ?? 0) + (resumen()?.salidasMes ?? 0)" /></strong>
+        <em>{{ resumen()?.llegadasMes ?? 0 }} llegadas · {{ resumen()?.salidasMes ?? 0 }} salidas</em>
       </a>
     </section>
 
     <div class="dos">
       <section class="panel">
-        <h2><app-emoji nombre="cohete" /> Acciones rápidas</h2>
+        <h2>Acciones rápidas</h2>
         <div class="acciones">
-          <a
-            class="accion a1"
-            routerLink="/logistica/ordenes-compra"
-            [queryParams]="{ importar: 1 }"
-            ><i class="pi pi-file-import"></i
-            ><span
-              ><b>Importar cotización</b><small>PDF del proveedor → orden de compra</small></span
-            ></a
-          >
-          <a class="accion a2" routerLink="/logistica/llegadas" [queryParams]="{ nuevo: 1 }"
-            ><i class="pi pi-download"></i
-            ><span><b>Registrar llegada</b><small>Lo que entra al almacén</small></span></a
-          >
-          <a class="accion a3" routerLink="/logistica/salidas" [queryParams]="{ nuevo: 1 }"
-            ><i class="pi pi-upload"></i
-            ><span><b>Registrar salida</b><small>Servicios, ventas, transferencias</small></span></a
-          >
-          <a class="accion a4" routerLink="/logistica/inventario" [queryParams]="{ nuevo: 1 }"
-            ><i class="pi pi-plus-circle"></i
-            ><span><b>Nuevo producto</b><small>Repuestos, gases, herramientas</small></span></a
-          >
+          <a class="accion" routerLink="/logistica/ordenes-compra" [queryParams]="{ importar: 1 }">
+            <i class="pi pi-file-import"></i><span><b>Importar cotización</b><small>PDF del proveedor → orden de compra</small></span>
+          </a>
+          <a class="accion" routerLink="/logistica/llegadas" [queryParams]="{ nuevo: 1 }">
+            <i class="pi pi-download"></i><span><b>Registrar llegada</b><small>Lo que entra al almacén</small></span>
+          </a>
+          <a class="accion" routerLink="/logistica/salidas" [queryParams]="{ nuevo: 1 }">
+            <i class="pi pi-upload"></i><span><b>Registrar salida</b><small>Servicios, ventas, transferencias</small></span>
+          </a>
+          <a class="accion" routerLink="/logistica/inventario" [queryParams]="{ nuevo: 1 }">
+            <i class="pi pi-plus-circle"></i><span><b>Nuevo producto</b><small>Repuestos, gases, herramientas</small></span>
+          </a>
         </div>
       </section>
 
       <section class="panel">
-        <h2><app-emoji nombre="reloj" /> Próximas llegadas</h2>
+        <h2>Próximas llegadas</h2>
         <ul class="llegadas">
           @for (x of proximas(); track x.o.id) {
             <li>
               <a routerLink="/logistica/ordenes-compra" [queryParams]="{ ver: x.o.id }">
                 <span class="punto" [style.background]="colorLlegada(x.s.llegada)"></span>
-                <span class="info"
-                  ><b>{{ x.o.proveedor.razonSocial }}</b
-                  ><small
-                    >{{ x.o.codigo }}{{ x.o.cliente ? ' · para ' + x.o.cliente : '' }}</small
-                  ></span
-                >
-                <span class="eta" [style.color]="colorLlegada(x.s.llegada)">{{
-                  x.s.textoLlegada
-                }}</span>
+                <span class="info">
+                  <b>{{ x.o.proveedor.razonSocial }}</b>
+                  <small>{{ x.o.codigo }}{{ x.o.cliente ? ' · para ' + x.o.cliente : '' }}</small>
+                </span>
+                <span class="eta" [style.color]="colorLlegada(x.s.llegada)">{{ x.s.textoLlegada }}</span>
               </a>
             </li>
           } @empty {
-            <li class="vacio">
-              <app-emoji nombre="fiesta" style="--tam: 2rem" /> No hay compras en camino
-            </li>
+            <li class="vacio"><i class="pi pi-check-circle"></i> No hay compras en camino</li>
           }
         </ul>
       </section>
@@ -113,17 +84,10 @@
   <h2 class="titulo-seccion">Tus áreas</h2>
   <section class="areas">
     @for (g of grupos(); track g.titulo) {
-      <div
-        class="area"
-        [style.--c1]="g.colores[0]"
-        [style.--c2]="g.colores[1]"
-        (pointermove)="inclinar($event)"
-        (pointerleave)="soltar($event)"
-      >
+      <div class="area">
         <a class="cabeza" [routerLink]="g.items[0].ruta">
-          <span class="sticker-area"><app-emoji [nombre]="g.sticker" style="--tam: 2.4rem" /></span>
-          <b>{{ g.titulo }}</b>
-          <small>{{ g.descripcion }}</small>
+          <i [class]="g.icono"></i>
+          <span><b>{{ g.titulo }}</b><small>{{ g.descripcion }}</small></span>
         </a>
         <nav class="sub" [attr.aria-label]="g.titulo">
           @for (i of g.items; track i.ruta) {
@@ -135,5 +99,4 @@
       <p class="sin-areas">Aún no tienes áreas asignadas. Pídele acceso al dueño de la empresa en "Equipo y accesos".</p>
     }
   </section>
-
 </div>
