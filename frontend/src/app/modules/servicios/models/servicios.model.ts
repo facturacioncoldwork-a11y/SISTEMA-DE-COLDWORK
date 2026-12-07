@@ -88,6 +88,8 @@ export interface OrdenTrabajo {
   mensajes: Mensaje[];
   /** Servicio (expediente) del que salió la orden. */
   expedienteId?: string;
+  /** N.° de informe del año (0016-2026). Lo pone la base de datos al cerrar; nunca se envía. */
+  informeNumero?: string;
   version?: number;
 }
 

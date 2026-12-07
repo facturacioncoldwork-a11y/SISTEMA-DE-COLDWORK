@@ -9,6 +9,7 @@ import { Firma } from '../../components/firma/firma';
 import { ATS, ESTADOS_ORDEN, MEDICIONES, PRIORIDADES, TIPOS_SERVICIO } from '../../data/catalogos';
 import type { Foto, Informe, SeccionInforme } from '../../models/servicios.model';
 import { FotosService } from '../../services/fotos.service';
+import { ExpedientesStore } from '../../services/expedientes-store.service';
 import { ServiciosStore } from '../../services/servicios-store.service';
 
 /**
@@ -29,6 +30,7 @@ export class InformeTecnico {
   protected readonly sim = inject(ServiciosStore);
   protected readonly empresa = inject(EmpresaActualService);
   private readonly fotos = inject(FotosService);
+  private readonly expedientes = inject(ExpedientesStore);
 
   constructor() {
     // Mensajes del equipo de esta orden (al abrirla)
@@ -144,6 +146,10 @@ export class InformeTecnico {
     return this.fotos.url(ruta);
   }
 
+  protected notaFoto(id: string, nota: string) {
+    this.cambiar({ fotos: this.inf()!.fotos.map((f) => (f.id === id ? { ...f, nota: nota.slice(0, 120) } : f)) });
+  }
+
   protected quitarFoto(id: string) {
     this.cambiar({ fotos: this.inf()!.fotos.filter((f) => f.id !== id) });
   }
@@ -203,7 +209,9 @@ export class InformeTecnico {
       const { descargarInformePdf } = await import('../../services/informe-pdf');
       const e = this.empresa.actual();
       const enlaces = await this.fotos.urls(o.informe.fotos.map((f) => f.url));
+      const ex = o.expedienteId ? this.expedientes.expediente(o.expedienteId) : undefined;
       await descargarInformePdf({
+        expediente: ex ? { titulo: ex.titulo, ordenCliente: ex.ordenCliente } : undefined,
         orden: { ...o, informe: { ...o.informe, fotos: o.informe.fotos.map((f) => ({ ...f, url: enlaces[f.url] ?? f.url })) } },
         cliente: this.cliente(),
         equipo: this.equipo(),

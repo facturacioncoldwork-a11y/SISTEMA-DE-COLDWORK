@@ -7,11 +7,11 @@
   <section class="lg-card cabecera">
     <div class="impreso">
       <strong>{{ empresa.actual()?.razonSocial }}</strong>
-      <span>INFORME TÉCNICO DE SERVICIO · {{ o.numero }}</span>
+      <span>INFORME TÉCNICO DE SERVICIO{{ o.informeNumero ? ' N.° ' + o.informeNumero : '' }} · {{ o.numero }}</span>
     </div>
     <div class="titulo">
       <div>
-        <span class="lg-mono num">{{ o.numero }}</span>
+        <span class="lg-mono num">{{ o.numero }}{{ o.informeNumero ? ' · Informe N.° ' + o.informeNumero : '' }}</span>
         <h2>{{ cli?.razonSocial }}</h2>
         <p>{{ tipos[o.tipo].nombre }} · {{ o.fecha.slice(8) }}/{{ o.fecha.slice(5, 7) }} {{ o.hora }} · {{ cli?.direccion }}</p>
       </div>
@@ -187,12 +187,20 @@
             <span class="lbl">{{ etapa === 'despues' ? 'Después' : etapa === 'antes' ? 'Antes' : 'Durante' }}</span>
             <div class="fotos">
               @for (f of fotosDe($any(etapa)); track f.id) {
-                <figure>
-                  <img [src]="fotoUrl(f.url)" alt="Foto del servicio" loading="lazy" />
+                <div class="foto">
+                  <figure>
+                    <img [src]="fotoUrl(f.url)" [alt]="f.nota || 'Foto del servicio'" loading="lazy" />
+                    @if (!cerrada()) {
+                      <button type="button" class="quitar no-imprimir" (click)="quitarFoto(f.id)" aria-label="Quitar foto"><i class="pi pi-times"></i></button>
+                    }
+                  </figure>
                   @if (!cerrada()) {
-                    <button type="button" class="quitar no-imprimir" (click)="quitarFoto(f.id)" aria-label="Quitar foto"><i class="pi pi-times"></i></button>
+                    <input class="nota" maxlength="120" placeholder="Comentario (opcional)" aria-label="Comentario de la foto"
+                           [value]="f.nota || ''" (input)="notaFoto(f.id, $any($event.target).value)" />
+                  } @else if (f.nota) {
+                    <small class="nota">{{ f.nota }}</small>
                   }
-                </figure>
+                </div>
               }
               @if (!cerrada()) {
                 <label class="subir no-imprimir">

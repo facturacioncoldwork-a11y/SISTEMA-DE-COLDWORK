@@ -73,7 +73,7 @@ export class OperacionesRepository {
   async ordenes(token: string, empresaId: string, desde: string): Promise<Fila[]> {
     const r = await this.db(token)
       .from('ope_ordenes')
-      .select('id, numero, cliente_id, equipo_id, expediente_id, tipo, prioridad, tecnicos, fecha, hora, descripcion, estado, informe, version')
+      .select('id, numero, cliente_id, equipo_id, expediente_id, tipo, prioridad, tecnicos, fecha, hora, descripcion, estado, informe, informe_numero, version')
       .eq('empresa_id', empresaId)
       .or(`fecha.gte.${desde},estado.neq.cerrada`)
       .order('fecha', { ascending: false })

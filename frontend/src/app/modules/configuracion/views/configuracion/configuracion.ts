@@ -11,6 +11,7 @@ import type { Empresa } from '../../../empresas/models/empresa.model';
 import { EmpresasService } from '../../../empresas/services/empresas.service';
 import { TransferenciasApi } from '../../../finanzas/services/transferencias-api.service';
 import { ConexionSunat } from '../../components/conexion-sunat/conexion-sunat';
+import { NumeracionInformes } from '../../components/numeracion-informes/numeracion-informes';
 import { ConfigEmpresaService, type ConfigEmpresa, type CuentaBancaria } from '../../services/config-empresa.service';
 
 const RUC = /^(10|15|17|20)\d{9}$/;
@@ -36,7 +37,7 @@ const CCI = /^$|^(?=(?:[^0-9]*[0-9]){20}[^0-9]*$)[0-9 -]+$/;
  */
 @Component({
   selector: 'app-configuracion',
-  imports: [FormsModule, RouterLink, Logo, ConexionSunat],
+  imports: [FormsModule, RouterLink, Logo, ConexionSunat, NumeracionInformes],
   template: `
     <div class="lg">
       <header class="lg-hero">
@@ -144,6 +145,10 @@ const CCI = /^$|^(?=(?:[^0-9]*[0-9]){20}[^0-9]*$)[0-9 -]+$/;
 
             @if (empresa.puede('logistica')) {
               <app-conexion-sunat [puedeEditar]="puedeEditar()" />
+            }
+
+            @if (empresa.puede('tecnica')) {
+              <app-numeracion-informes [puedeEditar]="puedeEditar()" />
             }
 
             @if (empresa.puede('finanzas')) {

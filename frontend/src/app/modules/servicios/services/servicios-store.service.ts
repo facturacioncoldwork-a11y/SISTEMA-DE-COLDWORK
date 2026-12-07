@@ -147,9 +147,11 @@ export class ServiciosStore {
     const o = this.orden(id);
     if (!o) return;
     const { version } = o;
-    const datos = omitir(o, 'mensajes', 'numero', 'version');
+    const datos = omitir(o, 'mensajes', 'numero', 'version', 'informeNumero');
     const r = await this.api.guardarOrden(id, datos, version ?? 0);
-    this.ordenes.update((l) => l.map((x) => (x.id === id ? { ...x, numero: r.numero ?? x.numero, version: r.version } : x)));
+    this.ordenes.update((l) =>
+      l.map((x) => (x.id === id ? { ...x, numero: r.numero ?? x.numero, informeNumero: r.informeNumero ?? x.informeNumero, version: r.version } : x)),
+    );
   }
 
   private fallo(e: unknown) {

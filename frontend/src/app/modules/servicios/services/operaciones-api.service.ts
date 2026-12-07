@@ -17,6 +17,8 @@ export interface Guardado {
   version: number;
   numero?: string;
   codigo?: string;
+  /** Al cerrar una orden: su N.° de informe del año. */
+  informeNumero?: string | null;
 }
 
 /** Llamadas al backend de Operaciones (/api/v1/operaciones). */

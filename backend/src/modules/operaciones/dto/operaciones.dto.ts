@@ -32,6 +32,11 @@ export class AprobarCotizacionDto {
   @ApiProperty({ type: Object }) @IsObject() expediente!: Record<string, unknown>;
 }
 
+/** Último informe emitido fuera del sistema este año (solo sube; lo valida la base de datos). */
+export class UltimoInformeDto {
+  @ApiProperty({ example: 15 }) @IsInt() @Min(0) @Max(99999) ultimo!: number;
+}
+
 export class MensajeDto {
   @ApiProperty() @IsString() @MinLength(1) @MaxLength(500) @Transform(recortar) texto!: string;
 }

@@ -30,6 +30,12 @@ describe('Operaciones · conversión de filas', () => {
     expect(o.tecnicos).toEqual([]);
     expect(o.informe).toEqual({});
     expect(o.mensajes).toEqual([]);
+    expect(o.informeNumero).toBeUndefined();
+  });
+
+  it('la orden cerrada trae su número de informe del año', () => {
+    const o = aOrden({ id: 'o1', hora: '08:30:00', estado: 'cerrada', informe_numero: '0016-2026', informe: {}, version: 5 });
+    expect(o.informeNumero).toBe('0016-2026');
   });
 
   it('las horas se muestran en hora de Lima (UTC-5)', () => {

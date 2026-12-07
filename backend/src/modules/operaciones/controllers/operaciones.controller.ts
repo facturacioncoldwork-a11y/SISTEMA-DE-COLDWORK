@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiHeader, ApiTags } from '@nestjs/swagger';
 import { Empresa, RequiereEmpresa, Usuario, type EmpresaActual, type UsuarioActual } from '../../../common/index.js';
-import { AprobarCotizacionDto, EstadoCotizacionDto, GuardarDocumentoDto, GuardarEquipoDto, MensajeDto } from '../dto/operaciones.dto.js';
+import { AprobarCotizacionDto, EstadoCotizacionDto, GuardarDocumentoDto, GuardarEquipoDto, MensajeDto, UltimoInformeDto } from '../dto/operaciones.dto.js';
 import { OperacionesService } from '../services/operaciones.service.js';
 
 /**
@@ -80,6 +80,16 @@ export class OperacionesController {
   @Put('ordenes/:id')
   guardarOrden(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual, @Param('id', ParseUUIDPipe) id: string, @Body() dto: GuardarDocumentoDto) {
     return this.ope.guardarOrden(u, e, id, dto);
+  }
+
+  @Get('informes/numeracion')
+  numeracionInformes(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual) {
+    return this.ope.numeracionInformes(u, e);
+  }
+
+  @Put('informes/numeracion')
+  fijarUltimoInforme(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual, @Body() dto: UltimoInformeDto) {
+    return this.ope.fijarUltimoInforme(u, e, dto.ultimo);
   }
 
   @Get('ordenes/:id/mensajes')

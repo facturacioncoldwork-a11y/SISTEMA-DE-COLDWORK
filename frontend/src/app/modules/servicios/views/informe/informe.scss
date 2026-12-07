@@ -281,8 +281,25 @@
 
 .fotos {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
   gap: 0.5rem;
+  align-items: start;
+
+  .foto {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .nota {
+    font-size: 0.75rem;
+    color: var(--lg-muted);
+  }
+
+  input.nota {
+    padding: 0.25rem 0.4rem;
+    border: 1px solid var(--lg-line);
+    border-radius: 0.4rem;
+  }
 
   figure {
     position: relative;

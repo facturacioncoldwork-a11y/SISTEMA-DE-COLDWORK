@@ -76,6 +76,8 @@ export function aOrden(f: Fila) {
     descripcion: f['descripcion'],
     estado: f['estado'],
     informe: obj(f['informe']),
+    /** N.° de informe del año (0016-2026); solo en órdenes cerradas. */
+    informeNumero: f['informe_numero'] ?? undefined,
     mensajes: [],
     version: f['version'],
   };
@@ -155,6 +157,13 @@ export class OperacionesService {
   }
   guardarOrden(u: UsuarioActual, e: EmpresaActual, id: string, dto: GuardarDocumentoDto) {
     return this.repo.rpc(u.token, 'ope_guardar_orden', { p_empresa: e.id, p_id: id, p_datos: dto.datos, p_version: dto.version });
+  }
+  // ─── Numeración anual de informes técnicos ────────────────────
+  numeracionInformes(u: UsuarioActual, e: EmpresaActual) {
+    return this.repo.rpc(u.token, 'ope_numeracion_informes', { p_empresa: e.id });
+  }
+  fijarUltimoInforme(u: UsuarioActual, e: EmpresaActual, ultimo: number) {
+    return this.repo.rpc(u.token, 'ope_fijar_ultimo_informe', { p_empresa: e.id, p_ultimo: ultimo });
   }
   async mensajes(u: UsuarioActual, e: EmpresaActual, id: string) {
     const filas = await this.repo.mensajes(u.token, e.id, id);

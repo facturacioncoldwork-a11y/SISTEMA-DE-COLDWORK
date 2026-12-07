@@ -2,11 +2,12 @@ import { encajar, logoParaPdf } from '../../../shared/utils/logo-empresa';
 import { DOCUMENTO_OC } from '../../logistica/config/documento-oc';
 import { ATS, MEDICIONES, TIPOS_SERVICIO } from '../data/catalogos';
 import type { Cliente, Equipo, OrdenTrabajo, Tecnico } from '../models/servicios.model';
+import { fechaHora, fotosEnOrden, NOMBRE_ETAPA, pasos, unir } from '../utils/informe-texto';
 
 /**
  * PDF formal del INFORME TÉCNICO DE SERVICIO (formato COLD WORK).
- * Incluye datos del cliente y del equipo, ATS, mediciones, trabajos, repuestos,
- * registro fotográfico y firmas. jsPDF se carga solo al generar (no pesa en la app).
+ * Incluye N.° de informe del año, orden de servicio del cliente, datos del cliente y del equipo,
+ * ATS, mediciones, trabajos (paso a paso), repuestos, registro fotográfico con comentarios y firmas. jsPDF se carga solo al generar (no pesa en la app).
  * Las fotos se reducen a 1200 px para que el archivo sea liviano de enviar.
  */
 
@@ -20,10 +21,11 @@ export interface DatosInformePdf {
   equipo?: Equipo;
   tecnicos: Tecnico[];
   empresa: { razonSocial: string; ruc: string | null };
+  /** Servicio (expediente) del que salió la orden: proyecto y orden de servicio / OC del cliente. */
+  expediente?: { titulo: string; ordenCliente?: { numero: string } };
 }
 
 const fechaPe = (iso?: string) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '—');
-const horaDe = (iso?: string) => (iso && iso.length > 10 ? iso.slice(11, 16) : '—');
 
 /** Imagen (blob: o data:) reducida a JPEG para el PDF. */
 async function aJpeg(url: string, maximo = 1200): Promise<{ data: string; w: number; h: number } | null> {
@@ -68,13 +70,19 @@ export async function descargarInformePdf(d: DatosInformePdf): Promise<void> {
 
   doc.setTextColor(0, 0, 0).setFont('helvetica', 'bold').setFontSize(13);
   doc.text('INFORME TÉCNICO DE SERVICIO', W - M, 15, { align: 'right' });
-  doc.setFontSize(10).text(o.numero, W - M, 21, { align: 'right' });
+  doc.setFontSize(10).text(o.informeNumero ? `N.° ${o.informeNumero} · ${o.numero}` : o.numero, W - M, 21, { align: 'right' });
   doc.setFont('helvetica', 'normal').setFontSize(8);
   doc.text(`${d.empresa.razonSocial} · RUC ${d.empresa.ruc ?? DOCUMENTO_OC.ruc}`, W - M, 26, { align: 'right' });
-  doc.text(`Fecha: ${fechaPe(o.fecha)}`, W - M, 30.5, { align: 'right' });
+  doc.text(`Fecha: ${fechaPe(i.fin ?? o.fecha)}`, W - M, 30.5, { align: 'right' });
   doc.setDrawColor(...AZUL).setLineWidth(0.6).line(M, 34, W - M, 34);
 
   let y = 39;
+  // El texto que va justo debajo de una barra de título necesita aire (las tablas no: empiezan por arriba)
+  let pegadoATitulo = false;
+  const bajarDeTitulo = () => {
+    if (pegadoATitulo) y += 3.5;
+    pegadoATitulo = false;
+  };
   const titulo = (texto: string) => {
     if (y > H - 40) {
       doc.addPage();
@@ -84,8 +92,10 @@ export async function descargarInformePdf(d: DatosInformePdf): Promise<void> {
     doc.setFont('helvetica', 'bold').setFontSize(9).setTextColor(255, 255, 255).text(texto, M + 2.5, y + 4.5);
     doc.setTextColor(0, 0, 0);
     y += 8.5;
+    pegadoATitulo = true;
   };
   const tabla = (body: (string | number)[][], head?: string[], anchos?: Record<number, number>) => {
+    pegadoATitulo = false;
     autoTable(doc, {
       startY: y,
       head: head ? [head] : undefined,
@@ -99,6 +109,7 @@ export async function descargarInformePdf(d: DatosInformePdf): Promise<void> {
     y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 5;
   };
   const parrafo = (texto: string) => {
+    bajarDeTitulo();
     const lineas = doc.setFont('helvetica', 'normal').setFontSize(8.8).splitTextToSize(texto || '—', W - 2 * M - 4);
     for (const l of lineas) {
       if (y > H - 20) {
@@ -110,17 +121,40 @@ export async function descargarInformePdf(d: DatosInformePdf): Promise<void> {
     }
     y += 2.5;
   };
+  /** Una línea del técnico = un paso numerado (con sangría si el paso ocupa varias líneas). */
+  const lista = (texto: string) => {
+    const items = pasos(texto);
+    if (items.length < 2) return parrafo(items[0] ?? '');
+    bajarDeTitulo();
+    doc.setFont('helvetica', 'normal').setFontSize(8.8);
+    items.forEach((item, n) => {
+      const lineas = doc.splitTextToSize(item, W - 2 * M - 10) as string[];
+      lineas.forEach((l, k) => {
+        if (y > H - 20) {
+          doc.addPage();
+          y = 18;
+        }
+        if (k === 0) doc.text(`${n + 1}.`, M + 2, y);
+        doc.text(l, M + 8, y);
+        y += 4.4;
+      });
+      y += 0.8;
+    });
+    y += 1.7;
+  };
 
   // ── 1. Datos del servicio ─────────────────────────────────────
   titulo('1. DATOS DEL SERVICIO');
   tabla(
     [
-      ['Cliente', d.cliente?.razonSocial ?? '—', 'RUC', d.cliente?.ruc ?? '—'],
-      ['Dirección', d.cliente?.direccion ?? '—', 'Contacto', d.cliente?.contacto ?? '—'],
-      ['Tipo de servicio', TIPOS_SERVICIO[o.tipo].nombre, 'Horario', `${horaDe(i.inicio)} a ${horaDe(i.fin)}`],
-      ['Equipo', `${d.equipo?.tipo ?? ''} · ${d.equipo?.codigo ?? ''}`, 'Marca / modelo', `${d.equipo?.marca ?? ''} ${d.equipo?.modelo ?? ''}`],
-      ['N.° de serie', d.equipo?.serie ?? '—', 'Refrigerante', `${d.equipo?.refrigerante ?? ''} · ${d.equipo?.capacidad ?? ''}`],
-      ['Ubicación', d.equipo?.ubicacion ?? '—', 'Técnicos', d.tecnicos.map((t) => t.nombre).join(', ')],
+      ['Cliente', unir(d.cliente?.razonSocial), 'RUC', unir(d.cliente?.ruc)],
+      ['Dirección', unir(d.cliente?.direccion), 'Contacto', unir(d.cliente?.contacto)],
+      ['Orden de servicio', unir(d.expediente?.ordenCliente?.numero), 'Proyecto', unir(d.expediente?.titulo)],
+      ['Tipo de servicio', TIPOS_SERVICIO[o.tipo].nombre, 'Técnicos', unir(d.tecnicos.map((t) => t.nombre).join(', '))],
+      ['Inicio', fechaHora(i.inicio), 'Fin', fechaHora(i.fin)],
+      ['Equipo', unir(d.equipo?.tipo, d.equipo?.codigo), 'Marca / modelo', unir(d.equipo?.marca, d.equipo?.modelo)],
+      ['N.° de serie', unir(d.equipo?.serie), 'Ubicación', unir(d.equipo?.ubicacion)],
+      ['Refrigerante', unir(d.equipo?.refrigerante), 'Capacidad', unir(d.equipo?.capacidad)],
     ],
     undefined,
     { 0: 30, 1: 62, 2: 28 },
@@ -149,7 +183,7 @@ export async function descargarInformePdf(d: DatosInformePdf): Promise<void> {
 
   // ── 4. Trabajos realizados ────────────────────────────────────
   titulo('4. TRABAJOS REALIZADOS');
-  parrafo(i.trabajos);
+  lista(i.trabajos);
   if (i.repuestos.length) tabla(i.repuestos.map((r, n) => [n + 1, r.descripcion, `${r.cantidad} ${r.unidad}`]), ['N.°', 'Repuesto / material', 'Cantidad'], { 0: 12, 2: 28 });
   tabla(
     [
@@ -164,33 +198,40 @@ export async function descargarInformePdf(d: DatosInformePdf): Promise<void> {
   // ── 5. Registro fotográfico ───────────────────────────────────
   if (i.fotos.length) {
     titulo('5. REGISTRO FOTOGRÁFICO');
+    pegadoATitulo = false;
+    // 3 por fila, en el orden del servicio, sin deformarlas (las verticales van centradas) y con su comentario debajo
     const ancho = (W - 2 * M - 8) / 3;
-    let col = 0;
-    for (const f of i.fotos) {
-      const img = await aJpeg(f.url);
-      if (!img) continue;
-      const alto = Math.min(ancho * (img.h / img.w), 60);
-      if (y + alto + 8 > H - 18) {
+    const ALTO_MAX = 60;
+    const cargadas = await Promise.all(fotosEnOrden(i.fotos).map(async (f) => ({ f, img: await aJpeg(f.url) })));
+    const celdas = cargadas.flatMap(({ f, img }) => {
+      if (!img) return [];
+      const escala = Math.min(ancho / img.w, ALTO_MAX / img.h);
+      const nota = f.nota?.trim();
+      doc.setFont('helvetica', 'normal').setFontSize(7.5);
+      const pie = (doc.splitTextToSize(nota ? `${NOMBRE_ETAPA[f.etapa]} · ${nota}` : NOMBRE_ETAPA[f.etapa], ancho) as string[]).slice(0, 3);
+      return [{ img, w: img.w * escala, h: img.h * escala, pie }];
+    });
+    for (let k = 0; k < celdas.length; k += 3) {
+      const fila = celdas.slice(k, k + 3);
+      const altoFila = Math.max(...fila.map((c) => c.h + 2 + c.pie.length * 3.3)) + 5;
+      if (y + altoFila > H - 18) {
         doc.addPage();
         y = 18;
-        col = 0;
       }
-      const x = M + col * (ancho + 4);
-      doc.addImage(img.data, 'JPEG', x, y, ancho, alto, undefined, 'FAST');
-      doc.setFontSize(7.5).setTextColor(...GRIS).text(f.etapa === 'despues' ? 'Después' : f.etapa === 'antes' ? 'Antes' : 'Durante', x, y + alto + 3.5);
+      fila.forEach((c, col) => {
+        const x = M + col * (ancho + 4);
+        doc.addImage(c.img.data, 'JPEG', x + (ancho - c.w) / 2, y, c.w, c.h, undefined, 'FAST');
+        doc.setFont('helvetica', 'normal').setFontSize(7.5).setTextColor(...GRIS);
+        c.pie.forEach((l, n) => doc.text(l, x + ancho / 2, y + c.h + 3.5 + n * 3.3, { align: 'center' }));
+      });
       doc.setTextColor(0, 0, 0);
-      col++;
-      if (col === 3) {
-        col = 0;
-        y += 66;
-      }
+      y += altoFila;
     }
-    if (col) y += 66;
   }
 
   // ── 6. Recomendaciones y conformidad ──────────────────────────
   titulo(`${i.fotos.length ? 6 : 5}. RECOMENDACIONES Y CONFORMIDAD`);
-  parrafo(i.recomendaciones);
+  lista(i.recomendaciones);
   if (y > H - 55) {
     doc.addPage();
     y = 20;
@@ -213,9 +254,9 @@ export async function descargarInformePdf(d: DatosInformePdf): Promise<void> {
   for (let p = 1; p <= paginas; p++) {
     doc.setPage(p);
     doc.setFontSize(7).setTextColor(...GRIS);
-    doc.text(`${o.numero} · Informe técnico · ${d.empresa.razonSocial}`, M, H - 8);
+    doc.text(`${o.informeNumero ? `Informe N.° ${o.informeNumero} · ` : ''}${o.numero} · ${d.empresa.razonSocial}`, M, H - 8);
     doc.text(`Página ${p} de ${paginas}`, W - M, H - 8, { align: 'right' });
   }
 
-  doc.save(`informe-tecnico-${o.numero}.pdf`);
+  doc.save(`informe-tecnico-${o.informeNumero ?? o.numero}.pdf`);
 }
