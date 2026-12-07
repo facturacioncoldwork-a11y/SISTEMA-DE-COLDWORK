@@ -4,18 +4,23 @@
 
 <section class="cw-bloque">
   <h2>Mediciones</h2>
+  <!-- Una por fila: el nombre completo a la izquierda (nunca cortado) y el valor con su unidad a la derecha -->
   <div class="medidas">
     @for (m of mediciones; track m.clave) {
-      <ion-input
-        type="text"
-        inputmode="decimal"
-        fill="outline"
-        labelPlacement="stacked"
-        [label]="m.nombre + ' (' + m.unidad + ')'"
-        [value]="valor(m.clave)"
-        [disabled]="bloqueado()"
-        (ionChange)="medir(m.clave, $event.detail.value)"
-      />
+      <div class="medida">
+        <span class="nombre">{{ m.nombre }}</span>
+        <ion-input
+          type="text"
+          inputmode="decimal"
+          fill="outline"
+          [attr.aria-label]="m.nombre + ' en ' + m.unidad"
+          [value]="valor(m.clave)"
+          [disabled]="bloqueado()"
+          (ionChange)="medir(m.clave, $event.detail.value)"
+        >
+          <span slot="end" class="unidad">{{ m.unidad }}</span>
+        </ion-input>
+      </div>
     }
   </div>
 </section>
@@ -37,6 +42,7 @@
     label="Trabajos realizados *"
     labelPlacement="stacked"
     fill="outline"
+    helperText="Un paso por línea: en el informe sale cada línea numerada."
     [autoGrow]="true"
     [rows]="3"
     [maxlength]="2000"
@@ -48,6 +54,7 @@
     label="Recomendaciones al cliente"
     labelPlacement="stacked"
     fill="outline"
+    helperText="Una por línea."
     [autoGrow]="true"
     [rows]="2"
     [maxlength]="1000"

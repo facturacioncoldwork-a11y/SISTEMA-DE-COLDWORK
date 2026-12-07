@@ -15,12 +15,15 @@
     <ion-progress-bar [value]="avance() / 100" />
   }
   <ion-toolbar color="light">
-    <ion-segment scrollable [value]="seccion()" (ionChange)="seccion.set($any($event.detail.value))">
-      <ion-segment-button value="resumen"><ion-label>Resumen</ion-label></ion-segment-button>
-      <ion-segment-button value="informe"><ion-label>Informe</ion-label></ion-segment-button>
-      <ion-segment-button value="fotos"><ion-label>Fotos ({{ orden()?.informe?.fotos?.length ?? 0 }})</ion-label></ion-segment-button>
-      <ion-segment-button value="cierre"><ion-label>Firma</ion-label></ion-segment-button>
-      <ion-segment-button value="chat"><ion-label>Chat</ion-label></ion-segment-button>
+    <!-- Las 5 pestañas siempre a la vista (ícono + nombre corto), aun en celulares angostos -->
+    <ion-segment class="secciones" [value]="seccion()" (ionChange)="seccion.set($any($event.detail.value))">
+      <ion-segment-button value="resumen" layout="icon-top"><ion-icon name="document-text-outline" /><ion-label>Resumen</ion-label></ion-segment-button>
+      <ion-segment-button value="informe" layout="icon-top"><ion-icon name="clipboard-outline" /><ion-label>Informe</ion-label></ion-segment-button>
+      <ion-segment-button value="fotos" layout="icon-top">
+        <ion-icon name="camera-outline" /><ion-label>Fotos{{ orden()?.informe?.fotos?.length ? ' ' + orden()?.informe?.fotos?.length : '' }}</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="cierre" layout="icon-top"><ion-icon name="create-outline" /><ion-label>Firma</ion-label></ion-segment-button>
+      <ion-segment-button value="chat" layout="icon-top"><ion-icon name="chatbubbles-outline" /><ion-label>Chat</ion-label></ion-segment-button>
     </ion-segment>
   </ion-toolbar>
 </ion-header>

@@ -60,6 +60,8 @@ export interface OrdenTrabajo {
   descripcion: string;
   estado: EstadoOrden;
   informe: Informe;
+  /** N.° de informe del año (0016-2026). Lo pone el servidor al cerrar; nunca se envía. */
+  informeNumero?: string;
   version: number;
 }
 

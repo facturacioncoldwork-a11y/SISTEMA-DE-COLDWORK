@@ -15,7 +15,19 @@ import { IonSegmentButton } from '@ionic/angular/ion-segment-button';
 import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { addIcons } from 'ionicons';
-import { callOutline, checkmarkDoneOutline, cloudUploadOutline, navigateOutline, playOutline, stopCircleOutline } from 'ionicons/icons';
+import {
+  callOutline,
+  cameraOutline,
+  chatbubblesOutline,
+  checkmarkDoneOutline,
+  clipboardOutline,
+  cloudUploadOutline,
+  createOutline,
+  documentTextOutline,
+  navigateOutline,
+  playOutline,
+  stopCircleOutline,
+} from 'ionicons/icons';
 import { AvisosService } from '../../../../core/avisos/avisos.service';
 import { ChatOrden } from '../../components/chat-orden/chat-orden';
 import { CierreOrden } from '../../components/cierre-orden/cierre-orden';
@@ -79,7 +91,19 @@ export class DetalleOrdenPage {
   protected readonly tipos = TIPOS_SERVICIO;
 
   constructor() {
-    addIcons({ playOutline, stopCircleOutline, checkmarkDoneOutline, callOutline, navigateOutline, cloudUploadOutline });
+    addIcons({
+      playOutline,
+      stopCircleOutline,
+      checkmarkDoneOutline,
+      callOutline,
+      navigateOutline,
+      cloudUploadOutline,
+      documentTextOutline,
+      clipboardOutline,
+      cameraOutline,
+      createOutline,
+      chatbubblesOutline,
+    });
     // Cada sección empieza arriba (si no, se abre a media página con el desplazamiento de la anterior)
     effect(() => {
       this.seccion();

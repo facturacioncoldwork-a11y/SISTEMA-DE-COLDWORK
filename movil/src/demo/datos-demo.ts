@@ -43,7 +43,7 @@ export function semilla() {
       version: 3,
     },
     { id: '00000000-0000-4000-8000-0000000000a3', numero: 'OT-000013', clienteId: 'c3', equipoId: 'e3', tipo: 'correctivo', prioridad: 'alta', tecnicos: [YO], fecha: dia(1), hora: '10:00', descripcion: 'La vitrina no baja de 9 °C.', estado: 'programada', informe: { ...base }, version: 1 },
-    { id: '00000000-0000-4000-8000-0000000000a4', numero: 'OT-000009', clienteId: 'c1', equipoId: 'e1', tipo: 'inspeccion', prioridad: 'baja', tecnicos: [YO], fecha: dia(-2), hora: '08:30', descripcion: 'Inspección anual.', estado: 'cerrada', informe: { ...base, trabajos: 'Inspección sin observaciones.', equipoOperativo: true, firmaNombre: 'Ana Pérez' }, version: 5 },
+    { id: '00000000-0000-4000-8000-0000000000a4', numero: 'OT-000009', clienteId: 'c1', equipoId: 'e1', tipo: 'inspeccion', prioridad: 'baja', tecnicos: [YO], fecha: dia(-2), hora: '08:30', descripcion: 'Inspección anual.', estado: 'cerrada', informe: { ...base, trabajos: 'Inspección sin observaciones.', equipoOperativo: true, firmaNombre: 'Ana Pérez' }, informeNumero: `0015-${new Date().getFullYear()}`, version: 5 },
     { id: '00000000-0000-4000-8000-0000000000a5', numero: 'OT-000010', clienteId: 'c2', equipoId: 'e2', tipo: 'preventivo', prioridad: 'media', tecnicos: [OTRO], fecha: dia(0), hora: '11:00', descripcion: 'Asignada a otro técnico: no debe salir en "Mis órdenes".', estado: 'programada', informe: { ...base }, version: 1 },
   ];
   const personas: Persona[] = [

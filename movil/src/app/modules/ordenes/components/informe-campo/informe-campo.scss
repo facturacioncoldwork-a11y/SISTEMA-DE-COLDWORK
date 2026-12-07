@@ -1,7 +1,25 @@
 .medidas {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.medida {
+  display: grid;
+  grid-template-columns: 1fr 8.5rem;
+  align-items: center;
   gap: 10px;
+
+  .nombre {
+    font-size: 0.92rem;
+    line-height: 1.25;
+  }
+  ion-input {
+    --padding-start: 10px;
+    min-height: 44px;
+  }
+  .unidad {
+    color: var(--cw-suave);
+    font-size: 0.85rem;
+  }
 }
 ion-textarea {
   margin-bottom: 12px;

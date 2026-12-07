@@ -14,7 +14,7 @@ export class OrdenesApi {
     return this.api.get<OrdenTrabajo[]>('/operaciones/ordenes');
   }
   guardarOrden(id: string, datos: DatosOrden, version: number) {
-    return this.api.put<{ numero: string; version: number }>(`/operaciones/ordenes/${id}`, { datos, version });
+    return this.api.put<{ numero: string; version: number; informeNumero?: string | null }>(`/operaciones/ordenes/${id}`, { datos, version });
   }
   equipos() {
     return this.api.get<Equipo[]>('/operaciones/equipos');

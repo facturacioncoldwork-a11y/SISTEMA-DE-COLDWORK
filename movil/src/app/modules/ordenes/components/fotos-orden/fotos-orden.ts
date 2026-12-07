@@ -40,16 +40,23 @@ const ETAPAS: { clave: Foto['etapa']; nombre: string }[] = [
         </div>
         <div class="rejilla">
           @for (f of de(e.clave); track f.id) {
-            <figure>
-              @if (fotos.url(f.url); as src) {
-                <img [src]="src" alt="Foto {{ e.nombre }}" loading="lazy" />
-              } @else {
-                <ion-spinner name="dots" />
+            <div class="celda">
+              <figure>
+                @if (fotos.url(f.url); as src) {
+                  <img [src]="src" [alt]="f.nota || 'Foto ' + e.nombre" loading="lazy" />
+                } @else {
+                  <ion-spinner name="dots" />
+                }
+                @if (editable()) {
+                  <button type="button" class="quitar" (click)="quitar(f.id)" aria-label="Quitar foto"><ion-icon name="close-circle" /></button>
+                }
+              </figure>
+              @if (f.nota) {
+                <button type="button" class="nota" (click)="comentar(f)" [disabled]="!editable()">{{ f.nota }}</button>
+              } @else if (editable()) {
+                <button type="button" class="nota vacia" (click)="comentar(f)">+ Comentario</button>
               }
-              @if (editable()) {
-                <button type="button" class="quitar" (click)="quitar(f.id)" aria-label="Quitar foto"><ion-icon name="close-circle" /></button>
-              }
-            </figure>
+            </div>
           } @empty {
             <p class="cw-suave">Sin fotos.</p>
           }
@@ -69,6 +76,11 @@ const ETAPAS: { clave: Foto['etapa']; nombre: string }[] = [
     .quitar { position: absolute; top: 2px; right: 2px; background: none; border: 0; padding: 0; font-size: 1.6rem; color: #fff;
       filter: drop-shadow(0 1px 2px rgb(0 0 0 / 60%)); }
     .rejilla p { grid-column: 1 / -1; margin: 0; }
+    .nota { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; width: 100%;
+      margin-top: 4px; padding: 0; border: 0; background: none; text-align: left; font-size: 0.72rem; line-height: 1.25;
+      color: var(--cw-suave); }
+    .nota.vacia { color: var(--ion-color-primary); font-weight: 600; }
+    .nota:disabled { opacity: 1; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -124,6 +136,30 @@ export class FotosOrden {
         this.subiendo.update((s) => ({ ...s, [etapa]: (s[etapa] ?? 1) - 1 }));
       }
     }
+  }
+
+  /** Comentario de la foto: sale debajo de ella en el informe ("Bocinas nuevas instaladas"). */
+  protected async comentar(f: Foto) {
+    if (!this.editable()) return;
+    const a = await this.alertas.create({
+      header: 'Comentario de la foto',
+      subHeader: 'Qué se ve o qué se hizo. Sale debajo de la foto en el informe.',
+      inputs: [{ name: 'nota', type: 'textarea', value: f.nota ?? '', placeholder: 'Ej.: Bocinas nuevas instaladas', attributes: { maxlength: 120 } }],
+      buttons: [
+        { text: 'Cancelar', role: 'cancel' },
+        {
+          text: 'Guardar',
+          role: 'confirm',
+          handler: (v: { nota?: string }) => {
+            const nota = (v.nota ?? '').trim().slice(0, 120);
+            const id = this.orden().id;
+            const actual = this.store.orden(id);
+            if (actual) this.store.cambiarInforme(id, { fotos: actual.informe.fotos.map((x) => (x.id === f.id ? { ...x, nota } : x)) });
+          },
+        },
+      ],
+    });
+    await a.present();
   }
 
   protected async quitar(fotoId: string) {

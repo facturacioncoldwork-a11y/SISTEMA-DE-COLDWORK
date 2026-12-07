@@ -1,6 +1,13 @@
 .estado {
   margin-right: 10px;
 }
+.secciones ion-segment-button {
+  min-width: 0;
+  --padding-start: 2px;
+  --padding-end: 2px;
+  font-size: 0.68rem;
+  letter-spacing: 0;
+}
 .pendiente {
   font-size: 1.3rem;
   margin-right: 6px;

@@ -22,6 +22,9 @@ import { faltaPara } from '../../utils/ordenes';
       @case ('cerrada') {
         <section class="cw-bloque">
           <h2><ion-icon name="lock-closed-outline" /> Orden cerrada y firmada</h2>
+          @if (orden().informeNumero; as n) {
+            <p class="informe">Informe N.° <strong>{{ n }}</strong></p>
+          }
           @if (orden().informe.firmaCliente) {
             <img class="firma" [src]="orden().informe.firmaCliente" alt="Firma del cliente" />
           }
@@ -64,6 +67,7 @@ import { faltaPara } from '../../utils/ordenes';
     .campo { margin-top: 12px; }
     .firma { width: 100%; max-height: 10rem; object-fit: contain; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; }
     h2 { display: flex; align-items: center; gap: 6px; }
+    .informe { margin: 0 0 10px; font-size: 1.05rem; color: var(--cw-texto, #0f172a); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -106,6 +110,10 @@ export class CierreOrden {
     this.cerrando.set(true);
     const ok = await this.store.cerrar(this.orden().id);
     this.cerrando.set(false);
-    if (ok) this.avisos.ok(`${this.orden().numero} cerrada.`);
+    if (ok) {
+      // Del store (ya trae lo que respondió el servidor); el input se actualiza recién en el siguiente ciclo
+      const n = this.store.orden(this.orden().id)?.informeNumero;
+      this.avisos.ok(n ? `${this.orden().numero} cerrada · Informe N.° ${n}` : `${this.orden().numero} cerrada.`);
+    }
   }
 }

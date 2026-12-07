@@ -18,7 +18,7 @@ import { IonToggle } from '@ionic/angular/ion-toggle';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import type { RefresherCustomEvent } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { cloudOfflineOutline, cloudUploadOutline, clipboardOutline, locationOutline, refreshOutline, timeOutline } from 'ionicons/icons';
+import { cloudOfflineOutline, cloudUploadOutline, clipboardOutline, documentTextOutline, locationOutline, refreshOutline, timeOutline } from 'ionicons/icons';
 import { EmpresaActualService } from '../../../../core/empresa/empresa-actual.service';
 import { RedService } from '../../../../core/red/red.service';
 import { ESTADOS_ORDEN, PRIORIDADES, TIPOS_SERVICIO } from '../../data/catalogos';
@@ -64,7 +64,7 @@ export class ListaOrdenesPage {
   protected readonly etiquetaFecha = etiquetaFecha;
 
   constructor() {
-    addIcons({ refreshOutline, cloudOfflineOutline, cloudUploadOutline, clipboardOutline, locationOutline, timeOutline });
+    addIcons({ refreshOutline, cloudOfflineOutline, cloudUploadOutline, clipboardOutline, documentTextOutline, locationOutline, timeOutline });
   }
 
   protected async refrescar(ev: RefresherCustomEvent) {

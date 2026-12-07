@@ -22,6 +22,9 @@ class ErrorDemo {
   ) {}
 }
 
+/** Último informe del año (como si el último hecho en Word fuera el 0015). */
+let ultimoInforme = 15;
+
 function responder(metodo: string, ruta: string, cuerpo: unknown): unknown {
   const b = (cuerpo ?? {}) as Record<string, unknown>;
   if (metodo === 'GET' && ruta === '/empresas/mias') return [{ id: EMPRESA, razonSocial: 'COLDWORK DEMO S.A.C.', ruc: '20000000000', rol: 'trabajador', areas: ['tecnica'] }];
@@ -41,14 +44,16 @@ function responder(metodo: string, ruta: string, cuerpo: unknown): unknown {
   if (orden && metodo === 'PUT') {
     const o = datos.ordenes.find((x) => x.id === orden[1]);
     if (!o) throw new ErrorDemo(404, 'No encontrado');
-    const nuevo = b['datos'] as Omit<OrdenTrabajo, 'id' | 'numero' | 'version'>;
+    const nuevo = b['datos'] as Omit<OrdenTrabajo, 'id' | 'numero' | 'version' | 'informeNumero'>;
     if (o.estado === 'cerrada') throw new ErrorDemo(400, 'La orden ya está cerrada y firmada: no se puede cambiar');
     if (o.version !== b['version']) throw new ErrorDemo(409, 'Alguien más cambió esta orden. Recarga para ver los cambios.');
     if (nuevo.estado === 'cerrada' && (!nuevo.informe.firmaCliente || !nuevo.informe.firmaNombre?.trim())) {
       throw new ErrorDemo(400, 'Para cerrar, el cliente debe firmar y escribir su nombre');
     }
-    Object.assign(o, structuredClone(nuevo), { hora: nuevo.hora ?? '', version: o.version + 1 });
-    return { numero: o.numero, version: o.version };
+    // Igual que la base de datos: el N.° de informe del año se asigna al cerrar
+    const informeNumero = nuevo.estado === 'cerrada' ? `${String(++ultimoInforme).padStart(4, '0')}-${new Date().getFullYear()}` : undefined;
+    Object.assign(o, structuredClone(nuevo), { hora: nuevo.hora ?? '', version: o.version + 1, informeNumero });
+    return { numero: o.numero, version: o.version, informeNumero: informeNumero ?? null };
   }
 
   if (metodo === 'GET' && ruta === '/asistencia/horario') {

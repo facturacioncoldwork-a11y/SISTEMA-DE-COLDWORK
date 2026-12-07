@@ -14,9 +14,9 @@ App para los técnicos de campo. Usa **el mismo backend** (API NestJS en Render)
 - **Mis órdenes:** las OT donde el técnico está asignado. Primero lo que está en curso, luego por fecha. Si es dueño o admin, también puede ver las de todo el equipo.
 - **Orden en campo**, en el mismo orden que el servicio:
   1. **ATS** completo y luego **Empezar**, que guarda la hora de inicio.
-  2. Mediciones, diagnóstico, trabajos, repuestos y refrigerante.
-  3. Fotos de antes, durante y después, con la cámara o la galería. Se comprimen antes de subir.
-  4. **Terminar**, que guarda la hora de fin. Luego el cliente **firma con el dedo** y se **Cierra** la orden.
+  2. Mediciones, diagnóstico, trabajos (un paso por línea: en el informe salen numerados), repuestos y refrigerante.
+  3. Fotos de antes, durante y después, con la cámara o la galería, cada una con su comentario opcional. Se comprimen antes de subir.
+  4. **Terminar**, que guarda la hora de fin. Luego el cliente **firma con el dedo** y se **Cierra** la orden: recibe su **N.° de informe del año** (0016-2026), que pone la base de datos.
   5. Chat del equipo dentro de la orden.
 - **Asistencia:** marcar entrada y salida con GPS o con el código de 6 dígitos de la tablet. La hora la pone el servidor.
 - **Sin señal:** la app abre con lo último guardado en el celular. Los cambios del informe quedan *pendientes* y se envían solos al volver la conexión. Cerrar con la firma y subir fotos **sí** necesitan señal.
@@ -93,6 +93,7 @@ npm run android
 
 ### Una vez, antes de la primera prueba
 
+0. **Base de datos:** aplica en Supabase la migración `supabase/migrations/20261213000001_informe_numero.sql` **antes** de desplegar el backend nuevo (el backend lee la columna `informe_numero`). Luego, en la web, *Configuración → Informes de servicio*, escribe el último N.° de informe que hicieron en Word este año para seguir esa serie.
 1. **CORS en Render:** agrega `https://localhost` a `CORS_ORIGINS` del servicio `coldwork-api`. La app corre dentro del celular con ese origen y, sin él, el backend rechaza todas sus peticiones.
 2. **Llave de firma fija** (muy recomendable): sin ella, cada APK sale firmado con una llave distinta y hay que **desinstalar** la versión anterior antes de instalar la nueva. Desinstalar borra los cambios que el técnico todavía no envió. Para crear la llave una sola vez:
 

@@ -69,6 +69,8 @@
       }
       @if (o.estado !== 'cerrada') {
         <ion-progress-bar [value]="avance(o.informe) / 100" />
+      } @else if (o.informeNumero) {
+        <div class="cw-suave"><ion-icon name="document-text-outline" /> Informe N.° {{ o.informeNumero }}</div>
       }
     </a>
   } @empty {

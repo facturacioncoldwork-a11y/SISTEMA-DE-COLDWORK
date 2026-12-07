@@ -194,7 +194,9 @@ export class OrdenesStore {
     const rev = this.revision.get(id) ?? 0;
     try {
       const r = await this.api.guardarOrden(id, datosDe(o), o.version);
-      this.ordenes.update((l) => l.map((x) => (x.id === id ? { ...x, numero: r.numero ?? x.numero, version: r.version } : x)));
+      this.ordenes.update((l) =>
+        l.map((x) => (x.id === id ? { ...x, numero: r.numero ?? x.numero, informeNumero: r.informeNumero ?? x.informeNumero, version: r.version } : x)),
+      );
       if ((this.revision.get(id) ?? 0) === rev) this.marcarPendiente(id, false);
       this.guardarCopia();
     } catch (e) {
