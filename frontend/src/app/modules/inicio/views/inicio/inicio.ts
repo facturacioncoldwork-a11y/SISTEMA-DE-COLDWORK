@@ -6,27 +6,25 @@ import { EmpresaActualService } from '../../../../core/empresa/services/empresa-
 import { AREAS, NOMBRE_ROL, veTodo } from '../../../../core/permisos/areas';
 import { MENU } from '../../../../layout/shell/menu';
 import { Contador } from '../../../../shared/components/contador/contador';
-import { Emoji } from '../../../../shared/components/emoji/emoji';
-import type { NombreIcono } from '../../../../shared/components/emoji/iconos';
 import type { OrdenCompra, ResumenLogistica } from '../../../logistica/models/logistica.model';
 import { colorLlegada, seguimiento } from '../../../logistica/models/plazos';
 import { OrdenesCompraService } from '../../../logistica/services/ordenes-compra.service';
 import { ProductosService } from '../../../logistica/services/productos.service';
 
 /** Aspecto de cada sección del menú en Inicio (mismo orden y nombres que el menú lateral). */
-const GRUPOS: Record<string, { descripcion: string; sticker: NombreIcono; colores: [string, string] }> = {
-  Finanzas: { descripcion: 'Caja y bancos, ventas, compras, cobros y pagos', sticker: 'dinero', colores: ['#10b981', '#059669'] },
-  Contabilidad: { descripcion: 'Asientos, libros y estados financieros', sticker: 'libro', colores: ['#8b5cf6', '#d946ef'] },
-  'Almacén y logística': { descripcion: 'Inventario, llegadas, salidas y órdenes de compra', sticker: 'caja', colores: ['#06b6d4', '#6366f1'] },
-  'Servicios y proyectos': { descripcion: 'Cotizaciones y cada servicio de principio a fin', sticker: 'grafico', colores: ['#f97316', '#ef4444'] },
-  Operaciones: { descripcion: 'Órdenes de trabajo, informes técnicos y asistencia', sticker: 'herramienta', colores: ['#f59e0b', '#ea580c'] },
-  Sistema: { descripcion: 'Equipo, accesos y datos de la empresa', sticker: 'estrella', colores: ['#0f172a', '#334155'] },
+const GRUPOS: Record<string, { descripcion: string; icono: string }> = {
+  Finanzas: { descripcion: 'Caja y bancos, ventas, compras, cobros y pagos', icono: 'pi pi-wallet' },
+  Contabilidad: { descripcion: 'Asientos, libros y estados financieros', icono: 'pi pi-book' },
+  'Almacén y logística': { descripcion: 'Inventario, llegadas, salidas y órdenes de compra', icono: 'pi pi-box' },
+  'Servicios y proyectos': { descripcion: 'Cotizaciones y cada servicio de principio a fin', icono: 'pi pi-briefcase' },
+  Operaciones: { descripcion: 'Órdenes de trabajo, informes técnicos y asistencia', icono: 'pi pi-wrench' },
+  Sistema: { descripcion: 'Equipo, accesos y datos de la empresa', icono: 'pi pi-cog' },
 };
 
-/** Vista: INICIO. Saludo según la hora, indicadores en vivo, áreas y atajos. */
+/** Vista: INICIO. Saludo, indicadores en vivo, áreas y atajos (estilo sobrio). */
 @Component({
   selector: 'app-inicio',
-  imports: [DatePipe, RouterLink, Emoji, Contador],
+  imports: [DatePipe, RouterLink, Contador],
   templateUrl: './inicio.html',
   styleUrl: './inicio.scss',
 })
@@ -46,14 +44,10 @@ export class Inicio implements OnInit {
     return this.auth.nombre().split(' ')[0];
   });
 
-  /** Mañana / tarde / noche: cambia saludo, color y sticker. */
-  protected readonly momento = computed(() => {
+  /** Saludo según la hora. */
+  protected readonly saludo = computed(() => {
     const h = this.ahora().getHours();
-    if (h >= 5 && h < 12)
-      return { saludo: 'Buenos días', sticker: 'sol' as NombreIcono, clase: 'manana' };
-    if (h >= 12 && h < 19)
-      return { saludo: 'Buenas tardes', sticker: 'saludo' as NombreIcono, clase: 'tarde' };
-    return { saludo: 'Buenas noches', sticker: 'luna' as NombreIcono, clase: 'noche' };
+    return h >= 5 && h < 12 ? 'Buenos días' : h >= 12 && h < 19 ? 'Buenas tardes' : 'Buenas noches';
   });
 
   protected readonly esDueno = computed(() => this.empresa.rol() === 'dueno');
@@ -111,15 +105,4 @@ export class Inicio implements OnInit {
     if (o.status === 'fulfilled') this.ordenes.set(o.value);
   }
 
-  protected inclinar(e: PointerEvent) {
-    const el = e.currentTarget as HTMLElement;
-    const r = el.getBoundingClientRect();
-    el.style.setProperty('--rx', `${((e.clientY - r.top) / r.height - 0.5) * -8}deg`);
-    el.style.setProperty('--ry', `${((e.clientX - r.left) / r.width - 0.5) * 8}deg`);
-  }
-  protected soltar(e: PointerEvent) {
-    const el = e.currentTarget as HTMLElement;
-    el.style.setProperty('--rx', '0deg');
-    el.style.setProperty('--ry', '0deg');
-  }
 }

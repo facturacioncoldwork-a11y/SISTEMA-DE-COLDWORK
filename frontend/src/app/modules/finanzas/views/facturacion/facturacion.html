@@ -1,0 +1,256 @@
+@if (!puedeEditar()) {
+  <div class="aviso"><i class="pi pi-eye"></i><span>Consulta de comprobantes electrónicos: puedes verlos y descargar su PDF, XML y constancia. Los emiten Ventas y Contabilidad.</span></div>
+}
+@if (conexion(); as c) {
+  @if (!c.configurado) {
+    <div class="aviso">
+      <i class="pi pi-link"></i>
+      <span>La empresa aún no está conectada con SUNAT. Puedes preparar comprobantes; para emitirlos, el dueño o un administrador registra el usuario SOL y el certificado digital en
+        @if (empresa.esAdmin()) { <a routerLink="/configuracion">Configuración → Conexión con SUNAT</a>. } @else { Configuración → Conexión con SUNAT. }</span>
+    </div>
+  } @else if (certPorVencer()) {
+    <div class="aviso"><i class="pi pi-exclamation-triangle"></i><span>El certificado digital vence el {{ fecha(c.certVence ?? null) }}. Renuévalo a tiempo para seguir emitiendo.</span></div>
+  }
+}
+
+<div class="lg-toolbar">
+  <div class="lg-seg" role="group" aria-label="Tipo">
+    @for (f of filtrosTipo; track f.valor) {
+      <button type="button" [class.on]="filtroTipo() === f.valor" (click)="filtroTipo.set(f.valor)">{{ f.nombre }}</button>
+    }
+  </div>
+  <select class="estado-filtro" aria-label="Estado" [ngModel]="filtroEstado()" (ngModelChange)="filtroEstado.set($event)">
+    @for (f of filtrosEstado; track f.valor) { <option [value]="f.valor">{{ f.nombre }}</option> }
+  </select>
+  <input class="buscar" type="search" placeholder="Buscar cliente, RUC o número" aria-label="Buscar" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" />
+  <span class="espacio"></span>
+  @if (puedeEditar()) {
+    <button type="button" class="lg-cta" (click)="nuevo('01')"><i class="pi pi-plus"></i> Factura</button>
+    <button type="button" class="lg-cta lg-cta--suave" (click)="nuevo('03')"><i class="pi pi-plus"></i> Boleta</button>
+  }
+</div>
+
+<section class="lg-card lg-scroll">
+  <table class="lg-tabla">
+    <thead><tr><th>Comprobante</th><th>Emisión</th><th>Cliente</th><th class="num">Total</th><th>Estado</th><th>Ventas</th></tr></thead>
+    <tbody>
+      @for (c of visibles(); track c.id) {
+        <tr class="clic" (click)="abrir(c)">
+          <td><span class="tipo">{{ tipos[c.tipo].corto }}</span> <span class="lg-mono">{{ numero(c) }}</span></td>
+          <td>{{ fecha(c.fechaEmision) || '—' }}</td>
+          <td class="corta">{{ c.cliente.nombre }}</td>
+          <td class="num lg-mono">{{ simbolo(c) }} {{ dinero(c.total) }}</td>
+          <td><span class="lg-chip" [class]="estados[c.estado].clase">{{ estados[c.estado].nombre }}</span></td>
+          <td>
+            @if (c.ventaId) { <i class="pi pi-check-circle ok" title="Registrada en Ventas"></i> }
+            @else if (c.ventaError) { <i class="pi pi-exclamation-circle mal" [title]="c.ventaError"></i> }
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="6" class="vacia">{{ cargando() ? 'Cargando…' : 'Sin comprobantes en esta lista.' }}</td></tr>
+      }
+    </tbody>
+  </table>
+</section>
+
+<!-- Detalle -->
+<p-dialog [header]="elegido() ? tipos[elegido()!.tipo].corto + ' ' + numero(elegido()!) : ''" [visible]="!!elegido()" (visibleChange)="!$event && elegido.set(null)" [modal]="true" [style]="{ width: '56rem' }" [breakpoints]="{ '760px': '96vw' }">
+  @if (elegido(); as c) {
+    <div class="estado-linea">
+      <span class="lg-chip" [class]="estados[c.estado].clase">{{ estados[c.estado].nombre }}</span>
+      @if (c.enviadoEn) { <small>Enviado el {{ c.enviadoEn | date: 'dd/MM/yyyy HH:mm' }}</small> }
+      <small>Preparado por {{ c.creadoNombre }}</small>
+    </div>
+    @if (c.sunatMensaje) {
+      <p class="sunat" [class.ok]="c.estado === 'aceptada' || c.estado === 'observada'" [class.mal]="c.estado === 'rechazada' || c.estado === 'error'">
+        <b>SUNAT{{ c.sunatCodigo ? ' · ' + c.sunatCodigo : '' }}:</b> {{ c.sunatMensaje }}
+      </p>
+    }
+    @if (c.estado === 'error') { <p class="sunat">El comprobante conserva su número. Revisa el mensaje y vuelve a enviarlo.</p> }
+    @if (c.ventaError && !c.ventaId) {
+      <p class="sunat mal">
+        <b>No se registró en Ventas:</b> {{ c.ventaError }}
+        @if (puedeEditar()) { <button type="button" class="enlace" (click)="registrarVenta(c)" [disabled]="ocupado()">Reintentar</button> }
+      </p>
+    }
+    @for (b of c.bajas ?? []; track b.id) {
+      <p class="sunat" [class.ok]="b.estado === 'aceptada'" [class.mal]="b.estado === 'rechazada' || b.estado === 'error'">
+        <b>Baja {{ b.tipo }}-{{ b.fecha.replaceAll('-', '') }}-{{ b.correlativo }} · {{ bajaEstado[b.estado] }}:</b> {{ b.motivo }}
+        @if (b.sunatMensaje) { <br />SUNAT{{ b.sunatCodigo ? ' · ' + b.sunatCodigo : '' }}: {{ b.sunatMensaje }} }
+      </p>
+    }
+    <dl>
+      <dt>Cliente</dt><dd>{{ c.cliente.nombre }} · {{ docCliente[c.cliente.tipoDoc] ?? 'Doc.' }} {{ c.cliente.numero }}</dd>
+      @if (c.fechaEmision) { <dt>Emisión</dt><dd>{{ fecha(c.fechaEmision) }} {{ c.horaEmision }}</dd> }
+      <dt>Moneda</dt><dd>{{ c.moneda === 'USD' ? 'Dólares' : 'Soles' }}{{ c.tipoCambio ? ' · T.C. ' + c.tipoCambio : '' }}</dd>
+      @if (c.tipo === '01') {
+        <dt>Forma de pago</dt>
+        <dd>{{ c.formaPago === 'credito' ? 'Crédito' : 'Contado' }}
+          @for (q of c.cuotas; track $index) { <br /><small>Cuota {{ $index + 1 }}: {{ simbolo(c) }} {{ dinero(q.monto) }} · vence {{ fecha(q.fecha) }}</small> }
+        </dd>
+      }
+      @if (c.detraccion.codigo) {
+        <dt>Detracción</dt><dd>{{ c.detraccion.codigo }} · {{ c.detraccion.porcentaje }} % · S/ {{ dinero(c.detraccion.monto ?? 0) }} · Cta. BN {{ c.detraccion.cuenta }}</dd>
+      }
+      @if (referenciaDe(c); as r) {
+        <dt>Modifica a</dt><dd><button type="button" class="enlace" (click)="abrir(r)">{{ tipos[r.tipo].corto }} {{ numero(r) }}</button></dd>
+        <dt>Motivo</dt><dd>{{ motivoNota(c) }} · {{ c.motivoTexto }}</dd>
+      }
+      @if (notasDe(c).length) {
+        <dt>Notas</dt>
+        <dd>@for (n of notasDe(c); track n.id) { <button type="button" class="enlace" (click)="abrir(n)">{{ tipos[n.tipo].corto }} {{ numero(n) }} ({{ estados[n.estado].nombre }})</button> }</dd>
+      }
+      @if (c.observaciones) { <dt>Observaciones</dt><dd>{{ c.observaciones }}</dd> }
+    </dl>
+    <table class="lg-tabla items">
+      <thead><tr><th>Descripción</th><th>Unidad</th><th class="num">Cantidad</th><th class="num">V. unit.</th><th class="num">Valor venta</th></tr></thead>
+      <tbody>
+        @for (it of c.items; track $index) {
+          <tr>
+            <td>{{ it.descripcion }}@if (it.afectacion !== '10') { <small> ({{ afectaciones[it.afectacion] | lowercase }})</small> }</td>
+            <td>{{ unidades[it.unidad] ?? it.unidad }}</td>
+            <td class="num">{{ it.cantidad }}</td>
+            <td class="num">{{ dinero(it.valorUnitario) }}</td>
+            <td class="num">{{ dinero(it.valorVenta) }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <div class="totales">
+      @if (c.totalGravada) { <span>Gravada</span><b>{{ dinero(c.totalGravada) }}</b> }
+      @if (c.totalExonerada) { <span>Exonerada</span><b>{{ dinero(c.totalExonerada) }}</b> }
+      @if (c.totalInafecta) { <span>Inafecta</span><b>{{ dinero(c.totalInafecta) }}</b> }
+      <span>IGV 18 %</span><b>{{ dinero(c.igv) }}</b>
+      <span class="grande">Total</span><b class="grande">{{ simbolo(c) }} {{ dinero(c.total) }}</b>
+    </div>
+
+    <div class="acciones">
+      <button type="button" class="lg-cta lg-cta--suave" (click)="pdf(c)"><i class="pi pi-file-pdf"></i> PDF</button>
+      @if (c.hash) { <button type="button" class="lg-cta lg-cta--suave" (click)="descargar(c, 'xml')"><i class="pi pi-code"></i> XML</button> }
+      @if (c.estado === 'aceptada' || c.estado === 'observada' || c.estado === 'rechazada' || c.estado === 'anulada' || c.estado === 'baja_pendiente') {
+        <button type="button" class="lg-cta lg-cta--suave" (click)="descargar(c, 'cdr')"><i class="pi pi-verified"></i> Constancia SUNAT</button>
+      }
+      @if (puedeEditar()) {
+        <span class="espacio"></span>
+        @if (c.estado === 'borrador' && c.numero === null) {
+          <button type="button" class="lg-cta lg-cta--suave peligro" (click)="eliminar(c)" [disabled]="ocupado()">Eliminar</button>
+        }
+        @if ((c.tipo === '01' || c.tipo === '03') && (c.estado === 'aceptada' || c.estado === 'observada')) {
+          <button type="button" class="lg-cta lg-cta--suave" (click)="nota(c, '07')"><i class="pi pi-minus-circle"></i> Nota de crédito</button>
+          <button type="button" class="lg-cta lg-cta--suave" (click)="nota(c, '08')"><i class="pi pi-plus-circle"></i> Nota de débito</button>
+        }
+        @if (c.estado === 'borrador' || c.estado === 'rechazada' || c.estado === 'error') {
+          <button type="button" class="lg-cta lg-cta--suave" (click)="editar(c)"><i class="pi pi-pencil"></i> Corregir</button>
+          <button type="button" class="lg-cta" (click)="emitir(c)" [disabled]="ocupado() || !conexion()?.configurado">
+            <i [class]="ocupado() ? 'pi pi-spin pi-spinner' : 'pi pi-send'"></i> {{ c.estado === 'borrador' ? 'Emitir a SUNAT' : 'Reenviar a SUNAT' }}
+          </button>
+        }
+        @if (c.estado === 'baja_pendiente') {
+          <button type="button" class="lg-cta" (click)="consultarBaja(c)" [disabled]="ocupado()"><i [class]="ocupado() ? 'pi pi-spin pi-spinner' : 'pi pi-refresh'"></i> Consultar baja</button>
+        }
+      }
+    </div>
+    @if (puedeEditar() && puedeDarDeBaja(c)) {
+      <div class="baja">
+        <input [(ngModel)]="motivoBaja" maxlength="100" placeholder="Motivo de la baja (ej. error en el monto)" aria-label="Motivo de la baja" />
+        <button type="button" class="lg-cta lg-cta--suave peligro" (click)="darDeBaja(c)" [disabled]="ocupado()">
+          <i [class]="ocupado() ? 'pi pi-spin pi-spinner' : 'pi pi-ban'"></i> Dar de baja en SUNAT
+        </button>
+        <small>Hasta 7 días después de la emisión. Pasado ese plazo se corrige con una nota de crédito.</small>
+      </div>
+    }
+  }
+</p-dialog>
+
+<!-- Formulario -->
+<p-dialog [header]="tituloFormulario()" [(visible)]="dialogo" [modal]="true" [style]="{ width: '64rem' }" [breakpoints]="{ '900px': '98vw' }">
+  <form class="lg-form" (ngSubmit)="guardar()">
+    @if (referencia(); as r) {
+      <p class="full sunat">Modifica a la {{ tipos[r.tipo].corto.toLowerCase() }} <b>{{ numero(r) }}</b> de {{ r.cliente.nombre }} por {{ simbolo(r) }} {{ dinero(r.total) }}.</p>
+      <div><label for="c-mot">Motivo</label>
+        <select id="c-mot" name="mot" [(ngModel)]="f.motivoCodigo" (ngModelChange)="cambioMotivo()">
+          <option value="" disabled>Elige</option>
+          @for (m of motivosNota(); track m[0]) { <option [value]="m[0]">{{ m[1] }}</option> }
+        </select>
+      </div>
+      <div class="doble"><label for="c-mtx">Sustento</label><input id="c-mtx" name="mtx" maxlength="250" placeholder="Describe por qué se emite la nota" [(ngModel)]="f.motivoTexto" /></div>
+    } @else {
+      <div class="full"><label for="c-ter">Cliente{{ f.tipo === '01' ? ' (con RUC)' : '' }}</label>
+        <select id="c-ter" name="ter" [(ngModel)]="f.terceroId">
+          <option value="" disabled>Elige un cliente</option>
+          @for (t of clientes(); track t.id) { <option [value]="t.id">{{ t.razonSocial }} · {{ t.tipoDocumento }} {{ t.numeroDocumento }}</option> }
+        </select>
+        <small class="nota">¿No está? Regístralo en <a routerLink="/finanzas/terceros">Clientes y proveedores</a>.</small>
+      </div>
+    }
+    <div><label for="c-mon">Moneda</label>
+      <select id="c-mon" name="mon" [(ngModel)]="f.moneda" [disabled]="!!referencia()"><option value="PEN">Soles</option><option value="USD">Dólares</option></select>
+    </div>
+    @if (f.moneda === 'USD') { <div><label for="c-tc">Tipo de cambio</label><input id="c-tc" name="tc" type="number" min="0.001" step="0.001" [(ngModel)]="f.tipoCambio" /></div> }
+    <div><label for="c-cta">Cuenta de ingreso</label>
+      <select id="c-cta" name="cta" [(ngModel)]="f.cuentaContable">@for (c of cuentas; track c.codigo) { <option [value]="c.codigo">{{ c.codigo }} · {{ c.nombre }}</option> }</select>
+    </div>
+
+    <h4 class="full">Detalle</h4>
+    <div class="full radios" role="radiogroup" aria-label="Precios">
+      <label><input type="radio" name="civ" [value]="true" [(ngModel)]="conIgv" (ngModelChange)="recalcular()" /> Precios con IGV</label>
+      <label><input type="radio" name="civ" [value]="false" [(ngModel)]="conIgv" (ngModelChange)="recalcular()" /> Valores sin IGV</label>
+    </div>
+    <div class="full items-form">
+      <div class="item cabecera" aria-hidden="true"><span>Descripción</span><span>Unidad</span><span>Cantidad</span><span>{{ conIgv ? 'Precio unit.' : 'Valor unit.' }}</span><span>IGV</span><span class="num">Importe</span><span></span></div>
+      @for (it of filas; track $index; let i = $index) {
+        <div class="item">
+          <input [name]="'d' + i" maxlength="500" placeholder="Descripción" [(ngModel)]="it.descripcion" aria-label="Descripción" />
+          <select [name]="'u' + i" [(ngModel)]="it.unidad" aria-label="Unidad">@for (u of listaUnidades; track u[0]) { <option [value]="u[0]">{{ u[1] }}</option> }</select>
+          <input [name]="'c' + i" type="number" min="0" step="any" [(ngModel)]="it.cantidad" (ngModelChange)="recalcular()" aria-label="Cantidad" />
+          <input [name]="'p' + i" type="number" min="0" step="any" [(ngModel)]="it.precio" (ngModelChange)="recalcular()" aria-label="Precio" />
+          <select [name]="'a' + i" [(ngModel)]="it.afectacion" (ngModelChange)="recalcular()" aria-label="Afectación al IGV">@for (a of listaAfectaciones; track a[0]) { <option [value]="a[0]">{{ a[1] }}</option> }</select>
+          <span class="num lg-mono">{{ dinero(importeFila(it)) }}</span>
+          <button type="button" class="quitar" (click)="quitarFila(i)" [disabled]="filas.length === 1" aria-label="Quitar ítem"><i class="pi pi-trash"></i></button>
+        </div>
+      }
+      <button type="button" class="lg-cta lg-cta--suave" (click)="agregarFila()" [disabled]="filas.length >= 300"><i class="pi pi-plus"></i> Agregar ítem</button>
+    </div>
+    <div class="full totales">
+      @if (calc().gravada) { <span>Gravada</span><b>{{ dinero(calc().gravada) }}</b> }
+      @if (calc().exonerada) { <span>Exonerada</span><b>{{ dinero(calc().exonerada) }}</b> }
+      @if (calc().inafecta) { <span>Inafecta</span><b>{{ dinero(calc().inafecta) }}</b> }
+      <span>IGV 18 %</span><b>{{ dinero(calc().igv) }}</b>
+      <span class="grande">Total</span><b class="grande">{{ f.moneda === 'USD' ? 'US$' : 'S/' }} {{ dinero(calc().total) }}</b>
+      @if (f.tipo === '01' && detraccion) { <span>Neto a cobrar</span><b>{{ dinero(neto()) }}</b> }
+    </div>
+
+    @if (f.tipo === '01') {
+      <h4 class="full">Pago</h4>
+      <div><label for="c-det">Detracción</label>
+        <select id="c-det" name="det" [(ngModel)]="detraccion" (ngModelChange)="recalcular()">
+          <option value="">No aplica</option>
+          @for (d of detracciones; track d.codigo) { <option [value]="d.codigo">{{ d.codigo }} · {{ d.porcentaje }} % · {{ d.nombre }}</option> }
+        </select>
+      </div>
+      <div><label for="c-fp">Forma de pago</label>
+        <select id="c-fp" name="fp" [(ngModel)]="f.formaPago" (ngModelChange)="cambioForma()"><option value="contado">Contado</option><option value="credito">Crédito</option></select>
+      </div>
+      @if (f.formaPago === 'credito') {
+        <div><label for="c-nc">Número de cuotas</label><input id="c-nc" name="nc" type="number" min="1" max="36" step="1" [ngModel]="cuotas.length" (ngModelChange)="cambioNumeroCuotas($event)" /></div>
+        <div class="full cuotas">
+          @for (q of cuotas; track $index; let i = $index) {
+            <div class="cuota">
+              <span>Cuota {{ i + 1 }}</span>
+              <input [name]="'qm' + i" type="number" min="0.01" step="0.01" [(ngModel)]="q.monto" aria-label="Monto de la cuota" />
+              <input [name]="'qf' + i" type="date" [min]="manana" [(ngModel)]="q.fecha" aria-label="Vencimiento de la cuota" />
+            </div>
+          }
+          <small class="nota">Las cuotas suman el neto a cobrar ({{ dinero(neto()) }}){{ detraccion ? ', sin la detracción' : '' }}.</small>
+        </div>
+      }
+    }
+    <div class="full"><label for="c-obs">Observaciones</label><input id="c-obs" name="obs" maxlength="500" [(ngModel)]="f.observaciones" /></div>
+
+    @if (error(); as e) { <p class="full error"><i class="pi pi-exclamation-circle"></i> {{ e }}</p> }
+    <div class="full lg-pie-dialogo">
+      <button type="button" class="lg-cta lg-cta--suave" (click)="dialogo = false">Cancelar</button>
+      <button type="submit" class="lg-cta" [disabled]="ocupado()"><i class="pi pi-check"></i> Guardar borrador</button>
+    </div>
+  </form>
+</p-dialog>

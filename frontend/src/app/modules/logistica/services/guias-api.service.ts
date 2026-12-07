@@ -78,6 +78,10 @@ export interface EstadoConexion {
   certRuc?: string;
   certVence?: string | null;
   serie?: string;
+  serieFactura?: string;
+  serieBoleta?: string;
+  /** true si tiene client_id: puede emitir guías (las facturas solo usan el usuario SOL). */
+  guias?: boolean;
   partidaUbigeo?: string;
   partidaDireccion?: string;
   probadoEn?: string | null;
@@ -94,6 +98,8 @@ export interface DatosConexion {
   certificado?: string;
   certificadoClave?: string;
   serie: string;
+  serieFactura?: string;
+  serieBoleta?: string;
   partidaUbigeo?: string;
   partidaDireccion?: string;
 }

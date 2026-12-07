@@ -83,7 +83,7 @@
 // ─── Menú desplegable ───────────────────────────────────────────
 
 .menu {
-  width: 18rem;
+  width: min(19rem, calc(100vw - 2rem));
 }
 
 .yo {
@@ -93,9 +93,21 @@
   padding-bottom: 0.75rem;
   border-bottom: 1px solid var(--p-content-border-color);
 
+  > div {
+    flex: 1;
+    min-width: 0;
+  }
+
   strong,
   small {
     display: block;
+    // Un correo largo se parte en dos líneas en vez de salirse del cuadro
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+  }
+
+  strong {
+    font-size: 0.9rem;
   }
 
   small {
@@ -148,6 +160,9 @@
     strong {
       display: block;
       font-size: 0.88rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     small {

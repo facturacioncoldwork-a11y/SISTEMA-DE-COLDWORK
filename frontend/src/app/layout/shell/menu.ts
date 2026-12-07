@@ -36,6 +36,7 @@ export const MENU: GrupoMenu[] = [
       { etiqueta: 'Clientes y proveedores', icono: 'pi pi-users', ruta: '/finanzas/terceros', area: 'administracion' },
       { etiqueta: 'Caja y bancos', icono: 'pi pi-wallet', ruta: '/finanzas/caja-bancos', area: 'finanzas' },
       { etiqueta: 'Transferencias', icono: 'pi pi-arrow-right-arrow-left', ruta: '/finanzas/transferencias', area: 'finanzas' },
+      { etiqueta: 'Facturación electrónica', icono: 'pi pi-file-check', ruta: '/finanzas/facturacion', area: 'ventas' },
       { etiqueta: 'Ventas', icono: 'pi pi-arrow-up-right', ruta: '/finanzas/ventas', area: 'ventas' },
       { etiqueta: 'Compras', icono: 'pi pi-arrow-down-left', ruta: '/finanzas/compras', area: 'contabilidad' },
       { etiqueta: 'Cuentas por cobrar', icono: 'pi pi-inbox', ruta: '/finanzas/cuentas-cobrar', area: 'finanzas' },
@@ -47,6 +48,7 @@ export const MENU: GrupoMenu[] = [
     titulo: 'Contabilidad',
     items: [
       { etiqueta: 'Asientos y libros', icono: 'pi pi-book', ruta: '/contabilidad', area: 'contabilidad' },
+      { etiqueta: 'Facturación electrónica', icono: 'pi pi-file-check', ruta: '/finanzas/facturacion', area: 'contabilidad', sinArea: 'ventas' },
       { etiqueta: 'Reportes', icono: 'pi pi-chart-bar', ruta: '/reportes', area: 'contabilidad' },
       { etiqueta: 'Rendiciones por revisar', icono: 'pi pi-inbox', ruta: '/rendiciones/revision', area: 'contabilidad' },
     ],

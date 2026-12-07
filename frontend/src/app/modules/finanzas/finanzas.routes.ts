@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { conArea } from '../../core/permisos/permisos.guards';
+import { conAlgunaArea, conArea } from '../../core/permisos/permisos.guards';
 
 /**
  * Rutas del módulo Finanzas (dentro del shell).
@@ -31,6 +31,15 @@ export const FINANZAS_ROUTES: Routes = [
           operacion: 'venta',
         },
         loadComponent: () => import('./views/comprobantes/comprobantes').then((m) => m.Comprobantes),
+      },
+      {
+        path: 'facturacion',
+        canActivate: [conAlgunaArea('ventas', 'contabilidad', 'finanzas')],
+        data: {
+          titulo: 'Facturación electrónica',
+          sub: 'Facturas, boletas y notas enviadas directo a SUNAT. Al ser aceptadas se registran en Ventas.',
+        },
+        loadComponent: () => import('./views/facturacion/facturacion').then((m) => m.Facturacion),
       },
       {
         path: 'compras',

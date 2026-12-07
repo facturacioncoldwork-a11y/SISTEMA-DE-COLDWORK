@@ -13,6 +13,8 @@ interface Pestana {
   etiqueta: string;
   icono: string;
   area: Area | null;
+  /** Otras áreas que también ven la pestaña. */
+  otras?: Area[];
   exacta?: boolean;
 }
 
@@ -31,6 +33,7 @@ export class Finanzas {
   private readonly todas: Pestana[] = [
     { ruta: '/finanzas', etiqueta: 'Panel', icono: 'pi pi-th-large', area: 'finanzas', exacta: true },
     { ruta: '/finanzas/ventas', etiqueta: 'Ventas', icono: 'pi pi-arrow-up-right', area: 'ventas' },
+    { ruta: '/finanzas/facturacion', etiqueta: 'Facturación electrónica', icono: 'pi pi-file-check', area: 'ventas', otras: ['contabilidad', 'finanzas'] },
     { ruta: '/finanzas/compras', etiqueta: 'Compras', icono: 'pi pi-arrow-down-left', area: 'contabilidad' },
     { ruta: '/finanzas/caja-bancos', etiqueta: 'Caja y bancos', icono: 'pi pi-wallet', area: 'finanzas' },
     { ruta: '/finanzas/transferencias', etiqueta: 'Transferencias', icono: 'pi pi-arrow-right-arrow-left', area: 'finanzas' },
@@ -41,7 +44,7 @@ export class Finanzas {
 
   protected readonly pestanas = computed(() => {
     this.empresa.actual();
-    return this.todas.filter((p) => !p.area || this.empresa.puede(p.area));
+    return this.todas.filter((p) => !p.area || [p.area, ...(p.otras ?? [])].some((a) => this.empresa.puede(a)));
   });
 
   /** Título y subtítulo de la vista hija actual (data de la ruta). */

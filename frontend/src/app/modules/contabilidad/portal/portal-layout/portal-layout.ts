@@ -58,6 +58,7 @@ export class PortalLayout {
     const consulta: Enlace[] = [
       { etiqueta: 'Plan de cuentas', icono: 'pi pi-sitemap', ruta: '/trabajo/plan-cuentas' },
       { etiqueta: 'SUNAT', icono: 'pi pi-file-export', ruta: '/trabajo/libros-sunat' },
+      { etiqueta: 'Comprobantes', icono: 'pi pi-file-check', ruta: '/trabajo/comprobantes' },
       { etiqueta: 'Guías', icono: 'pi pi-truck', ruta: '/trabajo/guias' },
     ];
     return [...trabajo, ...libros, ...consulta];

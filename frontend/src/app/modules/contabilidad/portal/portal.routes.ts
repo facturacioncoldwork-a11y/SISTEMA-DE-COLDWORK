@@ -44,6 +44,11 @@ export const PORTAL_TRABAJO_ROUTES: Routes = [
           import('../../logistica/views/guias/guias-consulta').then((m) => m.GuiasConsulta),
       },
       {
+        path: 'comprobantes',
+        loadComponent: () =>
+          import('../../finanzas/views/facturacion/facturacion-consulta').then((m) => m.FacturacionConsulta),
+      },
+      {
         path: 'plan-cuentas',
         loadComponent: () => import('../views/plan-cuentas/plan-cuentas').then((m) => m.PlanCuentas),
       },

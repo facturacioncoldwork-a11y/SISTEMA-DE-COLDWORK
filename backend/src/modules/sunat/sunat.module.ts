@@ -42,6 +42,8 @@ import { SupabaseService } from '../../database/supabase/supabase.service.js';
 import { leerCdr } from './cdr.js';
 import { leerPfx } from './certificado.js';
 import { cifrar, descifrar } from './cifrado.js';
+import { CpeController, CpeService } from './cpe.js';
+import { probarCredencialesCpe } from './cpe-soap.js';
 import { firmarXml } from './firma.js';
 import { consultarTicket, enviarGuia, ErrorSunat, obtenerToken, olvidarToken, type CredencialesGre } from './gre-api.js';
 import { construirXmlGuia, type GuiaParaXml } from './gre-xml.js';
@@ -60,6 +62,8 @@ export class ConexionDto {
   @ApiPropertyOptional({ description: 'Certificado .pfx/.p12 en base64' }) @IsOptional() @IsString() @MaxLength(400_000) certificado?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(100) certificadoClave?: string;
   @ApiProperty() @IsString() @Matches(/^T[A-Z0-9]{3}$/, { message: 'La serie empieza con T (ej. T001)' }) @Transform(mayus) serie!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @Matches(/^F[A-Z0-9]{3}$/, { message: 'La serie de facturas empieza con F (ej. F001)' }) @Transform(mayus) serieFactura?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @Matches(/^B[A-Z0-9]{3}$/, { message: 'La serie de boletas empieza con B (ej. B001)' }) @Transform(mayus) serieBoleta?: string;
   @ApiPropertyOptional() @IsOptional() @Matches(/^(\d{6})?$/, { message: 'El ubigeo tiene 6 dígitos' }) partidaUbigeo?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(200) @Transform(recortar) partidaDireccion?: string;
 }
@@ -214,8 +218,11 @@ export class SunatService {
   }
 
   /** Credenciales descifradas de la empresa (solo en memoria, nunca se devuelven al navegador). */
-  private async credenciales(u: UsuarioActual, e: EmpresaActual): Promise<{ cred: CredencialesGre; secreto: Secreto; razonSocial: string }> {
+  private async credenciales(u: UsuarioActual, e: EmpresaActual, paraGuias = true): Promise<{ cred: CredencialesGre; secreto: Secreto; razonSocial: string }> {
     const c = (await this.rpc(u, 'sunat_credenciales', { p_empresa: e.id })) as { clientId: string; usuarioSol: string; secreto: string };
+    if (paraGuias && !c.clientId) {
+      throw new UnprocessableEntityException('Para emitir guías registra el client_id y el client_secret de SUNAT en Configuración → Conexión con SUNAT.');
+    }
     const { ruc, razonSocial } = await this.empresaDatos(u, e);
     let secreto: Secreto;
     try {
@@ -240,23 +247,26 @@ export class SunatService {
     const necesitaAnterior = !dto.clientId || !dto.clientSecret || !dto.claveSol || !dto.certificado;
     if (necesitaAnterior) {
       try {
-        const c = await this.credenciales(u, e);
+        const c = await this.credenciales(u, e, false);
         anterior = c.secreto;
         clientIdAnterior = c.cred.clientId;
       } catch {
         anterior = null;
       }
     }
+    // client_id y client_secret solo los usan las guías de remisión; las facturas usan el usuario SOL
     const clientId = dto.clientId || clientIdAnterior;
-    if (!clientId) throw new BadRequestException('Escribe el client_id que muestra SUNAT.');
     const secreto: Secreto = {
-      clientSecret: dto.clientSecret || anterior?.clientSecret || '',
+      clientSecret: clientId ? dto.clientSecret || anterior?.clientSecret || '' : '',
       claveSol: dto.claveSol || anterior?.claveSol || '',
       pfx: dto.certificado || anterior?.pfx || '',
       pfxClave: dto.certificado ? (dto.certificadoClave ?? '') : (anterior?.pfxClave ?? ''),
     };
-    if (!secreto.clientSecret || !secreto.claveSol || !secreto.pfx) {
-      throw new BadRequestException('Completa el client_secret, la clave SOL y el certificado digital.');
+    if (!secreto.claveSol || !secreto.pfx) {
+      throw new BadRequestException('Completa la clave SOL y el certificado digital.');
+    }
+    if (clientId && !secreto.clientSecret) {
+      throw new BadRequestException('Escribe el client_secret que acompaña al client_id (se usan para las guías de remisión).');
     }
     let cert;
     try {
@@ -276,6 +286,8 @@ export class SunatService {
         certRuc: cert.ruc,
         certVence: cert.vence,
         serie: dto.serie,
+        serieFactura: dto.serieFactura ?? 'F001',
+        serieBoleta: dto.serieBoleta ?? 'B001',
         partidaUbigeo: dto.partidaUbigeo ?? '',
         partidaDireccion: dto.partidaDireccion ?? '',
       },
@@ -287,16 +299,22 @@ export class SunatService {
     await this.rpc(u, 'sunat_quitar_conexion', { p_empresa: e.id });
   }
 
-  /** Pide un token a SUNAT con las credenciales: confirma que son válidas sin emitir nada. */
+  /**
+   * Confirma las credenciales sin emitir nada: usuario y clave SOL contra el servicio de comprobantes
+   * y, si hay client_id, pide un token de la API de guías.
+   */
   async probar(u: UsuarioActual, e: EmpresaActual) {
-    const { cred, secreto } = await this.credenciales(u, e);
+    const { cred, secreto } = await this.credenciales(u, e, false);
     let ok = true;
-    let mensaje = 'SUNAT aceptó las credenciales.';
+    let mensaje = cred.clientId ? 'SUNAT aceptó las credenciales para comprobantes y guías.' : 'SUNAT aceptó el usuario y la clave SOL para comprobantes.';
     try {
       const cert = leerPfx(secreto.pfx, secreto.pfxClave);
       if (cert.ruc && cert.ruc !== cred.ruc) throw new ErrorSunat(`El certificado es del RUC ${cert.ruc}, no de ${cred.ruc}.`);
-      olvidarToken(cred);
-      await obtenerToken(cred, true);
+      await probarCredencialesCpe({ ruc: cred.ruc, usuarioSol: cred.usuarioSol, claveSol: cred.claveSol });
+      if (cred.clientId) {
+        olvidarToken(cred);
+        await obtenerToken(cred, true);
+      }
     } catch (err) {
       ok = false;
       mensaje = err instanceof Error ? err.message : 'No se pudo probar la conexión';
@@ -553,5 +571,5 @@ export class GuiasController {
   }
 }
 
-@Module({ controllers: [SunatController, GuiasController], providers: [SunatService] })
+@Module({ controllers: [SunatController, GuiasController, CpeController], providers: [SunatService, CpeService] })
 export class SunatModule {}
