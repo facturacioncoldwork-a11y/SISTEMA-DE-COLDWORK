@@ -2,7 +2,15 @@
  * Áreas de trabajo (igual al enum `area_empresa` de Postgres y `Area` del backend).
  * El dueño asigna a cada persona una o varias. Dueño y admin ven todas.
  */
-export type Area = 'administracion' | 'contabilidad' | 'finanzas' | 'ventas' | 'logistica' | 'tecnica' | 'personal';
+export type Area =
+  | 'administracion'
+  | 'contabilidad'
+  | 'finanzas'
+  | 'ventas'
+  | 'comercial'
+  | 'logistica'
+  | 'tecnica'
+  | 'personal';
 
 export type Rol = 'dueno' | 'admin' | 'contador' | 'trabajador';
 
@@ -15,13 +23,54 @@ export interface InfoArea {
 
 /** Catálogo para pantallas (Equipo) y menú. El orden es el que se muestra. */
 export const AREAS: readonly InfoArea[] = [
-  { clave: 'administracion', nombre: 'Administración', descripcion: 'Clientes, proveedores y datos generales', icono: 'pi pi-briefcase' },
-  { clave: 'contabilidad', nombre: 'Contabilidad', descripcion: 'Asientos, libros y reportes', icono: 'pi pi-book' },
-  { clave: 'finanzas', nombre: 'Finanzas', descripcion: 'Caja, bancos, cuentas por cobrar y pagar', icono: 'pi pi-wallet' },
-  { clave: 'ventas', nombre: 'Ventas', descripcion: 'Cotizaciones y ventas', icono: 'pi pi-shopping-cart' },
-  { clave: 'logistica', nombre: 'Logística', descripcion: 'Compras e inventario', icono: 'pi pi-box' },
-  { clave: 'tecnica', nombre: 'Área técnica', descripcion: 'Servicios de refrigeración y mantenimiento', icono: 'pi pi-wrench' },
-  { clave: 'personal', nombre: 'Personal', descripcion: 'Asistencia y planilla', icono: 'pi pi-id-card' },
+  {
+    clave: 'administracion',
+    nombre: 'Administración',
+    descripcion: 'Clientes, proveedores y datos generales',
+    icono: 'pi pi-briefcase',
+  },
+  {
+    clave: 'contabilidad',
+    nombre: 'Contabilidad',
+    descripcion: 'Asientos, libros y reportes',
+    icono: 'pi pi-book',
+  },
+  {
+    clave: 'finanzas',
+    nombre: 'Finanzas',
+    descripcion: 'Caja, bancos, cuentas por cobrar y pagar',
+    icono: 'pi pi-wallet',
+  },
+  {
+    clave: 'ventas',
+    nombre: 'Ventas y coordinación',
+    descripcion: 'Cotizaciones, ventas y coordinación de servicios y proyectos',
+    icono: 'pi pi-shopping-cart',
+  },
+  {
+    clave: 'comercial',
+    nombre: 'Vendedor',
+    descripcion: 'Solo vende: cotiza, consulta stock y registra clientes',
+    icono: 'pi pi-tag',
+  },
+  {
+    clave: 'logistica',
+    nombre: 'Logística',
+    descripcion: 'Compras e inventario',
+    icono: 'pi pi-box',
+  },
+  {
+    clave: 'tecnica',
+    nombre: 'Área técnica',
+    descripcion: 'Servicios de refrigeración y mantenimiento',
+    icono: 'pi pi-wrench',
+  },
+  {
+    clave: 'personal',
+    nombre: 'Personal',
+    descripcion: 'Asistencia y planilla',
+    icono: 'pi pi-id-card',
+  },
 ];
 
 export const NOMBRE_ROL: Record<Rol, string> = {

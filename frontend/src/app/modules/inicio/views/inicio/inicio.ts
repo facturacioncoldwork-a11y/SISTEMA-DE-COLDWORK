@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/auth/services/auth.service';
 import { EmpresaActualService } from '../../../../core/empresa/services/empresa-actual.service';
 import { AREAS, NOMBRE_ROL, veTodo } from '../../../../core/permisos/areas';
-import { MENU } from '../../../../layout/shell/menu';
+import { MENU, veItem } from '../../../../layout/shell/menu';
 import { Contador } from '../../../../shared/components/contador/contador';
 import type { OrdenCompra, ResumenLogistica } from '../../../logistica/models/logistica.model';
 import { colorLlegada, seguimiento } from '../../../logistica/models/plazos';
@@ -13,11 +13,24 @@ import { ProductosService } from '../../../logistica/services/productos.service'
 
 /** Aspecto de cada sección del menú en Inicio (mismo orden y nombres que el menú lateral). */
 const GRUPOS: Record<string, { descripcion: string; icono: string }> = {
-  Finanzas: { descripcion: 'Caja y bancos, ventas, compras, cobros y pagos', icono: 'pi pi-wallet' },
+  Ventas: { descripcion: 'Cotizaciones, catálogo con stock y clientes', icono: 'pi pi-tag' },
+  Finanzas: {
+    descripcion: 'Caja y bancos, ventas, compras, cobros y pagos',
+    icono: 'pi pi-wallet',
+  },
   Contabilidad: { descripcion: 'Asientos, libros y estados financieros', icono: 'pi pi-book' },
-  'Almacén y logística': { descripcion: 'Inventario, llegadas, salidas y órdenes de compra', icono: 'pi pi-box' },
-  'Servicios y proyectos': { descripcion: 'Cotizaciones y cada servicio de principio a fin', icono: 'pi pi-briefcase' },
-  Operaciones: { descripcion: 'Órdenes de trabajo, informes técnicos y asistencia', icono: 'pi pi-wrench' },
+  'Almacén y logística': {
+    descripcion: 'Inventario, llegadas, salidas y órdenes de compra',
+    icono: 'pi pi-box',
+  },
+  'Servicios y proyectos': {
+    descripcion: 'Cotizaciones y cada servicio de principio a fin',
+    icono: 'pi pi-briefcase',
+  },
+  Operaciones: {
+    descripcion: 'Órdenes de trabajo, informes técnicos y asistencia',
+    icono: 'pi pi-wrench',
+  },
   Sistema: { descripcion: 'Equipo, accesos y datos de la empresa', icono: 'pi pi-cog' },
 };
 
@@ -64,7 +77,7 @@ export class Inicio implements OnInit {
         titulo: g.titulo,
         ...GRUPOS[g.titulo],
         items: g.items.filter((i) =>
-          i.soloDueno ? this.empresa.esDueno() : i.soloAdmin ? this.empresa.esAdmin() : !i.area || this.empresa.puede(i.area),
+          veItem(i, (a) => this.empresa.puede(a), this.empresa.esAdmin(), this.empresa.esDueno()),
         ),
       }))
       .filter((g) => g.items.length > 0);
@@ -104,5 +117,4 @@ export class Inicio implements OnInit {
     if (r.status === 'fulfilled') this.resumen.set(r.value);
     if (o.status === 'fulfilled') this.ordenes.set(o.value);
   }
-
 }

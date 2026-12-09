@@ -7,6 +7,8 @@ export enum Area {
   Contabilidad = 'contabilidad',
   Finanzas = 'finanzas',
   Ventas = 'ventas',
+  /** Vendedor: solo cotiza y vende; no coordina ni ve costos. */
+  Comercial = 'comercial',
   Logistica = 'logistica',
   Tecnica = 'tecnica',
   Personal = 'personal',

@@ -1,0 +1,103 @@
+.chk {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  font-size: 0.86rem;
+  color: var(--lg-muted);
+}
+.cuenta {
+  font-size: 0.82rem;
+  color: var(--lg-muted);
+}
+.nombre {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.sub {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--lg-muted);
+}
+.consultar {
+  color: var(--lg-muted);
+  font-size: 0.85rem;
+}
+tr.elegido td {
+  background: color-mix(in srgb, var(--lg-blue) 6%, transparent);
+}
+.icono {
+  border: 0;
+  background: none;
+  color: var(--lg-muted);
+  cursor: pointer;
+  padding: 0.25rem 0.35rem;
+  border-radius: 0.4rem;
+  &:hover {
+    background: var(--lg-soft);
+    color: var(--lg-ink);
+  }
+}
+.precio-edicion {
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+  select,
+  input {
+    border: 1px solid var(--lg-line);
+    border-radius: 0.5rem;
+    padding: 0.3rem 0.45rem;
+    font: inherit;
+    background: #fff;
+  }
+  input {
+    width: 7rem;
+    text-align: right;
+  }
+}
+.pedir {
+  width: 11rem;
+  input {
+    width: 6.5rem;
+    border: 1px solid var(--lg-line);
+    border-radius: 0.5rem;
+    padding: 0.35rem 0.5rem;
+    font: inherit;
+    text-align: right;
+    background: #fff;
+  }
+}
+.aviso {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.72rem;
+  color: #b45309;
+}
+
+// Barra fija abajo con lo elegido
+.seleccion {
+  position: sticky;
+  bottom: 1rem;
+  z-index: 5;
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.8rem 1rem;
+  background: var(--lg-card);
+  border: 1px solid var(--lg-line);
+  border-radius: var(--lg-radius);
+  box-shadow: 0 14px 34px -14px rgb(15 23 42 / 0.35);
+}
+.resumen {
+  flex: 1;
+  min-width: 12rem;
+  strong {
+    display: block;
+    font-size: 0.92rem;
+  }
+  small {
+    color: var(--lg-muted);
+    font-size: 0.8rem;
+  }
+}

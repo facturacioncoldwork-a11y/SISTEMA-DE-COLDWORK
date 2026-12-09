@@ -1,8 +1,9 @@
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
+import { AuthService } from '../../../core/auth/services/auth.service';
 import { EmpresaActualService } from '../../../core/empresa/services/empresa-actual.service';
 import { ConfigEmpresaService } from '../../configuracion/services/config-empresa.service';
 import { hoy } from '../../finanzas/utils/calculos';
-import type { Cotizacion, LineaCot, SerieCotizacion } from '../models/cotizacion.model';
+import type { Cotizacion, LineaCot, MonedaCot, SerieCotizacion } from '../models/cotizacion.model';
 import { hitosConMonto, totalesCotizacion } from '../utils/cotizacion';
 import { omitir } from '../utils/omitir';
 import { DatosEmpresa } from './datos-empresa.service';
@@ -31,6 +32,7 @@ export class CotizacionesStore {
   private readonly api = inject(OperacionesApi);
   private readonly empresa = inject(EmpresaActualService);
   private readonly config = inject(ConfigEmpresaService);
+  private readonly auth = inject(AuthService);
   private cargadoPara: string | null = null;
 
   readonly cargando = signal(false);
@@ -69,8 +71,9 @@ export class CotizacionesStore {
   }
 
   /** Crea el borrador en la base y devuelve la cotización ya con su número. */
-  async nueva(serie: SerieCotizacion): Promise<Cotizacion> {
+  async nueva(serie: SerieCotizacion, lineasIniciales?: LineaCot[], moneda?: MonedaCot): Promise<Cotizacion> {
     const cfg = this.config.config();
+    const lineas = lineasIniciales?.length ? lineasIniciales : [linea('', 'UND.', 1, 0)];
     const c: Cotizacion = {
       id: id(),
       serie,
@@ -82,8 +85,8 @@ export class CotizacionesStore {
       ubicacion: '',
       fecha: hoy(),
       validezDias: serie === 'PROY' ? cfg.cotValidezProy : cfg.cotValidezServ,
-      moneda: serie === 'PROY' ? 'USD' : 'PEN',
-      secciones: [{ id: id(), titulo: serie === 'PROY' ? 'Equipos de frío' : 'Servicio', lineas: [linea('', 'UND.', 1, 0)] }],
+      moneda: moneda ?? (serie === 'PROY' ? 'USD' : 'PEN'),
+      secciones: [{ id: id(), titulo: serie === 'PROY' ? 'Equipos de frío' : serie === 'VENTA' ? 'Productos' : 'Servicio', lineas }],
       tiempoEntrega: '',
       hitos:
         serie === 'PROY'
@@ -92,7 +95,9 @@ export class CotizacionesStore {
               { id: id(), descripcion: '2.º adelanto según valorización', porcentaje: 50 },
               { id: id(), descripcion: 'Saldo con la entrega', porcentaje: 10 },
             ]
-          : [
+          : serie === 'VENTA'
+            ? [{ id: id(), descripcion: 'Pago contra entrega', porcentaje: 100 }]
+            : [
               { id: id(), descripcion: 'Adelanto con la orden', porcentaje: 50 },
               { id: id(), descripcion: 'Saldo con la conformidad', porcentaje: 50 },
             ],
@@ -102,7 +107,7 @@ export class CotizacionesStore {
       version: 0,
     };
     const r = await this.api.guardarCotizacion(c.id, sinMeta(c), 0);
-    const guardada = { ...c, numero: r.numero ?? '', version: r.version };
+    const guardada = { ...c, numero: r.numero ?? '', version: r.version, creadoPor: this.auth.usuario()?.id };
     this.cotizaciones.update((l) => [guardada, ...l]);
     return guardada;
   }
@@ -149,5 +154,5 @@ export class CotizacionesStore {
 
 /** Lo que va a la base: sin los campos que pone el servidor. */
 function sinMeta(c: Cotizacion) {
-  return omitir(c, 'numero', 'estado', 'version', 'expedienteId', 'motivoRechazo');
+  return omitir(c, 'numero', 'estado', 'version', 'expedienteId', 'motivoRechazo', 'creadoPor');
 }

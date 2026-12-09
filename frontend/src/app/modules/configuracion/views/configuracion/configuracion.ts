@@ -136,15 +136,16 @@ const CCI = /^$|^(?=(?:[^0-9]*[0-9]){20}[^0-9]*$)[0-9 -]+$/;
             </div>
           </form>
 
-          <div class="rejilla">
+          @if (empresa.puede('logistica')) {
+            <app-conexion-sunat class="bloque" [puedeEditar]="puedeEditar()" />
+          }
+
+          <!-- Tarjetas cortas en una fila: sin huecos al lado de la conexión con SUNAT -->
+          <div class="rejilla cortas">
             <section class="lg-card">
               <div class="lg-card__head"><div><h3>Sesiones</h3><p>Dispositivos donde tu cuenta está abierta</p></div></div>
               <button type="button" class="lg-cta lg-cta--suave" (click)="salirDeTodo()"><i class="pi pi-sign-out"></i> Cerrar sesión en todos los dispositivos</button>
             </section>
-
-            @if (empresa.puede('logistica')) {
-              <app-conexion-sunat [puedeEditar]="puedeEditar()" />
-            }
 
             @if (empresa.puede('finanzas')) {
               <section class="lg-card">
@@ -180,6 +181,8 @@ const CCI = /^$|^(?=(?:[^0-9]*[0-9]){20}[^0-9]*$)[0-9 -]+$/;
     .rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; margin-bottom: 1rem; }
     .full { grid-column: 1 / -1; }
     @media (max-width: 900px) { .rejilla { grid-template-columns: 1fr; } }
+    .rejilla.cortas { grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); align-items: stretch; }
+    .bloque { display: block; margin-bottom: 1rem; }
     input, select, textarea { width: 100%; padding: 0.55rem; border: 1px solid var(--lg-line); border-radius: 0.6rem; font: inherit; background: #fff; }
     .etiqueta { display: block; font-size: 0.82rem; font-weight: 600; color: var(--lg-muted); }
     .ejemplo { margin: 0; padding: 0.55rem 0; font-family: ui-monospace, monospace; font-weight: 600; }

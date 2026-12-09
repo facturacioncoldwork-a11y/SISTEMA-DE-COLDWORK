@@ -1,6 +1,9 @@
 /** Cotizaciones (propuesta técnico-económica) con el formato de COLD WORK. */
 
-export type SerieCotizacion = 'PROY' | 'SERV';
+/** PROY: proyecto · SERV: servicio · VENTA: venta de productos (stock o reventa). */
+export type SerieCotizacion = 'PROY' | 'SERV' | 'VENTA';
+
+export const NOMBRE_SERIE: Record<SerieCotizacion, string> = { PROY: 'Proyecto', SERV: 'Servicio', VENTA: 'Venta de productos' };
 export type EstadoCotizacion = 'borrador' | 'enviada' | 'aprobada' | 'rechazada';
 export type MonedaCot = 'USD' | 'PEN';
 
@@ -74,6 +77,8 @@ export interface Cotizacion {
   enviarOrdenA?: string;
   /** Versión en la base (evita que dos personas se pisen los cambios). */
   version?: number;
+  /** Quién la creó (lo pone el servidor): el vendedor solo cambia las suyas. */
+  creadoPor?: string;
 }
 
 export type EstadoHito = 'pendiente' | 'facturado' | 'cobrado';

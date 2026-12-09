@@ -7,7 +7,7 @@ import { EmpresaActualService } from '../../core/empresa/services/empresa-actual
 import { getConfig } from '../../core/config/runtime-config';
 import { Logo } from '../../shared/components/logo/logo';
 import { MenuCuenta } from '../../shared/components/menu-cuenta/menu-cuenta';
-import { MENU } from './menu';
+import { MENU, veItem } from './menu';
 
 @Component({
   selector: 'app-shell',
@@ -29,11 +29,7 @@ export class Shell implements OnInit {
     return MENU.map((g) => ({
       ...g,
       items: g.items.filter((i) =>
-        i.soloDueno
-          ? this.empresa.esDueno()
-          : i.soloAdmin
-            ? this.empresa.esAdmin()
-            : (!i.area || this.empresa.puede(i.area)) && !(i.sinArea && this.empresa.puede(i.sinArea)),
+        veItem(i, (a) => this.empresa.puede(a), this.empresa.esAdmin(), this.empresa.esDueno()),
       ),
     })).filter((g) => g.items.length > 0);
   });

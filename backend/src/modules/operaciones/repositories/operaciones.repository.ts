@@ -30,7 +30,7 @@ export class OperacionesRepository {
   async cotizaciones(token: string, empresaId: string, desde: string): Promise<Fila[]> {
     const r = await this.db(token)
       .from('ope_cotizaciones')
-      .select('id, serie, numero, cliente_id, proyecto, fecha, validez_dias, moneda, estado, expediente_id, motivo_rechazo, datos, version')
+      .select('id, serie, numero, cliente_id, proyecto, fecha, validez_dias, moneda, estado, expediente_id, motivo_rechazo, datos, version, creado_por')
       .eq('empresa_id', empresaId)
       .or(`fecha.gte.${desde},estado.in.(borrador,enviada)`)
       .order('fecha', { ascending: false })
