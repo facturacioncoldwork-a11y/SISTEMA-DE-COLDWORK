@@ -228,6 +228,25 @@
     margin: 0 0 0.8rem;
     font-size: 0.86rem;
   }
+  .tc-sbs {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    padding: 0.55rem 0.7rem;
+    border-radius: 0.6rem;
+    background: #ecfdf5;
+    color: #065f46;
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+  .tc-nota {
+    display: block;
+    margin: 0.35rem 0 0.8rem;
+    font-size: 0.76rem;
+    color: var(--lg-muted);
+  }
   label {
     display: grid;
     gap: 0.25rem;

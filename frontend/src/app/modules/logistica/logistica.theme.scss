@@ -1178,6 +1178,15 @@
 .tc-fila input {
   width: 8rem !important;
 }
+// De dónde salió el tipo de cambio propuesto (SBS del día)
+.tc-sbs {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  margin-top: 0.35rem;
+  font-size: 0.76rem;
+  color: #047857;
+}
 
 // Llegada: moneda de una compra directa
 .moneda-directa {

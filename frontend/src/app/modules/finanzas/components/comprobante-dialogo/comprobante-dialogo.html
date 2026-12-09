@@ -121,8 +121,11 @@
               [maxFractionDigits]="3"
               placeholder="3.750"
               [ngModel]="tipoCambio()"
-              (ngModelChange)="tipoCambio.set($event)"
+              (ngModelChange)="tipoCambio.set($event); tcManual.set(true)"
             />
+            @if (textoSbs()) {
+              <small class="tc-sbs"><i class="pi pi-bolt"></i> {{ textoSbs() }}</small>
+            }
           </div>
         }
         <div>

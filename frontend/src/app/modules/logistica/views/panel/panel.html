@@ -280,7 +280,9 @@
         <small>
           Las compras en {{ store.moneda() === 'USD' ? 'dólares' : 'soles' }} no piden tipo de
           cambio.
-          @if (store.tipoCambioRef(); as tc) {
+          @if (sbs(); as tc) {
+            Tipo de cambio de hoy (SBS): S/ {{ tc.venta | number: '1.3-3' }} por US$.
+          } @else if (store.tipoCambioRef(); as tc) {
             Tipo de cambio referencial: S/ {{ tc }} por US$.
           } @else {
             Sin tipo de cambio referencial.
@@ -334,9 +336,21 @@
       <b>{{ store.moneda() === 'USD' ? 'dólares' : 'soles' }}</b>. Las compras en esa moneda nunca
       piden tipo de cambio.
     </p>
+    @if (sbs()) {
+      <div class="tc-sbs">
+        <span><i class="pi pi-bolt"></i> {{ textoSbs() }}</span>
+        <button type="button" class="lg-cta lg-cta--suave mini" (click)="usarSbs()">
+          Usar el de hoy
+        </button>
+      </div>
+      <small class="tc-nota"
+        >Se actualiza solo cada día. En las compras en otra moneda se propone el SBS de la fecha
+        del documento; el referencial solo se usa si no se puede consultar.</small
+      >
+    }
     <label for="tc-ref"
       >Tipo de cambio referencial
-      <small>(S/ por US$, se propone solo en compras de otra moneda)</small>
+      <small>(S/ por US$, respaldo si no se puede consultar el SBS)</small>
       <input
         id="tc-ref"
         type="number"

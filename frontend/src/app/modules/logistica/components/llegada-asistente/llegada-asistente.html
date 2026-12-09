@@ -179,8 +179,8 @@
                 >Tipo de cambio
                 <small
                   >(la compra está en {{ monedaCompra() === 'USD' ? 'dólares' : 'soles' }} y el
-                  inventario en {{ base() === 'USD' ? 'dólares' : 'soles' }} · ya viene el
-                  referencial, cámbialo solo si es otro)</small
+                  inventario en {{ base() === 'USD' ? 'dólares' : 'soles' }} · ya viene el SBS
+                  del día de llegada, cámbialo solo si es otro)</small
                 ></label
               >
               <div class="tc-fila">
@@ -193,13 +193,16 @@
                   class="p-inputtext"
                   placeholder="3.750"
                   [ngModel]="tipoCambio()"
-                  (ngModelChange)="tipoCambio.set($event)"
+                  (ngModelChange)="tipoCambio.set($event); tcManual.set(true)"
                 />
                 <span
                   >por cada US$ · al inventario entran
                   <b>{{ totalInventario() | dinero: '1.2-2' }}</b></span
                 >
               </div>
+              @if (textoSbs()) {
+                <small class="tc-sbs"><i class="pi pi-bolt"></i> {{ textoSbs() }}</small>
+              }
             </div>
           }
           <div>
