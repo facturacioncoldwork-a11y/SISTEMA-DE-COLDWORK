@@ -22,6 +22,7 @@ import {
   sumarDias,
 } from '../../utils/calculos';
 import { TerceroDialogo } from '../tercero-dialogo/tercero-dialogo';
+import { textoTc, TipoCambioService, type TipoCambioSbs } from '../../../../core/api/services/tipo-cambio.service';
 
 interface LineaVista {
   cuenta: string;
@@ -86,6 +87,11 @@ export class ComprobanteDialogo {
   protected readonly fechaVencimiento = signal(hoy());
   protected readonly moneda = signal<Moneda>('PEN');
   protected readonly tipoCambio = signal<number | null>(null);
+  private readonly tcApi = inject(TipoCambioService);
+  /** Escribieron el tipo de cambio a mano: ya no se reemplaza con el SBS. */
+  protected readonly tcManual = signal(false);
+  protected readonly sbs = signal<TipoCambioSbs | null>(null);
+  protected readonly textoSbs = computed(() => textoTc(this.sbs()));
   protected readonly baseGravada = signal(0);
   protected readonly noGravada = signal(0);
   protected readonly retener = signal(true);
@@ -172,6 +178,17 @@ export class ComprobanteDialogo {
       untracked(() => this.limpiar());
     });
 
+    // Dólares: se propone el tipo de cambio SBS (venta) de la fecha de emisión, como pide SUNAT
+    effect(() => {
+      if (!this.visible() || this.moneda() !== 'USD') return;
+      const fecha = this.fechaEmision();
+      void this.tcApi.sbs(fecha).then((tc) => {
+        if (fecha !== untracked(this.fechaEmision)) return;
+        this.sbs.set(tc);
+        if (tc && !untracked(this.tcManual)) this.tipoCambio.set(tc.venta);
+      });
+    });
+
     // Vencimiento = emisión + días de crédito del cliente/proveedor
     effect(() => {
       const t = this.tercero();
@@ -211,6 +228,7 @@ export class ComprobanteDialogo {
     this.fechaEmision.set(hoy());
     this.moneda.set('PEN');
     this.tipoCambio.set(null);
+    this.tcManual.set(false);
     this.baseGravada.set(0);
     this.noGravada.set(0);
     this.retener.set(true);

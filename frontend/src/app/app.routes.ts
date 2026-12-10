@@ -13,6 +13,7 @@ import { RENDICIONES_ROUTES } from './modules/rendiciones/rendiciones.routes';
 import { REPORTES_ROUTES } from './modules/reportes/reportes.routes';
 import { PROYECTOS_ROUTES } from './modules/servicios/proyectos.routes';
 import { SERVICIOS_ROUTES } from './modules/servicios/servicios.routes';
+import { VENTAS_ROUTES } from './modules/ventas/ventas.routes';
 
 /**
  * Rutas raíz. Cada módulo tiene su propio `<modulo>.routes.ts` y aquí solo se juntan.
@@ -28,7 +29,10 @@ export const routes: Routes = [
   ...PORTAL_TRABAJO_ROUTES,
 
   // Tablet de la oficina: muestra el código de asistencia sin iniciar sesión (solo con su token)
-  { path: 'tableta', loadComponent: () => import('./modules/personal/views/tableta/tableta').then((m) => m.Tableta) },
+  {
+    path: 'tableta',
+    loadComponent: () => import('./modules/personal/views/tableta/tableta').then((m) => m.Tableta),
+  },
 
   {
     path: '',
@@ -36,11 +40,16 @@ export const routes: Routes = [
     canActivate: [conSesion, conEmpresaElegida, alPortalCorrecto],
     loadComponent: () => import('./layout/shell/shell').then((m) => m.Shell),
     children: [
-      { path: '', pathMatch: 'full', loadComponent: () => import('./modules/inicio/views/inicio/inicio').then((m) => m.Inicio) },
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () => import('./modules/inicio/views/inicio/inicio').then((m) => m.Inicio),
+      },
       ...EMPRESAS_ROUTES,
       ...EQUIPO_ROUTES,
       ...LOGISTICA_ROUTES,
       ...CONTABILIDAD_ROUTES,
+      ...VENTAS_ROUTES,
       ...FINANZAS_ROUTES,
       ...REPORTES_ROUTES,
 
@@ -52,7 +61,10 @@ export const routes: Routes = [
       {
         path: 'configuracion',
         canActivate: [soloAdmin],
-        loadComponent: () => import('./modules/configuracion/views/configuracion/configuracion').then((m) => m.Configuracion),
+        loadComponent: () =>
+          import('./modules/configuracion/views/configuracion/configuracion').then(
+            (m) => m.Configuracion,
+          ),
       },
     ],
   },

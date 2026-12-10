@@ -6,12 +6,12 @@ import { InputTextModule } from 'primeng/inputtext';
 import { PasswordModule } from 'primeng/password';
 import { MessageModule } from 'primeng/message';
 import { AuthService } from '../../../../core/auth/services/auth.service';
-import { Logo } from '../../../../shared/components/logo/logo';
 import { BotonGoogle } from '../../components/boton-google/boton-google';
+import { Presentacion } from '../../components/presentacion/presentacion';
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, PasswordModule, MessageModule, Logo, BotonGoogle],
+  imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, PasswordModule, MessageModule, BotonGoogle, Presentacion],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })

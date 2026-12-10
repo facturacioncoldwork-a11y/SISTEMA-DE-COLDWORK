@@ -22,6 +22,7 @@ import { MovimientosService } from '../../services/movimientos.service';
 import { diasEntre, hoyISO } from '../../models/plazos';
 import { SelectorProducto } from '../selector-producto/selector-producto';
 import { DineroPipe } from '../../pipes/dinero.pipe';
+import { textoTc, TipoCambioService, type TipoCambioSbs } from '../../../../core/api/services/tipo-cambio.service';
 
 /** Hoy → ahora mismo; otro día → ese día a mediodía (hora local). */
 function aFechaHora(dia: string): string {
@@ -89,6 +90,11 @@ export class LlegadaAsistente {
   protected readonly necesitaTc = computed(() => this.monedaCompra() !== this.base());
   /** S/ por cada US$ (se propone el referencial de la empresa). */
   protected readonly tipoCambio = signal<number | null>(null);
+  private readonly tcApi = inject(TipoCambioService);
+  /** El usuario escribió el tipo de cambio: ya no se reemplaza con el SBS. */
+  protected readonly tcManual = signal(false);
+  protected readonly sbs = signal<TipoCambioSbs | null>(null);
+  protected readonly textoSbs = computed(() => textoTc(this.sbs()));
   protected readonly monedas: { t: string; v: Moneda }[] = [
     { t: 'US$ Dólares', v: 'USD' },
     { t: 'S/ Soles', v: 'PEN' },
@@ -139,6 +145,16 @@ export class LlegadaAsistente {
   );
 
   constructor() {
+    // Tipo de cambio automático: el SBS (venta) del día de la llegada, mientras no lo escriban a mano
+    effect(() => {
+      if (!this.visible()) return;
+      const fecha = this.fechaLlegada();
+      void this.tcApi.sbs(fecha).then((tc) => {
+        if (fecha !== untracked(this.fechaLlegada)) return;
+        this.sbs.set(tc);
+        if (tc && !untracked(this.tcManual)) this.tipoCambio.set(tc.venta);
+      });
+    });
     effect(() => {
       if (!this.visible()) return;
       // Solo se reinicia al ABRIR (o al cambiar lo que se abre). Lo demás se lee sin
@@ -152,6 +168,7 @@ export class LlegadaAsistente {
         this.notas.set('');
         this.fechaLlegada.set(hoyISO());
         this.tipoCambio.set(this.store.tipoCambioRef());
+        this.tcManual.set(false);
         this.monedaDirecta.set(this.store.moneda());
         this.lineas.set([]);
         this.proveedorId.set(null);

@@ -1,0 +1,115 @@
+@let k = kpis();
+<section class="lg-kpis">
+  <a class="lg-kpi" style="--c: #f59e0b" routerLink="/ventas/cotizaciones">
+    <span class="icono"><i class="pi pi-hourglass"></i></span>
+    <small>Esperando respuesta</small>
+    <strong>{{ k.enviadas }}</strong>
+    <span class="pie">{{ k.vencidas }} vencida{{ k.vencidas === 1 ? '' : 's' }} sin respuesta</span>
+  </a>
+  <a class="lg-kpi" style="--c: #64748b" routerLink="/ventas/cotizaciones">
+    <span class="icono"><i class="pi pi-pencil"></i></span>
+    <small>Borradores</small>
+    <strong>{{ k.borradores }}</strong>
+    <span class="pie">Aún sin enviar al cliente</span>
+  </a>
+  <div class="lg-kpi" style="--c: #10b981">
+    <span class="icono"><i class="pi pi-check"></i></span>
+    <small>Vendido este mes</small>
+    <strong class="monto">{{ dinero(k.soles, 'PEN') }}</strong>
+    <span class="pie">
+      {{ k.dolares ? dinero(k.dolares, 'USD') + ' · ' : '' }}{{ k.aprobadasMes }} cotización{{
+        k.aprobadasMes === 1 ? '' : 'es'
+      }}
+      aprobada{{ k.aprobadasMes === 1 ? '' : 's' }}
+      (sin IGV)
+    </span>
+  </div>
+  <div class="lg-kpi" style="--c: #3b82f6">
+    <span class="icono"><i class="pi pi-percentage"></i></span>
+    <small>Tasa de aprobación</small>
+    <strong>{{ k.tasa === null ? '—' : k.tasa + ' %' }}</strong>
+    <span class="pie">Aprobadas / respondidas</span>
+  </div>
+</section>
+
+<div class="dos">
+  <section class="lg-card">
+    <div class="lg-card__head">
+      <div>
+        <h3>Por dar seguimiento</h3>
+        <p>Tus cotizaciones enviadas que aún no tienen respuesta</p>
+      </div>
+    </div>
+    <ul class="lista">
+      @for (x of seguimiento(); track x.c.id) {
+        <li>
+          <a [routerLink]="['/ventas/cotizaciones', x.c.id]">
+            <span class="info">
+              <b>{{ servicios.cliente(x.c.clienteId)?.razonSocial ?? 'Sin cliente' }}</b>
+              <small
+                ><span class="lg-mono">{{ x.c.numero }}</span> · {{ series[x.c.serie]
+                }}{{ x.c.proyecto ? ' · ' + x.c.proyecto : '' }}</small
+              >
+            </span>
+            <span class="lado">
+              <b>{{ valor(x.c) }}</b>
+              <small [class.vencida]="x.dias < 0" [class.pronto]="x.dias >= 0 && x.dias <= 2">{{
+                plazo(x.dias)
+              }}</small>
+            </span>
+          </a>
+        </li>
+      } @empty {
+        <li class="vacio">
+          <i class="pi pi-check-circle"></i>
+          {{ cargando() ? 'Cargando…' : 'No tienes cotizaciones pendientes de respuesta.' }}
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section class="lg-card">
+    <div class="lg-card__head">
+      <div>
+        <h3>Últimas ventas cerradas</h3>
+        <p>Cotizaciones tuyas que el cliente aprobó</p>
+      </div>
+    </div>
+    <ul class="lista">
+      @for (c of cerradas(); track c.id) {
+        <li>
+          <a [routerLink]="['/ventas/cotizaciones', c.id]">
+            <span class="info">
+              <b>{{ servicios.cliente(c.clienteId)?.razonSocial ?? 'Sin cliente' }}</b>
+              <small
+                ><span class="lg-mono">{{ c.numero }}</span> · {{ fechaPe(c.fecha) }}</small
+              >
+            </span>
+            <span class="lado"
+              ><b>{{ valor(c) }}</b></span
+            >
+          </a>
+        </li>
+      } @empty {
+        <li class="vacio">
+          <i class="pi pi-inbox"></i>
+          {{ cargando() ? 'Cargando…' : 'Aún no hay cotizaciones aprobadas.' }}
+        </li>
+      }
+    </ul>
+  </section>
+</div>
+
+<section class="atajos">
+  <a class="lg-card atajo" routerLink="/ventas/catalogo">
+    <i class="pi pi-box"></i>
+    <span
+      ><b>Catálogo y stock</b
+      ><small>Revisa qué hay disponible y arma la cotización desde ahí</small></span
+    >
+  </a>
+  <a class="lg-card atajo" routerLink="/ventas/clientes" [queryParams]="{ nuevo: 1 }">
+    <i class="pi pi-user-plus"></i>
+    <span><b>Registrar cliente</b><small>RUC o DNI, contacto y días de crédito</small></span>
+  </a>
+</section>

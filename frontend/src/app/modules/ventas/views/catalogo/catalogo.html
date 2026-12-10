@@ -1,0 +1,179 @@
+<div class="lg-toolbar">
+  <label class="lg-buscar">
+    <i class="pi pi-search"></i>
+    <input
+      type="text"
+      placeholder="Buscar por producto, código o marca"
+      [ngModel]="texto()"
+      (ngModelChange)="texto.set($event)"
+      aria-label="Buscar en el catálogo"
+    />
+  </label>
+  <label class="chk"
+    ><input type="checkbox" [ngModel]="soloStock()" (ngModelChange)="soloStock.set($event)" /> Solo
+    con stock</label
+  >
+  <span class="espacio"></span>
+  <span class="cuenta"
+    >{{ visibles().length }} producto{{ visibles().length === 1 ? '' : 's' }}</span
+  >
+</div>
+
+@if (sinAcceso(); as error) {
+  <div class="lg-card lg-vacio">
+    <i class="pi pi-exclamation-circle"></i>
+    <h4>No se pudo cargar el catálogo</h4>
+    <p>{{ error }}</p>
+  </div>
+} @else {
+  <section class="lg-card lg-scroll">
+    <table class="lg-tabla">
+      <thead>
+        <tr>
+          <th>Producto</th>
+          <th>Tipo</th>
+          <th class="num">Stock disponible</th>
+          <th class="num">Precio de venta (sin IGV)</th>
+          <th class="num pedir">Cantidad a cotizar</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of visibles(); track p.id) {
+          @let pedido = cantidad(p.id);
+          <tr [class.elegido]="pedido">
+            <td>
+              <strong class="nombre">{{ p.nombre }}</strong>
+              <small class="sub"
+                ><span class="lg-mono">{{ p.sku }}</span
+                >{{ p.marca ? ' · ' + p.marca : '' }}</small
+              >
+            </td>
+            <td>{{ tipos[p.tipo] }}</td>
+            <td class="num">
+              @if (p.disponible > 0) {
+                <span class="lg-chip ok">{{ p.disponible | number: '1.0-3' }} {{ p.unidad }}</span>
+              } @else {
+                <span class="lg-chip agotado">Sin stock</span>
+              }
+            </td>
+            <td class="num">
+              @if (editando() === p.id) {
+                <span class="precio-edicion">
+                  <select [(ngModel)]="monedaNueva" aria-label="Moneda">
+                    <option value="PEN">S/</option>
+                    <option value="USD">US$</option>
+                  </select>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    [(ngModel)]="precioNuevo"
+                    placeholder="A consultar"
+                    aria-label="Precio de venta"
+                  />
+                  <button
+                    type="button"
+                    class="icono"
+                    [disabled]="guardando()"
+                    (click)="guardarPrecio(p)"
+                    aria-label="Guardar precio"
+                  >
+                    <i class="pi pi-check"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="icono"
+                    (click)="editando.set(null)"
+                    aria-label="Cancelar"
+                  >
+                    <i class="pi pi-times"></i>
+                  </button>
+                </span>
+              } @else {
+                @if (p.precioVenta !== null) {
+                  <strong>{{ dinero(p.precioVenta, p.monedaVenta) }}</strong>
+                } @else {
+                  <span class="consultar">A consultar</span>
+                }
+                @if (fijaPrecios()) {
+                  <button
+                    type="button"
+                    class="icono"
+                    (click)="editarPrecio(p)"
+                    aria-label="Cambiar precio de venta"
+                  >
+                    <i class="pi pi-pencil"></i>
+                  </button>
+                }
+              }
+            </td>
+            <td class="num pedir">
+              <input
+                type="number"
+                min="0"
+                step="any"
+                inputmode="decimal"
+                [ngModel]="pedido"
+                (ngModelChange)="pedir(p.id, $event)"
+                placeholder="0"
+                [attr.aria-label]="'Cantidad de ' + p.nombre"
+              />
+              @if (pedido && pedido > p.disponible) {
+                <small class="aviso"
+                  >Falta comprar {{ pedido - p.disponible | number: '1.0-3' }}</small
+                >
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5">
+              <div class="lg-vacio">
+                <i class="pi pi-box"></i>
+                <h4>
+                  {{
+                    cargando()
+                      ? 'Cargando el catálogo…'
+                      : productos().length
+                        ? 'Sin resultados'
+                        : 'Aún no hay productos'
+                  }}
+                </h4>
+                @if (!cargando() && !productos().length) {
+                  <p>Los productos se registran en Almacén y logística · Inventario.</p>
+                }
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </section>
+}
+
+<!-- Barra de la selección: aparece al marcar cantidades -->
+@if (elegidos().length) {
+  <div class="seleccion" role="region" aria-label="Productos elegidos">
+    <div class="resumen">
+      <strong
+        >{{ elegidos().length }} producto{{ elegidos().length === 1 ? '' : 's' }} elegido{{
+          elegidos().length === 1 ? '' : 's'
+        }}</strong
+      >
+      <small>
+        @if (moneda(); as m) {
+          {{ dinero(totalElegido(), m) }} sin IGV
+        } @else {
+          Hay productos en soles y en dólares
+        }
+        @if (porComprar()) {
+          · {{ porComprar() }} por comprar para atender el pedido
+        }
+      </small>
+    </div>
+    <button type="button" class="lg-cta lg-cta--suave" (click)="limpiar()">Quitar selección</button>
+    <button type="button" class="lg-cta" [disabled]="creando()" (click)="cotizar()">
+      <i [class]="creando() ? 'pi pi-spin pi-spinner' : 'pi pi-file-edit'"></i> Cotizar selección
+    </button>
+  </div>
+}

@@ -18,9 +18,11 @@ const COLORES = ['#0ea5e9', '#6366f1', '#14b8a6', '#f59e0b', '#ec4899', '#8b5cf6
 export class Terceros implements OnInit {
   protected readonly store = inject(FinanzasStore);
   private readonly ruta = inject(ActivatedRoute);
+  /** En el módulo Ventas solo se trabajan clientes (ruta con data.soloClientes). */
+  protected readonly soloClientes = this.ruta.snapshot.data['soloClientes'] === true;
 
   protected readonly texto = signal('');
-  protected readonly filtro = signal<Filtro>('todos');
+  protected readonly filtro = signal<Filtro>(this.soloClientes ? 'clientes' : 'todos');
   protected readonly verInactivos = signal(false);
   protected readonly dialogo = signal(false);
   protected readonly editando = signal<Tercero | null>(null);
@@ -30,8 +32,18 @@ export class Terceros implements OnInit {
     return this.store
       .terceros()
       .filter((x) => this.verInactivos() || x.activo)
-      .filter((x) => this.filtro() === 'todos' || (this.filtro() === 'clientes' ? x.esCliente : x.esProveedor))
-      .filter((x) => !t || [x.razonSocial, x.numeroDocumento, x.rubro, x.contacto].join(' ').toLowerCase().includes(t));
+      .filter(
+        (x) =>
+          this.filtro() === 'todos' || (this.filtro() === 'clientes' ? x.esCliente : x.esProveedor),
+      )
+      .filter(
+        (x) =>
+          !t ||
+          [x.razonSocial, x.numeroDocumento, x.rubro, x.contacto]
+            .join(' ')
+            .toLowerCase()
+            .includes(t),
+      );
   });
 
   protected readonly cuenta = computed(() => ({

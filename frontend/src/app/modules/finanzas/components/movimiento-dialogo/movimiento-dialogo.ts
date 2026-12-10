@@ -9,6 +9,7 @@ import type { MedioPago, NuevoMovimiento, Pendiente, TipoMovimiento } from '../.
 import { FinanzasApi } from '../../services/finanzas-api.service';
 import { FinanzasStore, mensajeError } from '../../services/finanzas-store.service';
 import { dinero, hoy } from '../../utils/calculos';
+import { textoTc, TipoCambioService } from '../../../../core/api/services/tipo-cambio.service';
 
 /**
  * Registra un movimiento de caja o banco. Cada uno crea su asiento automático:
@@ -36,7 +37,7 @@ import { dinero, hoy } from '../../utils/calculos';
         </div>
         <div>
           <label for="mv-fecha">Fecha</label>
-          <input pInputText id="mv-fecha" name="fecha" type="date" [max]="hoy" [(ngModel)]="fecha" />
+          <input pInputText id="mv-fecha" name="fecha" type="date" [max]="hoy" [ngModel]="fecha" (ngModelChange)="fecha = $event; proponerTc()" />
         </div>
 
         @switch (tipo()) {
@@ -88,7 +89,8 @@ import { dinero, hoy } from '../../utils/calculos';
         @if (moneda() === 'USD') {
           <div>
             <label for="mv-tc">Tipo de cambio (SBS del día)</label>
-            <p-inputnumber inputId="mv-tc" name="tc" [minFractionDigits]="3" [maxFractionDigits]="3" [min]="0" mode="decimal" [(ngModel)]="tipoCambio" />
+            <p-inputnumber inputId="mv-tc" name="tc" [minFractionDigits]="3" [maxFractionDigits]="3" [min]="0" mode="decimal" [ngModel]="tipoCambio" (ngModelChange)="tipoCambio = $event; tcManual = true" />
+            @if (textoSbs()) { <small class="tc-sbs"><i class="pi pi-bolt"></i> {{ textoSbs() }}</small> }
           </div>
         }
         <div>
@@ -158,6 +160,10 @@ export class MovimientoDialogo {
   protected fecha = hoy();
   protected monto: number | null = null;
   protected tipoCambio: number | null = null;
+  /** Escribieron el tipo de cambio a mano: ya no se reemplaza con el SBS. */
+  protected tcManual = false;
+  private readonly tcApi = inject(TipoCambioService);
+  protected readonly textoSbs = signal('');
   protected medio: MedioPago = 'transferencia';
   protected referencia = '';
   protected glosa = '';
@@ -221,6 +227,8 @@ export class MovimientoDialogo {
         this.glosa = '';
         this.contrapartida = '';
         this.tipoCambio = comp?.tipoCambio ?? null;
+        this.tcManual = false;
+        this.textoSbs.set('');
         this.error.set(null);
         this.pendientes.set(comp ? [comp] : []);
         this.comprobanteId.set(comp?.id ?? null);
@@ -228,6 +236,22 @@ export class MovimientoDialogo {
         this.cuentaId.set(cuenta ?? this.cuentaSugerida(comp?.moneda));
         void this.cargarPendientes();
       });
+    });
+
+    // Cuenta en dólares: tipo de cambio SBS (venta) del día del pago o cobro
+    effect(() => {
+      if (this.visible() && this.moneda() === 'USD') untracked(() => this.proponerTc());
+    });
+  }
+
+  /** Propone el SBS de la fecha elegida, salvo que ya lo hayan escrito a mano. */
+  protected proponerTc() {
+    if (this.moneda() !== 'USD') return;
+    const fecha = this.fecha;
+    void this.tcApi.sbs(fecha).then((tc) => {
+      if (fecha !== this.fecha) return;
+      this.textoSbs.set(textoTc(tc));
+      if (tc && !this.tcManual) this.tipoCambio = tc.venta;
     });
   }
 
@@ -246,7 +270,6 @@ export class MovimientoDialogo {
     const c = this.comprobante();
     if (!c) return;
     this.monto = c.pendiente;
-    if (c.tipoCambio) this.tipoCambio = c.tipoCambio;
     if (this.cuenta()?.moneda !== c.moneda) this.cuentaId.set(this.cuentaSugerida(c.moneda));
   }
 

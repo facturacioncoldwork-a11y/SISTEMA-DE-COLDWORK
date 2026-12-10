@@ -3,36 +3,57 @@
     <i class="pi pi-search"></i>
     <input
       type="text"
-      placeholder="Buscar por nombre, RUC/DNI, rubro o contacto"
+      [placeholder]="
+        soloClientes
+          ? 'Buscar cliente por nombre, RUC/DNI o contacto'
+          : 'Buscar por nombre, RUC/DNI, rubro o contacto'
+      "
       [ngModel]="texto()"
       (ngModelChange)="texto.set($event)"
       aria-label="Buscar clientes y proveedores"
     />
   </label>
-  <div class="lg-seg" role="group" aria-label="Filtrar">
-    <button type="button" [class.on]="filtro() === 'todos'" (click)="filtro.set('todos')">Todos ({{ cuenta().todos }})</button>
-    <button type="button" [class.on]="filtro() === 'clientes'" (click)="filtro.set('clientes')">Clientes ({{ cuenta().clientes }})</button>
-    <button type="button" [class.on]="filtro() === 'proveedores'" (click)="filtro.set('proveedores')">
-      Proveedores ({{ cuenta().proveedores }})
-    </button>
-  </div>
+  @if (!soloClientes) {
+    <div class="lg-seg" role="group" aria-label="Filtrar">
+      <button type="button" [class.on]="filtro() === 'todos'" (click)="filtro.set('todos')">
+        Todos ({{ cuenta().todos }})
+      </button>
+      <button type="button" [class.on]="filtro() === 'clientes'" (click)="filtro.set('clientes')">
+        Clientes ({{ cuenta().clientes }})
+      </button>
+      <button
+        type="button"
+        [class.on]="filtro() === 'proveedores'"
+        (click)="filtro.set('proveedores')"
+      >
+        Proveedores ({{ cuenta().proveedores }})
+      </button>
+    </div>
+  }
   <label class="chk">
-    <input type="checkbox" [ngModel]="verInactivos()" (ngModelChange)="verInactivos.set($event)" /> Ver inactivos
+    <input type="checkbox" [ngModel]="verInactivos()" (ngModelChange)="verInactivos.set($event)" />
+    Ver inactivos
   </label>
   <span class="espacio"></span>
-  <button type="button" class="lg-cta" (click)="abrir(null)"><i class="pi pi-plus"></i> Nuevo</button>
+  <button type="button" class="lg-cta" (click)="abrir(null)">
+    <i class="pi pi-plus"></i> {{ soloClientes ? 'Nuevo cliente' : 'Nuevo' }}
+  </button>
 </div>
 
 <div class="grid">
   @for (t of lista(); track t.id) {
     <article class="lg-card ficha" [class.inactivo]="!t.activo">
       <div class="cab">
-        <span class="lg-avatar" [style.--c]="color(t.razonSocial)">{{ iniciales(t.razonSocial) }}</span>
+        <span class="lg-avatar" [style.--c]="color(t.razonSocial)">{{
+          iniciales(t.razonSocial)
+        }}</span>
         <div class="nom">
           <strong>{{ t.razonSocial }}</strong>
           <span class="lg-mono">{{ t.tipoDocumento }} {{ t.numeroDocumento }}</span>
         </div>
-        <button type="button" class="editar" (click)="abrir(t)" aria-label="Editar"><i class="pi pi-pencil"></i></button>
+        <button type="button" class="editar" (click)="abrir(t)" aria-label="Editar">
+          <i class="pi pi-pencil"></i>
+        </button>
       </div>
 
       <div class="roles">
@@ -48,7 +69,8 @@
       </div>
 
       <p class="credito">
-        <i class="pi pi-clock"></i> {{ t.diasCredito ? t.diasCredito + ' días de crédito' : 'Al contado' }}
+        <i class="pi pi-clock"></i>
+        {{ t.diasCredito ? t.diasCredito + ' días de crédito' : 'Al contado' }}
       </p>
 
       <ul class="contacto">
@@ -65,22 +87,39 @@
 
       <div class="pie">
         @if (t.telefono) {
-          <a class="lg-cta lg-cta--suave mini" [href]="whatsapp(t.telefono)" target="_blank" rel="noopener">
+          <a
+            class="lg-cta lg-cta--suave mini"
+            [href]="whatsapp(t.telefono)"
+            target="_blank"
+            rel="noopener"
+          >
             <i class="pi pi-whatsapp"></i> WhatsApp
           </a>
         }
         @if (t.correo) {
-          <a class="lg-cta lg-cta--suave mini" [href]="'mailto:' + t.correo"><i class="pi pi-envelope"></i> Correo</a>
+          <a class="lg-cta lg-cta--suave mini" [href]="'mailto:' + t.correo"
+            ><i class="pi pi-envelope"></i> Correo</a
+          >
         }
       </div>
     </article>
   } @empty {
     <div class="lg-card lg-vacio" style="grid-column: 1 / -1">
       <i class="pi pi-users"></i>
-      <h4>{{ store.terceros().length ? 'Sin resultados' : 'Aún no hay clientes ni proveedores' }}</h4>
-      <p>Registra a quienes les vendes servicios y a quienes les compras repuestos y gases.</p>
+      <h4>
+        {{ store.terceros().length ? 'Sin resultados' : 'Aún no hay clientes ni proveedores' }}
+      </h4>
+      <p>
+        {{
+          soloClientes
+            ? 'Registra a tus clientes para cotizarles y venderles.'
+            : 'Registra a quienes les vendes servicios y a quienes les compras repuestos y gases.'
+        }}
+      </p>
       @if (!store.terceros().length) {
-        <button type="button" class="lg-cta" (click)="abrir(null)"><i class="pi pi-plus"></i> Registrar el primero</button>
+        <button type="button" class="lg-cta" (click)="abrir(null)">
+          <i class="pi pi-plus"></i> Registrar el primero
+        </button>
       }
     </div>
   }

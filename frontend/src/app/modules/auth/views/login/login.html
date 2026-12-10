@@ -1,11 +1,7 @@
 <main class="login">
-  <section class="marca">
-    <div class="logo"><app-logo alto="3.4rem" /></div>
-    <h1>Toda la empresa,<br />en un solo lugar.</h1>
-    <p>Contabilidad, finanzas, personal y servicios de refrigeración industrial.</p>
-    <small class="creditos">Emojis: <a href="https://github.com/googlefonts/noto-emoji" target="_blank" rel="noopener">Noto (Google)</a> y <a href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener">Twemoji</a> (CC BY 4.0)</small>
-  </section>
-
+  <div class="entrada">
+    <h1>Toda tu empresa,<br />en un solo lugar</h1>
+    <p class="sub">Facturación, contabilidad, logística, ventas y personal, conectados.</p>
   <section class="tarjeta">
     <h2>Iniciar sesión</h2>
     <form (ngSubmit)="entrar()" class="form">
@@ -33,4 +29,11 @@
     <app-boton-google />
     <p class="pie">¿No tienes cuenta? <a routerLink="/registro">Crear cuenta</a></p>
   </section>
+  <small class="creditos"
+    >Emojis: <a href="https://github.com/googlefonts/noto-emoji" target="_blank" rel="noopener">Noto (Google)</a> y
+    <a href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener">Twemoji</a> (CC BY 4.0)</small
+  >
+  </div>
+
+  <app-presentacion />
 </main>

@@ -1,5 +1,5 @@
 -- =====================================================================
--- COLDWORK ERP · Migración 0031 · Número de informe técnico por año
+-- COLDWORK ERP · Migración 0034 · Número de informe técnico por año
 -- ---------------------------------------------------------------------
 -- Cada orden de trabajo cerrada (firmada por el cliente) recibe su número
 -- de informe del año: N.° 0016-2026. Sirve para saber cuántos informes de

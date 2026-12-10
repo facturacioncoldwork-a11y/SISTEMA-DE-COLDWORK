@@ -3,6 +3,7 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
 import { Router, RouterLink } from '@angular/router';
+import { textoTc, TipoCambioService, type TipoCambioSbs } from '../../../../core/api/services/tipo-cambio.service';
 import { EmpresaActualService } from '../../../../core/empresa/services/empresa-actual.service';
 import { GraficoDona, type Porcion } from '../../components/grafico-dona/grafico-dona';
 import { GraficoFlujo } from '../../components/grafico-flujo/grafico-flujo';
@@ -65,6 +66,10 @@ export class Panel implements OnInit {
   protected readonly monedaVisible = signal(false);
   protected readonly tcConversion = signal<number | null>(null);
   protected readonly tcRef = signal<number | null>(null);
+  private readonly tcApi = inject(TipoCambioService);
+  /** Tipo de cambio SBS de hoy (automático, el que usa SUNAT). */
+  protected readonly sbs = signal<TipoCambioSbs | null>(null);
+  protected readonly textoSbs = computed(() => textoTc(this.sbs()));
   protected readonly guardandoMoneda = signal(false);
   protected readonly nivelesEdad = NIVELES_ANTIGUEDAD;
   protected readonly textoAntiguedad = textoAntiguedad;
@@ -157,6 +162,7 @@ export class Panel implements OnInit {
   );
 
   async ngOnInit() {
+    void this.tcApi.sbs().then((tc) => this.sbs.set(tc));
     try {
       const [r, l, s, o] = await Promise.all([
         this.productosApi.resumen(),
@@ -192,9 +198,17 @@ export class Panel implements OnInit {
   }
 
   protected abrirMoneda() {
-    this.tcConversion.set(this.store.tipoCambioRef());
+    this.tcConversion.set(this.sbs()?.venta ?? this.store.tipoCambioRef());
     this.tcRef.set(this.store.tipoCambioRef());
     this.monedaVisible.set(true);
+  }
+
+  /** Pone el tipo de cambio SBS de hoy (venta) en los dos campos. */
+  protected usarSbs() {
+    const v = this.sbs()?.venta;
+    if (!v) return;
+    this.tcRef.set(v);
+    this.tcConversion.set(v);
   }
 
   /** Cambia la moneda del inventario (convierte costos) y/o guarda el tipo de cambio referencial. */

@@ -1,0 +1,12 @@
+-- =====================================================================
+-- COLDWORK ERP · Migración 0032 · Área "comercial" (vendedor)
+-- ---------------------------------------------------------------------
+-- El área `ventas` es la del coordinador (cotiza, coordina servicios y ve
+-- los informes técnicos). `comercial` es para quien SOLO vende: cotiza,
+-- consulta el catálogo con stock y registra clientes. No coordina ni ve
+-- costos de compra.
+--
+-- Va en su propia migración: Postgres no deja usar un valor nuevo de un
+-- enum en la misma transacción en que se agrega.
+-- =====================================================================
+alter type public.area_empresa add value if not exists 'comercial';

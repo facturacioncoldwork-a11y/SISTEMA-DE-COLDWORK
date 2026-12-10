@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { EmpresaActual, UsuarioActual } from '../../../common/index.js';
-import type { AprobarCotizacionDto, EstadoCotizacionDto, GuardarDocumentoDto, GuardarEquipoDto } from '../dto/operaciones.dto.js';
+import type { AprobarCotizacionDto, EstadoCotizacionDto, GuardarDocumentoDto, GuardarEquipoDto, PrecioVentaDto } from '../dto/operaciones.dto.js';
 import { OperacionesRepository, type Fila } from '../repositories/operaciones.repository.js';
 
 /** Hace cuánto se traen los registros cerrados (los abiertos se traen siempre). */
@@ -43,6 +43,7 @@ export function aCotizacion(f: Fila) {
     expedienteId: f['expediente_id'] ?? undefined,
     motivoRechazo: f['motivo_rechazo'] ?? undefined,
     version: f['version'],
+    creadoPor: f['creado_por'] ?? undefined,
   };
 }
 
@@ -124,6 +125,19 @@ export class OperacionesService {
       p_orden_cliente: dto.ordenCliente,
       p_expediente_id: dto.expedienteId,
       p_expediente: dto.expediente,
+    });
+  }
+
+  // ─── Catálogo para vender (sin costos de compra) ──────────────
+  async catalogo(u: UsuarioActual, e: EmpresaActual) {
+    return (await this.repo.rpc<unknown[] | null>(u.token, 'ven_catalogo', { p_empresa: e.id })) ?? [];
+  }
+  async fijarPrecio(u: UsuarioActual, e: EmpresaActual, productoId: string, dto: PrecioVentaDto) {
+    await this.repo.rpc(u.token, 'ven_fijar_precio', {
+      p_empresa: e.id,
+      p_producto: productoId,
+      p_precio: dto.precio ?? null,
+      p_moneda: dto.moneda,
     });
   }
 

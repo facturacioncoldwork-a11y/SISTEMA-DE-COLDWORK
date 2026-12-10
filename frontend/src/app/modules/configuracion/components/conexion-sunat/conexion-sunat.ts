@@ -42,7 +42,20 @@ import { GuiasApi, type DatosConexion, type EstadoConexion } from '../../../logi
           </ol>
         }
 
-        @if (puedeEditar()) {
+        @if (puedeEditar() && !abierto()) {
+          <div class="barra">
+            @if (e.configurado) {
+              <button type="button" class="lg-cta lg-cta--suave" (click)="probar()" [disabled]="ocupado()"><i [class]="ocupado() ? 'pi pi-spin pi-spinner' : 'pi pi-bolt'"></i> Probar conexión</button>
+              <button type="button" class="lg-cta lg-cta--suave" (click)="probarBeta()" [disabled]="ocupado()" title="Envía una factura de prueba al ambiente beta de SUNAT, sin valor legal"><i class="pi pi-file-check"></i> Probar factura (beta)</button>
+            }
+            <span class="espacio"></span>
+            <button type="button" class="lg-cta" [class.lg-cta--suave]="e.configurado" (click)="abierto.set(true)">
+              <i [class]="e.configurado ? 'pi pi-pencil' : 'pi pi-link'"></i> {{ e.configurado ? 'Cambiar datos' : 'Configurar conexión' }}
+            </button>
+          </div>
+        }
+
+        @if (puedeEditar() && abierto()) {
           <form class="lg-form" (ngSubmit)="guardar()" autocomplete="off">
             <div><label for="s-cid">client_id (solo guías)</label><input id="s-cid" name="cid" maxlength="64" autocomplete="off" [placeholder]="e.configurado ? 'Guardado (escribe para cambiarlo)' : ''" [(ngModel)]="d.clientId" /></div>
             <div><label for="s-csec">client_secret (solo guías)</label><input id="s-csec" name="csec" type="password" autocomplete="new-password" maxlength="200" [placeholder]="e.configurado ? 'Guardado (escribe para cambiarlo)' : ''" [(ngModel)]="d.clientSecret" /></div>
@@ -59,14 +72,15 @@ import { GuiasApi, type DatosConexion, type EstadoConexion } from '../../../logi
             <div class="full barra">
               @if (e.configurado) {
                 <button type="button" class="lg-cta lg-cta--suave peligro" (click)="quitar()" [disabled]="ocupado()">{{ confirmarQuitar() ? 'Confirmar: borrar credenciales' : 'Desconectar' }}</button>
-                <button type="button" class="lg-cta lg-cta--suave" (click)="probar()" [disabled]="ocupado()"><i [class]="ocupado() ? 'pi pi-spin pi-spinner' : 'pi pi-bolt'"></i> Probar conexión</button>
-                <button type="button" class="lg-cta lg-cta--suave" (click)="probarBeta()" [disabled]="ocupado()" title="Envía una factura de prueba al ambiente beta de SUNAT, sin valor legal"><i class="pi pi-file-check"></i> Probar factura (beta)</button>
               }
               <span class="espacio"></span>
+              <button type="button" class="lg-cta lg-cta--suave" (click)="cerrar()" [disabled]="ocupado()">Cancelar</button>
               <button type="submit" class="lg-cta" [disabled]="ocupado()"><i class="pi pi-lock"></i> Guardar conexión</button>
             </div>
           </form>
-          <p class="nota">Las credenciales se guardan cifradas y no se vuelven a mostrar. "Probar conexión" solo valida el acceso. "Probar factura (beta)" firma una factura de ejemplo con el certificado y la envía al ambiente de pruebas de SUNAT, sin valor legal.</p>
+          <p class="nota">Las credenciales se guardan cifradas y no se vuelven a mostrar. Si dejas una clave en blanco, se mantiene la guardada.</p>
+        } @else if (puedeEditar() && e.configurado) {
+          <p class="nota">"Probar conexión" solo valida el acceso. "Probar factura (beta)" firma una factura de ejemplo con el certificado y la envía al ambiente de pruebas de SUNAT, sin valor legal.</p>
         } @else {
           <p class="nota">La conexión la registra el dueño o un administrador.</p>
         }
@@ -98,6 +112,8 @@ export class ConexionSunat implements OnInit {
 
   protected readonly estado = signal<EstadoConexion | null>(null);
   protected readonly ocupado = signal(false);
+  /** El formulario se abre solo al configurar o cambiar datos: así la tarjeta queda compacta. */
+  protected readonly abierto = signal(false);
   protected readonly error = signal<string | null>(null);
   protected d: DatosConexion = this.vacio();
 
@@ -125,6 +141,14 @@ export class ConexionSunat implements OnInit {
     } catch {
       this.estado.set({ configurado: false });
     }
+  }
+
+  /** Cierra el formulario sin guardar: descarta lo escrito (incluidas las claves). */
+  protected cerrar() {
+    this.d = this.vacio(this.estado());
+    this.error.set(null);
+    this.confirmarQuitar.set(false);
+    this.abierto.set(false);
   }
 
   protected fecha(f: string | null) {
@@ -176,6 +200,7 @@ export class ConexionSunat implements OnInit {
       const e = await this.api.guardarConexion(datos);
       this.estado.set(e);
       this.d = this.vacio(e);
+      this.abierto.set(false);
       this.avisos.add({ severity: 'success', summary: 'Conexión guardada', detail: 'Usa "Probar conexión" para validar el acceso con SUNAT.', life: 5000 });
     } catch (err) {
       this.error.set(mensajeError(err) ?? 'No se pudo guardar.');
@@ -221,6 +246,7 @@ export class ConexionSunat implements OnInit {
       await this.api.quitarConexion();
       this.estado.set({ configurado: false });
       this.d = this.vacio();
+      this.abierto.set(false);
       this.avisos.add({ severity: 'success', summary: 'Conexión eliminada', life: 3000 });
     } catch (err) {
       this.avisos.add({ severity: 'error', summary: 'No se pudo desconectar', detail: mensajeError(err), life: 5000 });

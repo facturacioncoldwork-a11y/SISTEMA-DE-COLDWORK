@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { DialogModule } from 'primeng/dialog';
 import { mensajeError } from '../../../../core/api/errores';
+import { textoTc, TipoCambioService } from '../../../../core/api/services/tipo-cambio.service';
 import { EmpresaActualService } from '../../../../core/empresa/services/empresa-actual.service';
 import { EmpresasService } from '../../../empresas/services/empresas.service';
 import { GuiasApi, type EstadoConexion } from '../../../logistica/services/guias-api.service';
@@ -192,6 +193,18 @@ export class Facturacion implements OnInit {
   protected detraccion = '';
   protected motivoBaja = '';
   protected f: DatosCpe = this.vacio('01');
+  private readonly tcApi = inject(TipoCambioService);
+  protected readonly textoSbs = signal('');
+
+  /** En dólares: propone el tipo de cambio SBS (venta) de hoy, si aún no lo escribieron. */
+  protected proponerTc() {
+    if (this.f.moneda !== 'USD') return;
+    const f = this.f;
+    void this.tcApi.sbs().then((tc) => {
+      this.textoSbs.set(textoTc(tc));
+      if (tc && f === this.f && f.moneda === 'USD' && !(Number(f.tipoCambio) > 0)) f.tipoCambio = tc.venta;
+    });
+  }
   protected filas: Fila[] = [];
   protected cuotas: { monto: number; fecha: string }[] = [];
   protected readonly referencia = signal<Cpe | null>(null);

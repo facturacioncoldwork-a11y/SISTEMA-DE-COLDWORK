@@ -1,0 +1,116 @@
+.monto {
+  font-size: 1.35rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dos {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 0.9rem;
+  margin-bottom: 0.9rem;
+}
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.15rem;
+}
+.lista a {
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0.55rem;
+  border-radius: 0.6rem;
+  color: inherit;
+  text-decoration: none;
+  &:hover {
+    background: var(--lg-soft);
+  }
+}
+.info {
+  min-width: 0;
+  display: grid;
+  b {
+    font-size: 0.88rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  small {
+    font-size: 0.75rem;
+    color: var(--lg-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+.lado {
+  flex: none;
+  display: grid;
+  justify-items: end;
+  b {
+    font-size: 0.88rem;
+    font-variant-numeric: tabular-nums;
+  }
+  small {
+    font-size: 0.75rem;
+    color: var(--lg-muted);
+  }
+  .pronto {
+    color: #b45309;
+  }
+  .vencida {
+    color: var(--lg-danger);
+  }
+}
+.vacio {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 1rem 0.55rem;
+  color: var(--lg-muted);
+  font-size: 0.88rem;
+}
+.atajos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: 0.9rem;
+}
+.atajo {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s;
+  &:hover {
+    border-color: var(--lg-blue);
+  }
+  > i {
+    flex: none;
+    width: 2.4rem;
+    height: 2.4rem;
+    display: grid;
+    place-items: center;
+    border-radius: 0.7rem;
+    color: var(--lg-blue);
+    background: color-mix(in srgb, var(--lg-blue) 12%, transparent);
+  }
+  b {
+    display: block;
+    font-size: 0.92rem;
+  }
+  small {
+    color: var(--lg-muted);
+    font-size: 0.78rem;
+  }
+}
+@media (max-width: 900px) {
+  .dos {
+    grid-template-columns: 1fr;
+  }
+}

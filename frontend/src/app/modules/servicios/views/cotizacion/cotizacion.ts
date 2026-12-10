@@ -6,14 +6,16 @@ import { MessageService } from 'primeng/api';
 import { DialogModule } from 'primeng/dialog';
 import { map } from 'rxjs';
 import { mensajeError } from '../../../../core/api/errores';
+import { AuthService } from '../../../../core/auth/services/auth.service';
 import { EmpresaActualService } from '../../../../core/empresa/services/empresa-actual.service';
 import { EmpresasService } from '../../../empresas/services/empresas.service';
 import { dinero, hoy } from '../../../finanzas/utils/calculos';
 import { TablaLineas } from '../../components/tabla-lineas/tabla-lineas';
-import type { Cotizacion, GrupoCot, LineaCot } from '../../models/cotizacion.model';
+import { NOMBRE_SERIE, type Cotizacion, type GrupoCot, type LineaCot } from '../../models/cotizacion.model';
 import { CotizacionesStore } from '../../services/cotizaciones-store.service';
 import { ServiciosStore } from '../../services/servicios-store.service';
 import { hitosConMonto, problemasCotizacion, subtotalGrupo, subtotalSeccion, sumaHitos, totalesCotizacion, venceEl } from '../../utils/cotizacion';
+import { baseCotizaciones } from '../../utils/rutas-cotizacion';
 
 /** Editor de una cotización (formato COLD WORK) y su paso a servicio cuando el cliente aprueba. */
 @Component({
@@ -39,7 +41,20 @@ export class CotizacionView {
   protected readonly c = signal<Cotizacion | null>(null);
   protected readonly cambios = signal(false);
   protected readonly verCostos = signal(false);
-  protected readonly editable = computed(() => this.c()?.estado === 'borrador');
+  private readonly auth = inject(AuthService);
+  /** Lista a la que vuelve (Ventas o Servicios y proyectos, según por dónde se abrió). */
+  protected readonly base = baseCotizaciones(this.router.url);
+  protected readonly series = NOMBRE_SERIE;
+  /** Ventas (coordinador) cambia cualquiera; el vendedor, solo las que él creó. */
+  protected readonly esMia = computed(() => {
+    this.empresa.actual();
+    return this.empresa.puede('ventas') || this.c()?.creadoPor === this.auth.usuario()?.id;
+  });
+  protected readonly coordina = computed(() => {
+    this.empresa.actual();
+    return this.empresa.puede('ventas');
+  });
+  protected readonly editable = computed(() => this.c()?.estado === 'borrador' && this.esMia());
 
   protected readonly totales = computed(() => (this.c() ? totalesCotizacion(this.c()!) : null));
   protected readonly hitos = computed(() => (this.c() && this.totales() ? hitosConMonto(this.c()!.hitos, this.totales()!.total) : []));
@@ -220,8 +235,16 @@ export class CotizacionView {
     });
     if (!ok) return;
     this.dialogoAprobar.set(false);
-    this.avisos.add({ severity: 'success', summary: 'Cotización aprobada', detail: 'Se abrió el servicio con su forma de pago.', life: 4000 });
-    if (exp) void this.router.navigate(['/proyectos/servicios', exp]);
+    // El vendedor no coordina: el servicio queda abierto para el coordinador y él sigue en su cotización
+    const coordina = this.empresa.puede('ventas');
+    this.avisos.add({
+      severity: 'success',
+      summary: 'Cotización aprobada',
+      detail: coordina ? 'Se abrió el servicio con su forma de pago.' : 'Pasó a coordinación para su atención y facturación.',
+      life: 4000,
+    });
+    if (exp && coordina) void this.router.navigate(['/proyectos/servicios', exp]);
+    else this.recargar();
   }
 
   protected async rechazar() {

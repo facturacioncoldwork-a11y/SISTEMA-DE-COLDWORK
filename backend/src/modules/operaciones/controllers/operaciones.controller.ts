@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiHeader, ApiTags } from '@nestjs/swagger';
 import { Empresa, RequiereEmpresa, Usuario, type EmpresaActual, type UsuarioActual } from '../../../common/index.js';
-import { AprobarCotizacionDto, EstadoCotizacionDto, GuardarDocumentoDto, GuardarEquipoDto, MensajeDto, UltimoInformeDto } from '../dto/operaciones.dto.js';
+import { AprobarCotizacionDto, EstadoCotizacionDto, GuardarDocumentoDto, GuardarEquipoDto, MensajeDto, PrecioVentaDto, UltimoInformeDto } from '../dto/operaciones.dto.js';
 import { OperacionesService } from '../services/operaciones.service.js';
 
 /**
@@ -42,6 +42,19 @@ export class OperacionesController {
   @Post('cotizaciones/:id/aprobar')
   aprobarCotizacion(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual, @Param('id', ParseUUIDPipe) id: string, @Body() dto: AprobarCotizacionDto) {
     return this.ope.aprobarCotizacion(u, e, id, dto);
+  }
+
+  // ─── Catálogo para vender ──────────────────────────────────────
+  /** Productos con stock disponible y precio de venta. Nunca incluye costos de compra. */
+  @Get('catalogo')
+  catalogo(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual) {
+    return this.ope.catalogo(u, e);
+  }
+
+  @Put('catalogo/:id/precio')
+  @HttpCode(204)
+  fijarPrecio(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual, @Param('id', ParseUUIDPipe) id: string, @Body() dto: PrecioVentaDto) {
+    return this.ope.fijarPrecio(u, e, id, dto);
   }
 
   // ─── Servicios ─────────────────────────────────────────────────

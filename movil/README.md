@@ -95,7 +95,7 @@ npm run android
 
 ### Una vez, antes de la primera prueba
 
-0. **Base de datos:** aplica en Supabase la migración `supabase/migrations/20261213000001_informe_numero.sql` **antes** de desplegar el backend nuevo (el backend lee la columna `informe_numero`). Luego, en la web, *Configuración → Informes de servicio*, escribe el último N.° de informe que hicieron en Word este año para seguir esa serie.
+0. **Base de datos:** aplica en Supabase la migración `supabase/migrations/20261214000001_informe_numero.sql` **antes** de desplegar el backend nuevo (el backend lee la columna `informe_numero`). Luego, en la web, *Configuración → Informes de servicio*, escribe el último N.° de informe que hicieron en Word este año para seguir esa serie.
 1. **CORS en Render:** agrega `https://localhost` a `CORS_ORIGINS` del servicio `coldwork-api`. La app corre dentro del celular con ese origen y, sin él, el backend rechaza todas sus peticiones.
 2. **Llave de firma fija** (muy recomendable): sin ella, cada APK sale firmado con una llave distinta y hay que **desinstalar** la versión anterior antes de instalar la nueva. Desinstalar borra los cambios que el técnico todavía no envió. Para crear la llave una sola vez:
 
