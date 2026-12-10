@@ -64,6 +64,8 @@ npm start
 
 Se abre en http://localhost:8100. Usa la vista de celular del navegador (F12, luego el ícono de móvil). Por defecto apunta al backend local (`http://localhost:3000/api`). Para que el backend lo acepte, agrega `http://localhost:8100` a `CORS_ORIGINS` en `backend/.env`.
 
+> **Cuidado: los datos son reales.** El backend local usa la misma base de Supabase que la web. Lo que hagas en localhost (marcar asistencia, cambiar o **cerrar** una orden) queda en la base de verdad. Cerrar una orden no se puede deshacer y gasta un N.° de informe del año. Para revisar pantallas usa `npm run demo`; para probar contra el backend, usa una orden y un cliente de prueba.
+
 ## Modo demo (sin backend)
 
 La misma app con datos inventados, para mostrarla o revisarla sin servidor ni cuenta:
@@ -83,7 +85,7 @@ El código del demo está en `src/demo/` y no entra en el APK ni en el build nor
 
 ## APK de prueba
 
-**Automático (recomendado):** cada push que cambia `movil/` ejecuta el workflow **App móvil (técnicos)**. Para descargar el APK: GitHub → *Actions* → la ejecución → *Artifacts* → `coldwork-tecnicos-apk`. Ese APK apunta a `https://coldwork-api.onrender.com/api`. Para usar otra URL, define la variable de repositorio `MOVIL_API_URL`.
+**En GitHub (recomendado), cuando ustedes lo decidan:** cada push que cambia `movil/` solo **revisa** la app (lint, pruebas y build); no arma APK. Para armarlo: GitHub → *Actions* → **App móvil (técnicos)** → *Run workflow* → elige la rama. Al terminar (unos minutos), el APK queda en esa ejecución → *Artifacts* → `coldwork-tecnicos-apk`. Ese APK apunta a `https://coldwork-api.onrender.com/api`. Para usar otra URL, define la variable de repositorio `MOVIL_API_URL`.
 
 **En tu PC** (necesita Android Studio):
 

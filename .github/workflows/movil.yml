@@ -1,11 +1,12 @@
 name: App móvil (técnicos)
 
-# Compila el APK de prueba de la app de técnicos (carpeta movil/) y lo deja para descargar
-# en la pestaña Actions → la ejecución → "Artifacts" → coldwork-tecnicos-apk.
+# App de técnicos (carpeta movil/):
+#  · Cada cambio en movil/ (push o pull request): solo se REVISA (lint, pruebas y build). No arma APK.
+#  · El APK se arma solo cuando alguien lo pide: GitHub → Actions → "App móvil (técnicos)" →
+#    "Run workflow" (elige la rama). Queda en la ejecución → "Artifacts" → coldwork-tecnicos-apk.
 on:
   pull_request:
     paths: ['movil/**', '.github/workflows/movil.yml']
-  # Cualquier rama: así cada cambio en movil/ deja un APK para probar
   push:
     paths: ['movil/**', '.github/workflows/movil.yml']
   workflow_dispatch:
@@ -36,9 +37,13 @@ jobs:
       - run: npx ng test --watch=false
       - run: node scripts/generar-config.mjs
       - run: npx ng build --configuration production
-      - run: npx cap sync android
 
-      - uses: actions/setup-java@v4
+      # ── Desde aquí, solo cuando se pide el APK a mano (Run workflow) ──
+      - if: github.event_name == 'workflow_dispatch'
+        run: npx cap sync android
+
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
@@ -48,6 +53,7 @@ jobs:
       # (desinstalar borra los cambios que el técnico aún no envió). Sin el secreto, Gradle usa una
       # llave nueva en cada ejecución y hay que desinstalar antes de instalar la siguiente versión.
       - name: Llave de firma de prueba
+        if: github.event_name == 'workflow_dispatch'
         env:
           LLAVE: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
         run: |
@@ -59,10 +65,12 @@ jobs:
           fi
 
       - name: Compilar APK
+        if: github.event_name == 'workflow_dispatch'
         working-directory: movil/android
         run: ./gradlew assembleDebug --no-daemon -PversionCode=${{ github.run_number }} -PversionName=0.1.${{ github.run_number }}
 
-      - uses: actions/upload-artifact@v4
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
         with:
           name: coldwork-tecnicos-apk
           path: movil/android/app/build/outputs/apk/debug/app-debug.apk
