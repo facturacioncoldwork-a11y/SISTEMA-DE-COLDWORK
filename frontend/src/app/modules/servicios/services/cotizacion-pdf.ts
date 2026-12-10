@@ -163,8 +163,6 @@ export async function descargarCotizacionPdf(d: DatosCotizacionPdf): Promise<voi
   let y = cabecera(q.proyecto);
 
   // ── Tabla de ítems ─────────────────────────────────────────────
-  const fino = 0.15;
-  const grueso = 0.35;
 
   /** Fila de partida o de texto (negrita y sangría como en el Excel; sin precio = celdas vacías). */
   const filaLinea = (l: LineaCot, fmtCant: (n: number) => string): CellDef[] => {
@@ -246,7 +244,7 @@ export async function descargarCotizacionPdf(d: DatosCotizacionPdf): Promise<voi
   }
   const xDer = 125; // columna de los montos (alineada con "unitario")
   const anchoEtq = W - M - xDer - 30;
-  doc.setLineWidth(grueso).setDrawColor(...NEGRO);
+  doc.setLineWidth(LINEA).setDrawColor(...NEGRO);
   doc.rect(M, y, W - 2 * M, 6);
   doc.line(xDer - 18, y, xDer - 18, y + 6);
   doc.line(W - M - 30, y, W - M - 30, y + 6);
@@ -256,7 +254,6 @@ export async function descargarCotizacionPdf(d: DatosCotizacionPdf): Promise<voi
   doc.text(num(t.valorVenta), W - M - 1.5, y + 4.2, { align: 'right' });
 
   let yr = y + 6;
-  doc.setLineWidth(fino);
   const filaMonto = (etq: string, valor: string, negrita = false, centrar = false) => {
     doc.setFont('helvetica', negrita ? 'bold' : 'normal').setFontSize(8.8);
     doc.rect(xDer - 18, yr, anchoEtq + 18, 5.4);
@@ -267,7 +264,6 @@ export async function descargarCotizacionPdf(d: DatosCotizacionPdf): Promise<voi
   };
   filaMonto(`Valor de venta ${mon}`, num(t.valorVenta));
   filaMonto('I.G.V.        18%', num(t.igv));
-  doc.setLineWidth(grueso);
   filaMonto(`TOTAL ${mon}`, num(t.total), true, true);
 
   // ── Condiciones y notas (izquierda) ────────────────────────────
@@ -372,7 +368,7 @@ export async function descargarCotizacionPdf(d: DatosCotizacionPdf): Promise<voi
       yi = 18;
     }
     // "Inversión Total, en US$" alineada con la columna Total
-    doc.setDrawColor(...NEGRO).setLineWidth(grueso).rect(M, yi, W - 2 * M, 6);
+    doc.setDrawColor(...NEGRO).setLineWidth(LINEA).rect(M, yi, W - 2 * M, 6);
     doc.line(W - M - 28, yi, W - M - 28, yi + 6);
     doc.setFont('helvetica', 'bold').setFontSize(9);
     doc.text(`Inversión Total, en ${mon}`, W - M - 30, yi + 4.2, { align: 'right' });
