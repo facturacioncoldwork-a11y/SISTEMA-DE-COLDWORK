@@ -5,6 +5,14 @@ interface Escena {
   icono: string;
   modulo: string;
   frase: string;
+  /** Dos avisos flotantes alrededor de la ventana. */
+  avisos: [Aviso, Aviso];
+}
+
+interface Aviso {
+  icono: string;
+  texto: string;
+  tono: 'azul' | 'verde' | 'violeta' | 'ambar';
 }
 
 /**
@@ -15,8 +23,17 @@ interface Escena {
 @Component({
   selector: 'app-presentacion',
   template: `
-    <section class="vitrina" (mouseenter)="pausado.set(true)" (mouseleave)="pausado.set(false)" aria-label="Lo que puedes hacer en el sistema">
+    <section
+      class="vitrina"
+      [style.--rx]="rx() + 'deg'"
+      [style.--ry]="ry() + 'deg'"
+      (mouseenter)="pausado.set(true)"
+      (mouseleave)="salir()"
+      (mousemove)="mover($event)"
+      aria-label="Lo que puedes hacer en el sistema"
+    >
       <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="puntillos" aria-hidden="true"></div>
 
       @for (e of [actual()]; track e.id) {
         <div class="escena">
@@ -28,7 +45,13 @@ interface Escena {
             </div>
           </div>
 
-          <div class="ventana" aria-hidden="true">
+          <div class="marco" aria-hidden="true">
+          @for (a of e.avisos; track a.texto) {
+            <div [class]="'aviso p' + $index + ' ' + a.tono">
+              <i [class]="a.icono"></i><span>{{ a.texto }}</span>
+            </div>
+          }
+          <div class="ventana">
             <div class="barra"><i></i><i></i><i></i></div>
             @switch (e.id) {
               @case ('factura') {
@@ -53,7 +76,7 @@ interface Escena {
                 </div>
                 <div class="fila">
                   <span>Stock por almacén</span>
-                  <span class="chip aviso"><i class="pi pi-exclamation-triangle"></i> 3 por reponer</span>
+                  <span class="chip alerta"><i class="pi pi-exclamation-triangle"></i> 3 por reponer</span>
                 </div>
               }
               @case ('caja') {
@@ -96,6 +119,7 @@ interface Escena {
               }
             }
           </div>
+          </div>
         </div>
       }
 
@@ -123,8 +147,53 @@ interface Escena {
     .aurora span:nth-child(3) { width: 16rem; height: 16rem; background: #10b981; top: 40%; left: 45%; opacity: 0.3; animation-duration: 26s; }
     @keyframes flotar { to { transform: translate(4rem, 3rem) scale(1.15); } }
 
-    .escena { position: relative; width: min(30rem, 100%); display: flex; flex-direction: column; gap: 1.25rem; animation: entrar 0.6s cubic-bezier(.2,.8,.2,1) both; }
+    .puntillos {
+      position: absolute; inset: 0; pointer-events: none;
+      background-image: radial-gradient(rgb(255 255 255 / 0.13) 1px, transparent 1px); background-size: 22px 22px;
+      mask-image: radial-gradient(ellipse at center, #000 20%, transparent 75%);
+      animation: deriva 40s linear infinite;
+    }
+    @keyframes deriva { to { background-position: 220px 110px; } }
+
+    .escena { position: relative; width: min(30rem, 100%); display: flex; flex-direction: column; gap: 1.5rem; }
     @keyframes entrar { from { opacity: 0; transform: translateY(18px) scale(0.98); } }
+    @keyframes llegar { from { opacity: 0; transform: translateY(40px) scale(0.92) rotateX(12deg); filter: blur(8px); } }
+    .cabeza { animation: deslizar 0.6s cubic-bezier(.2,.8,.2,1) both; }
+    @keyframes deslizar { from { opacity: 0; transform: translateX(-24px); filter: blur(6px); } }
+
+    /* Ventana con inclinación 3D que sigue al mouse */
+    .marco {
+      position: relative; transform-style: preserve-3d;
+      transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      transition: transform 0.35s cubic-bezier(.2,.8,.2,1);
+    }
+    .marco .ventana { animation: llegar 0.8s 0.1s cubic-bezier(.2,.8,.2,1) both; position: relative; overflow: hidden; }
+    /* Brillo que cruza la ventana al aparecer */
+    .marco .ventana::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.85) 50%, transparent 65%);
+      transform: translateX(-120%); animation: brillo 1.3s 0.75s ease-in-out both;
+    }
+    @keyframes brillo { to { transform: translateX(120%); } }
+
+    /* Avisos flotantes alrededor de la ventana */
+    .aviso {
+      position: absolute; z-index: 2; display: inline-flex; gap: 0.5rem; align-items: center; white-space: nowrap;
+      padding: 0.55rem 0.85rem 0.55rem 0.55rem; border-radius: 0.85rem; font-size: 0.8rem; font-weight: 600; color: #0f172a;
+      background: rgb(255 255 255 / 0.92); backdrop-filter: blur(10px);
+      box-shadow: 0 14px 34px rgb(0 0 0 / 0.3), 0 0 0 1px rgb(255 255 255 / 0.5);
+      transform: translateZ(60px);
+      animation: brotar 0.6s cubic-bezier(.3,1.6,.5,1) both, flotarAviso 4s ease-in-out infinite alternate;
+    }
+    .aviso i { width: 1.8rem; height: 1.8rem; border-radius: 0.55rem; display: grid; place-items: center; color: #fff; font-size: 0.85rem; }
+    .aviso.azul i { background: linear-gradient(135deg, #38bdf8, #0284c7); }
+    .aviso.verde i { background: linear-gradient(135deg, #34d399, #059669); }
+    .aviso.violeta i { background: linear-gradient(135deg, #a78bfa, #6366f1); }
+    .aviso.ambar i { background: linear-gradient(135deg, #fbbf24, #d97706); }
+    .aviso.p0 { top: -1.4rem; right: -1.6rem; animation-delay: 1s, 1.6s; }
+    .aviso.p1 { bottom: -1.5rem; left: -1.8rem; animation-delay: 1.6s, 2.2s; }
+    @keyframes brotar { from { opacity: 0; scale: 0.4; } }
+    @keyframes flotarAviso { to { translate: 0 -8px; } }
     .cabeza { display: flex; gap: 0.85rem; align-items: center; color: #f8fafc; }
     .cabeza .ico { flex: none; width: 2.75rem; height: 2.75rem; border-radius: 0.85rem; display: grid; place-items: center; background: rgb(255 255 255 / 0.12); border: 1px solid rgb(255 255 255 / 0.18); font-size: 1.15rem; }
     .cabeza strong { display: block; font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif; font-size: 1.5rem; font-weight: 500; }
@@ -145,8 +214,18 @@ interface Escena {
     .asiento span:not(:nth-child(3n+1)) { text-align: right; }
     .asiento .t { font-weight: 700; color: #64748b; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
     .chip { align-self: flex-start; display: inline-flex; gap: 0.4rem; align-items: center; padding: 0.3rem 0.7rem; border-radius: 99px; font-size: 0.78rem; font-weight: 600; background: #e0f2fe; color: #0369a1; animation: entrar 0.5s 0.45s both; }
-    .chip.ok { background: #d1fae5; color: #047857; }
-    .chip.aviso { background: #fef3c7; color: #b45309; animation: none; }
+    .chip.ok { background: #d1fae5; color: #047857; animation: sello 0.55s 1.1s cubic-bezier(.3,1.6,.5,1) both; }
+    @keyframes sello { from { opacity: 0; transform: scale(1.8) rotate(-8deg); } }
+    /* Las filas aparecen una tras otra */
+    .tabla span, .asiento span, .doc .fila, .doc .linea { animation: entrar 0.45s both; }
+    .doc .fila:first-child { animation-delay: 0.35s; }
+    .doc .linea { animation-delay: 0.45s; }
+    .tabla span:nth-child(-n+2), .asiento span:nth-child(-n+3) { animation-delay: 0.55s; }
+    .tabla span:nth-child(n+3):nth-child(-n+4), .asiento span:nth-child(n+4):nth-child(-n+6) { animation-delay: 0.68s; }
+    .tabla span:nth-child(n+5), .asiento span:nth-child(n+7):nth-child(-n+9) { animation-delay: 0.81s; }
+    .asiento span:nth-child(n+10) { animation-delay: 0.94s; }
+    .doc .fila.total { animation-delay: 0.95s; }
+    .chip.alerta { background: #fef3c7; color: #b45309; animation: none; }
 
     .barras { height: 9rem; display: flex; align-items: flex-end; gap: 0.6rem; padding-top: 0.5rem; }
     .barras span { flex: 1; border-radius: 0.4rem 0.4rem 0.15rem 0.15rem; background: linear-gradient(#38bdf8, #0284c7); transform-origin: bottom; animation: crecer 0.7s cubic-bezier(.2,.8,.2,1) both; }
@@ -187,21 +266,43 @@ interface Escena {
 
     @media (max-width: 900px) {
       :host { padding: 0 1rem 1rem; }
-      .vitrina { min-height: 30rem; padding: 2rem 1.25rem 3.5rem; }
+      .vitrina { min-height: 32rem; padding: 2.5rem 1.5rem 3.5rem; }
+      .aviso { font-size: 0.72rem; }
+      .aviso.p0 { right: -0.6rem; }
+      .aviso.p1 { left: -0.6rem; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .aurora span, .escena, .chip, .barras span, .curva path, .embudo i, .lista li, .puntos button i { animation: none !important; }
+      .vitrina *, .vitrina *::after { animation: none !important; transition: none !important; }
+      .marco { transform: none; }
     }
   `,
 })
 export class Presentacion {
   protected readonly escenas: Escena[] = [
-    { id: 'factura', icono: 'pi pi-file-check', modulo: 'Facturación electrónica', frase: 'Facturas, boletas y guías directo a SUNAT.' },
-    { id: 'kardex', icono: 'pi pi-box', modulo: 'Logística', frase: 'Inventario, kardex y compras al día.' },
-    { id: 'caja', icono: 'pi pi-wallet', modulo: 'Finanzas', frase: 'Caja, bancos, cobros y pagos de un vistazo.' },
-    { id: 'ventas', icono: 'pi pi-shopping-cart', modulo: 'Ventas', frase: 'Cotizaciones y clientes de cada vendedor.' },
-    { id: 'asistencia', icono: 'pi pi-users', modulo: 'Personal', frase: 'Asistencia, horarios y rendiciones.' },
-    { id: 'asiento', icono: 'pi pi-book', modulo: 'Contabilidad', frase: 'Asientos automáticos, libros y estados.' },
+    {
+      id: 'factura', icono: 'pi pi-file-check', modulo: 'Facturación electrónica', frase: 'Facturas, boletas y guías directo a SUNAT.',
+      avisos: [{ icono: 'pi pi-send', texto: 'XML firmado y enviado', tono: 'azul' }, { icono: 'pi pi-envelope', texto: 'PDF enviado al cliente', tono: 'verde' }],
+    },
+    {
+      id: 'kardex', icono: 'pi pi-box', modulo: 'Logística', frase: 'Inventario, kardex y compras al día.',
+      avisos: [{ icono: 'pi pi-truck', texto: 'Guía de remisión emitida', tono: 'violeta' }, { icono: 'pi pi-download', texto: 'Ingreso: 120 unidades', tono: 'azul' }],
+    },
+    {
+      id: 'caja', icono: 'pi pi-wallet', modulo: 'Finanzas', frase: 'Caja, bancos, cobros y pagos de un vistazo.',
+      avisos: [{ icono: 'pi pi-arrow-down-left', texto: 'Cobro recibido + S/ 1,250', tono: 'verde' }, { icono: 'pi pi-percentage', texto: 'Detracción calculada', tono: 'ambar' }],
+    },
+    {
+      id: 'ventas', icono: 'pi pi-shopping-cart', modulo: 'Ventas', frase: 'Cotizaciones y clientes de cada vendedor.',
+      avisos: [{ icono: 'pi pi-star', texto: 'Nueva cotización', tono: 'violeta' }, { icono: 'pi pi-thumbs-up', texto: 'El cliente aprobó', tono: 'verde' }],
+    },
+    {
+      id: 'asistencia', icono: 'pi pi-users', modulo: 'Personal', frase: 'Asistencia, horarios y rendiciones.',
+      avisos: [{ icono: 'pi pi-clock', texto: 'Ana marcó entrada', tono: 'azul' }, { icono: 'pi pi-tablet', texto: 'Desde la tableta', tono: 'violeta' }],
+    },
+    {
+      id: 'asiento', icono: 'pi pi-book', modulo: 'Contabilidad', frase: 'Asientos automáticos, libros y estados.',
+      avisos: [{ icono: 'pi pi-bolt', texto: 'Asiento automático', tono: 'ambar' }, { icono: 'pi pi-book', texto: 'Libro diario al día', tono: 'azul' }],
+    },
   ];
   protected readonly barras = [72, 45, 88, 30, 60, 95, 52];
   protected readonly etapas = [
@@ -229,6 +330,24 @@ export class Presentacion {
       if (this.transcurrido >= 5000) this.ir((this.indice() + 1) % this.escenas.length);
     }, 250);
     inject(DestroyRef).onDestroy(() => clearInterval(t));
+  }
+
+  /** Inclinación 3D de la ventana según dónde esté el mouse (máx. ±7°). */
+  protected readonly rx = signal(0);
+  protected readonly ry = signal(0);
+
+  protected mover(ev: MouseEvent) {
+    const r = (ev.currentTarget as HTMLElement).getBoundingClientRect();
+    const x = (ev.clientX - r.left) / r.width - 0.5;
+    const y = (ev.clientY - r.top) / r.height - 0.5;
+    this.ry.set(Math.round(x * 14 * 10) / 10);
+    this.rx.set(Math.round(-y * 14 * 10) / 10);
+  }
+
+  protected salir() {
+    this.pausado.set(false);
+    this.rx.set(0);
+    this.ry.set(0);
   }
 
   protected ir(i: number) {
