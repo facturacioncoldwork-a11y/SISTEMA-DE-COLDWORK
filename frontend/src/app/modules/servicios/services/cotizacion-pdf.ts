@@ -1,5 +1,6 @@
 import { encajar, logoParaPdf } from '../../../shared/utils/logo-empresa';
-import type { CellDef } from 'jspdf-autotable';
+import type { CellDef, CellHookData } from 'jspdf-autotable';
+import type { jsPDF as JsPdf } from 'jspdf';
 import { DOCUMENTO_OC } from '../../logistica/config/documento-oc';
 import type { Cotizacion, LineaCot } from '../models/cotizacion.model';
 import type { Cliente } from '../models/servicios.model';
@@ -38,6 +39,53 @@ const num = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2,
 /** Cantidades como en el Excel: 2.0 */
 const cant = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 3 });
 
+/** Grosor único de todas las líneas de la tabla (parejas, como en el Excel). */
+const LINEA = 0.3;
+
+/** Qué es cada fila del cuerpo: título celeste de la sección, partida o subtotal. */
+type TipoFila = 'titulo' | 'linea' | 'subtotal';
+
+/**
+ * Cuadrícula pareja: las celdas se pintan SIN borde y, al terminar la tabla, se trazan todas
+ * las líneas encima con el mismo grosor. Así ningún relleno celeste tapa media línea ni se
+ * mezclan grosores en un mismo borde.
+ * - Encabezado y celda "Item": recuadro completo.
+ * - Demás columnas: líneas verticales continuas; arriba del título y arriba/abajo del subtotal.
+ * - En cada hoja se cierra la tabla con una línea abajo (por si se corta entre hojas).
+ */
+function rejilla(doc: JsPdf) {
+  const celdas: { p: number; s: string; f: number; c: number; x: number; y: number; w: number; h: number }[] = [];
+  return {
+    didDrawCell: (d: CellHookData) => {
+      celdas.push({ p: doc.getCurrentPageInfo().pageNumber, s: d.section, f: d.row.index, c: d.column.index, x: d.cell.x, y: d.cell.y, w: d.cell.width, h: d.cell.height });
+    },
+    trazar: (tipos: TipoFila[]) => {
+      const ultima = doc.getCurrentPageInfo().pageNumber;
+      doc.setDrawColor(0, 0, 0).setLineWidth(LINEA);
+      for (const p of [...new Set(celdas.map((c) => c.p))]) {
+        doc.setPage(p);
+        const enHoja = celdas.filter((c) => c.p === p);
+        for (const c of enHoja) {
+          if (c.s !== 'body' || c.c === 0) {
+            doc.rect(c.x, c.y, c.w, c.h);
+            continue;
+          }
+          doc.line(c.x, c.y, c.x, c.y + c.h);
+          doc.line(c.x + c.w, c.y, c.x + c.w, c.y + c.h);
+          const tipo = tipos[c.f];
+          if (tipo === 'titulo' || tipo === 'subtotal') doc.line(c.x, c.y, c.x + c.w, c.y);
+          if (tipo === 'subtotal') doc.line(c.x, c.y + c.h, c.x + c.w, c.y + c.h);
+        }
+        const cuerpo = enHoja.filter((c) => c.s === 'body');
+        if (cuerpo.length) {
+          const abajo = Math.max(...cuerpo.map((c) => c.y + c.h));
+          doc.line(Math.min(...cuerpo.map((c) => c.x)), abajo, Math.max(...cuerpo.map((c) => c.x + c.w)), abajo);
+        }
+      }
+      doc.setPage(ultima);
+    },
+  };
+}
 
 export async function descargarCotizacionPdf(d: DatosCotizacionPdf): Promise<void> {
   const [{ jsPDF }, { autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
@@ -117,51 +165,53 @@ export async function descargarCotizacionPdf(d: DatosCotizacionPdf): Promise<voi
   // ── Tabla de ítems ─────────────────────────────────────────────
   const fino = 0.15;
   const grueso = 0.35;
-  const lados = { top: 0, bottom: 0, left: fino, right: fino };
 
   /** Fila de partida o de texto (negrita y sangría como en el Excel; sin precio = celdas vacías). */
   const filaLinea = (l: LineaCot, fmtCant: (n: number) => string): CellDef[] => {
-    const estilo = { lineWidth: lados, fontStyle: l.negrita ? ('bold' as const) : ('normal' as const) };
+    const estilo = { fontStyle: l.negrita ? ('bold' as const) : ('normal' as const) };
     const desc: CellDef = { content: l.descripcion, styles: { ...estilo, cellPadding: { top: 0.45, bottom: 0.45, left: 1.4 + (l.sangria ?? 0) * 3.5, right: 1.4 } } };
-    if (l.tipo === 'texto') {
-      return [desc, ...['', '', ''].map(() => ({ content: '', styles: { lineWidth: lados } })), { content: '', styles: { lineWidth: { ...lados, right: grueso } } }];
-    }
+    if (l.tipo === 'texto') return [desc, ...[0, 1, 2, 3].map(() => ({ content: '' }))];
     const conPrecio = (l.precio || 0) > 0;
     return [
       desc,
       { content: l.unidad, styles: { ...estilo, halign: 'center' } },
       { content: l.cantidad ? fmtCant(l.cantidad) : '', styles: { ...estilo, halign: 'center' } },
       { content: conPrecio ? num(l.precio) : '', styles: { ...estilo, halign: 'right' } },
-      { content: conPrecio ? num(totalLinea(l)) : '', styles: { ...estilo, halign: 'right', lineWidth: { ...lados, right: grueso } } },
+      { content: conPrecio ? num(totalLinea(l)) : '', styles: { ...estilo, halign: 'right' } },
     ];
   };
+  /** Fila de título celeste de una sección, con su número (1.0, 2.0…) ocupando todas sus filas. */
+  const filaTitulo = (n: number, titulo: string, filasSeccion: number): CellDef[] => [
+    { content: `${n}.0`, rowSpan: filasSeccion, styles: { halign: 'center', valign: 'middle', fontStyle: 'bold', fontSize: 9.5 } },
+    { content: titulo, styles: { fontStyle: 'bold', fillColor: CELESTE } },
+    ...[0, 1, 2, 3].map(() => ({ content: '', styles: { fillColor: CELESTE } })),
+  ];
 
   const filas: CellDef[][] = [];
+  const tipos: TipoFila[] = [];
   q.secciones.forEach((s, i) => {
     const sub = subtotalSeccion(s);
     const lineas = lineasResumen(s);
+    filas.push(filaTitulo(i + 1, s.titulo.toUpperCase(), lineas.length + 2));
+    tipos.push('titulo');
+    for (const l of lineas) {
+      filas.push(filaLinea(l, cant));
+      tipos.push('linea');
+    }
     filas.push([
-      {
-        content: `${i + 1}.0`,
-        rowSpan: lineas.length + 2,
-        styles: { halign: 'center', valign: 'middle', fontStyle: 'bold', fontSize: 9.5, lineWidth: { top: grueso, bottom: grueso, left: grueso, right: grueso } },
-      },
-      { content: s.titulo.toUpperCase(), styles: { fontStyle: 'bold', fillColor: CELESTE, lineWidth: { top: grueso, left: fino } } },
-      ...[0, 1, 2, 3].map(() => ({ content: '', styles: { fillColor: CELESTE, lineWidth: { top: grueso } } })),
+      { content: `SUB TOTAL ${mon}`, styles: { halign: 'right', fontStyle: 'bold' } },
+      { content: 'UND.', styles: { halign: 'center', fontStyle: 'bold' } },
+      { content: '1.0', styles: { halign: 'center', fontStyle: 'bold' } },
+      { content: num(sub), styles: { halign: 'right', fontStyle: 'bold' } },
+      { content: num(sub), styles: { halign: 'right', fontStyle: 'bold' } },
     ]);
-    for (const l of lineas) filas.push(filaLinea(l, cant));
-    const borde = { top: grueso, bottom: grueso, left: fino, right: fino };
-    filas.push([
-      { content: `SUB TOTAL ${mon}`, styles: { halign: 'right', fontStyle: 'bold', lineWidth: borde } },
-      { content: 'UND.', styles: { halign: 'center', fontStyle: 'bold', lineWidth: borde } },
-      { content: '1.0', styles: { halign: 'center', fontStyle: 'bold', lineWidth: borde } },
-      { content: num(sub), styles: { halign: 'right', fontStyle: 'bold', lineWidth: borde } },
-      { content: num(sub), styles: { halign: 'right', fontStyle: 'bold', lineWidth: { ...borde, right: grueso } } },
-    ]);
+    tipos.push('subtotal');
   });
 
-  const encabezado = { fillColor: CELESTE, textColor: NEGRO, fontStyle: 'bold' as const, halign: 'center' as const, valign: 'middle' as const, lineWidth: grueso, lineColor: NEGRO };
+  const encabezado = { fillColor: CELESTE, textColor: NEGRO, fontStyle: 'bold' as const, halign: 'center' as const, valign: 'middle' as const };
+  const r1 = rejilla(doc);
   autoTable(doc, {
+    didDrawCell: r1.didDrawCell,
     startY: y,
     margin: { left: M, right: M, top: 16, bottom: 16 },
     theme: 'plain',
@@ -182,6 +232,7 @@ export async function descargarCotizacionPdf(d: DatosCotizacionPdf): Promise<voi
     styles: { font: 'helvetica', fontSize: 8.3, cellPadding: { top: 0.45, bottom: 0.45, left: 1.4, right: 1.4 }, textColor: NEGRO, lineColor: NEGRO, overflow: 'linebreak' },
     columnStyles: { 0: { cellWidth: 16 }, 2: { cellWidth: 20 }, 3: { cellWidth: 20 }, 4: { cellWidth: 25 }, 5: { cellWidth: 26 } },
   });
+  r1.trazar(tipos);
   y = finTabla() + 5;
 
   // ── Inversión (pasa a otra hoja solo si no entra completa) ─────
@@ -276,25 +327,24 @@ export async function descargarCotizacionPdf(d: DatosCotizacionPdf): Promise<voi
     doc.addPage();
     const yd = cabecera(s.detalle?.trim() || s.titulo);
     const filasDet: CellDef[][] = [];
+    const tiposDet: TipoFila[] = [];
     s.grupos!.forEach((g, gi) => {
+      filasDet.push(filaTitulo(gi + 1, g.titulo, g.lineas.length + 2));
+      tiposDet.push('titulo');
+      for (const l of g.lineas) {
+        filasDet.push(filaLinea(l, cantDetalle));
+        tiposDet.push('linea');
+      }
       filasDet.push([
-        {
-          content: `${gi + 1}.0`,
-          rowSpan: g.lineas.length + 2,
-          styles: { halign: 'center', valign: 'middle', fontStyle: 'bold', fontSize: 9.5, lineWidth: { top: grueso, bottom: grueso, left: grueso, right: grueso } },
-        },
-        { content: g.titulo, styles: { fontStyle: 'bold', fillColor: CELESTE, lineWidth: { top: grueso, left: fino } } },
-        ...[0, 1, 2, 3].map(() => ({ content: '', styles: { fillColor: CELESTE, lineWidth: { top: grueso } } })),
+        { content: `Sub Total (${mon})`, styles: { halign: 'right', fontStyle: 'bold' } },
+        ...[0, 1, 2].map(() => ({ content: '' })),
+        { content: num(subtotalGrupo(g)), styles: { halign: 'right', fontStyle: 'bold' } },
       ]);
-      for (const l of g.lineas) filasDet.push(filaLinea(l, cantDetalle));
-      const borde = { top: grueso, bottom: grueso, left: fino, right: fino };
-      filasDet.push([
-        { content: `Sub Total (${mon})`, styles: { halign: 'right', fontStyle: 'bold', lineWidth: borde } },
-        ...[0, 1, 2].map(() => ({ content: '', styles: { lineWidth: borde } })),
-        { content: num(subtotalGrupo(g)), styles: { halign: 'right', fontStyle: 'bold', lineWidth: { ...borde, right: grueso } } },
-      ]);
+      tiposDet.push('subtotal');
     });
+    const r2 = rejilla(doc);
     autoTable(doc, {
+      didDrawCell: r2.didDrawCell,
       startY: yd,
       margin: { left: M, right: M, top: 16, bottom: 16 },
       theme: 'plain',
@@ -315,6 +365,7 @@ export async function descargarCotizacionPdf(d: DatosCotizacionPdf): Promise<voi
       styles: { font: 'helvetica', fontSize: 8.3, cellPadding: { top: 0.45, bottom: 0.45, left: 1.4, right: 1.4 }, textColor: NEGRO, lineColor: NEGRO, overflow: 'linebreak' },
       columnStyles: { 0: { cellWidth: 16 }, 2: { cellWidth: 18 }, 3: { cellWidth: 16 }, 4: { cellWidth: 25 }, 5: { cellWidth: 28 } },
     });
+    r2.trazar(tiposDet);
     let yi = finTabla();
     if (yi + 22 > H - 12) {
       doc.addPage();
