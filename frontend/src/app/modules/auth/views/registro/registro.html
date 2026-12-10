@@ -1,10 +1,7 @@
 <main class="login">
-  <section class="marca">
-    <div class="logo"><app-logo alto="3.4rem" /></div>
-    <h1>Toda la empresa,<br />en un solo lugar.</h1>
-    <p>Contabilidad, finanzas, personal y servicios de refrigeración industrial.</p>
-  </section>
-
+  <div class="entrada">
+    <h1>Empieza a ordenar<br />tu empresa hoy</h1>
+    <p class="sub">Crea tu cuenta y luego registra tu empresa o acepta la invitación de tu equipo.</p>
   <section class="tarjeta">
     @if (enviadoA(); as correo) {
       <h2>Revisa tu correo <app-emoji nombre="correo" etiqueta="correo" /></h2>
@@ -57,4 +54,7 @@
       <p class="pie">¿Ya tienes cuenta? <a routerLink="/login">Inicia sesión</a></p>
     }
   </section>
+  </div>
+
+  <app-presentacion />
 </main>
