@@ -39,6 +39,12 @@ export class Ventas {
     { ruta: '/ventas/catalogo', etiqueta: 'Catálogo y stock', icono: 'pi pi-box', areas: [] },
     { ruta: '/ventas/clientes', etiqueta: 'Clientes', icono: 'pi pi-users', areas: [] },
     {
+      ruta: '/ventas/mejores-clientes',
+      etiqueta: 'Mejores clientes',
+      icono: 'pi pi-star',
+      areas: ['ventas'],
+    },
+    {
       ruta: '/ventas/registro',
       etiqueta: 'Ventas registradas',
       icono: 'pi pi-arrow-up-right',

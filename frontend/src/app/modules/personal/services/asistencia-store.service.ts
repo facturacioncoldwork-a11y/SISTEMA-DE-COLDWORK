@@ -24,6 +24,8 @@ const POR_DEFECTO: Horario = {
   oficina: null,
 };
 
+const claveSabado = (empresaId: string) => `asistencia.sabado.${empresaId}`;
+
 function aMinutos(h: string) {
   const [a, b] = h.split(':').map(Number);
   return a * 60 + b;
@@ -45,6 +47,8 @@ export class AsistenciaStore {
   readonly marcas = signal<Marca[]>([]);
   readonly ausencias = signal<Ausencia[]>([]);
   readonly cargando = signal(false);
+  /** ¿La empresa trabaja los sábados? Se recuerda en este navegador, por empresa. */
+  readonly sabado = signal(true);
   private cargadoPara: string | null = null;
 
   readonly yoId = computed(() => this.datos.yo().id);
@@ -69,9 +73,16 @@ export class AsistenciaStore {
       const id = this.empresa.id();
       if (id && id !== this.cargadoPara) {
         this.cargadoPara = id;
+        this.sabado.set(localStorage.getItem(claveSabado(id)) !== 'no');
         void this.recargar();
       }
     });
+  }
+
+  fijarSabado(si: boolean) {
+    this.sabado.set(si);
+    const id = this.empresa.id();
+    if (id) localStorage.setItem(claveSabado(id), si ? 'si' : 'no');
   }
 
   trabajador(id: string) {

@@ -139,14 +139,14 @@ export class AsistenciaLogistica {
     const h = this.asis.horario();
     for (const p of this.personas())
       for (const d of this.dias())
-        m.set(`${p.id}|${d}`, diaDe(p.id, d, marcas, ausencias, h, this.hoy(), this.ahoraMin()));
+        m.set(`${p.id}|${d}`, diaDe(p.id, d, marcas, ausencias, h, this.hoy(), this.ahoraMin(), this.asis.sabado()));
     return m;
   });
 
   protected dia(p: Persona, fecha = this.fecha()): DiaPersona {
     return (
       this.mapa().get(`${p.id}|${fecha}`) ??
-      diaDe(p.id, fecha, [], [], this.asis.horario(), this.hoy(), this.ahoraMin())
+      diaDe(p.id, fecha, [], [], this.asis.horario(), this.hoy(), this.ahoraMin(), this.asis.sabado())
     );
   }
 

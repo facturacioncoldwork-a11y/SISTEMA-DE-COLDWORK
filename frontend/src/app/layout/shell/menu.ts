@@ -76,6 +76,12 @@ export const MENU: GrupoMenu[] = [
         area: 'comercial',
         otras: ['ventas'],
       },
+      {
+        etiqueta: 'Mejores clientes',
+        icono: 'pi pi-star',
+        ruta: '/ventas/mejores-clientes',
+        area: 'ventas',
+      },
     ],
   },
   {
@@ -246,6 +252,12 @@ export const MENU: GrupoMenu[] = [
         ruta: '/personal',
         area: 'personal',
         exacta: true,
+      },
+      {
+        etiqueta: 'Informe de asistencia',
+        icono: 'pi pi-chart-bar',
+        ruta: '/personal/informe',
+        area: 'personal',
       },
       { etiqueta: 'Marcar asistencia', icono: 'pi pi-mobile', ruta: '/personal/marcar' },
       { etiqueta: 'Guías de remisión', icono: 'pi pi-truck', ruta: '/guias', sinArea: 'logistica' },

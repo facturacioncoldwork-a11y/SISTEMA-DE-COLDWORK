@@ -23,6 +23,7 @@ import { EmpresaActualService } from '../../../../core/empresa/services/empresa-
             <a routerLink="/personal" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }"><i class="pi pi-th-large"></i> Hoy</a>
             <a routerLink="/personal/marcar" routerLinkActive="activo"><i class="pi pi-mobile"></i> Marcar</a>
             <a routerLink="/personal/registro" routerLinkActive="activo"><i class="pi pi-calendar"></i> Registro mensual</a>
+            <a routerLink="/personal/informe" routerLinkActive="activo"><i class="pi pi-chart-bar"></i> Informe general</a>
             <a routerLink="/personal/horario" routerLinkActive="activo"><i class="pi pi-cog"></i> Horario y métodos</a>
           </nav>
         }

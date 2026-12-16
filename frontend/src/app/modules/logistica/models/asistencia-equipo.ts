@@ -1,4 +1,5 @@
 import type { Ausencia, Horario, Justificacion, Marca } from '../../personal/models/personal.model';
+import { esLaborable } from '../../personal/utils/feriados';
 import { aMinutos, resumenDia } from '../../personal/utils/horas';
 
 /**
@@ -46,9 +47,9 @@ export interface DiaPersona {
   trabajando: boolean;
 }
 
-/** Domingo = descanso semanal. */
-export function esDescanso(fecha: string): boolean {
-  return new Date(`${fecha}T12:00:00`).getDay() === 0;
+/** Domingo, feriado nacional o sábado (si la empresa no lo trabaja). */
+export function esDescanso(fecha: string, sabado = true): boolean {
+  return !esLaborable(fecha, sabado);
 }
 
 export function diaDe(
@@ -59,6 +60,7 @@ export function diaDe(
   horario: Horario,
   hoy: string,
   ahoraMin: number,
+  sabado = true,
 ): DiaPersona {
   const vacio = { tardanza: 0, trabajados: 0, trabajando: false };
   if (fecha > hoy) return { estado: 'futuro', ...vacio };
@@ -71,7 +73,7 @@ export function diaDe(
     return { estado, marca, ausencia, tardanza: r.tardanza, trabajados: r.trabajados, trabajando };
   }
   if (ausencia) return { estado: 'justificado', ausencia, ...vacio };
-  if (esDescanso(fecha)) return { estado: 'descanso', ...vacio };
+  if (esDescanso(fecha, sabado)) return { estado: 'descanso', ...vacio };
   if (fecha === hoy && ahoraMin <= aMinutos(horario.entrada) + horario.tolerancia) {
     return { estado: 'por_llegar', ...vacio };
   }

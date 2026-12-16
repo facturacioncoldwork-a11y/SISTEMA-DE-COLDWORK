@@ -10,3 +10,4 @@ export * from './decorators/requiere-area.decorator.js';
 export * from './decorators/usuario.decorator.js';
 export * from './decorators/empresa.decorator.js';
 export * from './utils/errores-supabase.js';
+export * from './utils/todas-las-filas.js';

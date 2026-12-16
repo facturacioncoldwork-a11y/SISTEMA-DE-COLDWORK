@@ -30,6 +30,12 @@ export const PERSONAL_ROUTES: Routes = [
         loadComponent: () => import('./views/registro/registro').then((m) => m.Registro),
       },
       {
+        path: 'informe',
+        canActivate: [conArea('personal')],
+        data: { titulo: 'Informe general', sub: 'Asistencias, faltas, tardanzas y los más puntuales, por mes o por año.' },
+        loadComponent: () => import('./views/informe/informe').then((m) => m.InformeAsistencia),
+      },
+      {
         path: 'horario',
         canActivate: [conArea('personal')],
         data: { titulo: 'Horario y formas de marcar', sub: 'Jornada, refrigerio, tolerancia y formas de marcar.' },

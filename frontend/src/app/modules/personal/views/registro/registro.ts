@@ -1,6 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { hoy } from '../../../finanzas/utils/calculos';
 import { descargarCsv } from '../../../finanzas/utils/csv';
 import { AsistenciaStore } from '../../services/asistencia-store.service';
+import { esLaborable } from '../../utils/feriados';
 import { aHoras, resumenDia } from '../../utils/horas';
 
 /** Registro mensual de asistencia: resumen por trabajador y detalle por día (base de la planilla). */
@@ -57,6 +59,7 @@ import { aHoras, resumenDia } from '../../utils/horas';
                   <td class="num lg-mono">{{ x.horas }}</td>
                   <td>
                     @if (x.falta) { <span class="lg-chip agotado">Falta</span> }
+                    @if (x.justificado) { <span class="lg-chip sin-punto">Justificado</span> }
                     @if (x.tarde) { <span class="lg-chip bajo">Tarde {{ x.tarde }} min</span> }
                     @if (x.extra) { <span class="lg-chip ok">+{{ x.extra }} extra</span> }
                   </td>
@@ -91,7 +94,7 @@ export class Registro {
   protected readonly nombreMes = new Date().toLocaleDateString('es-PE', { month: 'long', year: 'numeric' });
 
   /**
-   * Fechas laborables del mes hasta hoy (lunes a sábado), desde el primer día en que se usó la
+   * Fechas laborables del mes hasta hoy (sin domingos ni feriados), desde el primer día en que se usó la
    * asistencia: antes de eso no hay registro y no se cuentan faltas.
    */
   protected readonly fechas = computed(() => {
@@ -101,23 +104,26 @@ export class Registro {
     for (let d = 1; d <= h.getDate(); d++) {
       const f = new Date(h.getFullYear(), h.getMonth(), d);
       const iso = `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-      if (f.getDay() !== 0 && iso >= inicio) lista.push(iso);
+      if (esLaborable(iso, this.sim.sabado()) && iso >= inicio) lista.push(iso);
     }
     return lista;
   });
   protected readonly diasLaborables = computed(() => this.fechas().length);
 
+  private justificado(id: string, fecha: string) {
+    return this.sim.ausencias().some((a) => a.trabajadorId === id && a.fecha === fecha);
+  }
+
   protected readonly filas = computed(() => {
     const h = this.sim.horario();
     const marcas = this.sim.marcas();
-    const hoyStr = this.fechas().at(-1);
     return this.sim.trabajadores().map((t) => {
       const suyas = marcas.filter((m) => m.trabajadorId === t.id);
       const acc = { dias: 0, faltas: 0, tardanzas: 0, minTarde: 0, normales: 0, extra25: 0, extra35: 0, trabajados: 0 };
       for (const f of this.fechas()) {
         const m = suyas.find((x) => x.fecha === f);
         if (!m) {
-          if (f !== hoyStr) acc.faltas++;
+          if (f !== hoy() && !this.justificado(t.id, f)) acc.faltas++;
           continue;
         }
         const r = resumenDia(m, h);
@@ -152,7 +158,6 @@ export class Registro {
     const t = this.sim.trabajador(this.elegido());
     if (!t) return null;
     const h = this.sim.horario();
-    const hoyStr = this.fechas().at(-1);
     const dias = [...this.fechas()].reverse().map((fecha) => {
       const m = this.sim.marcaDe(t.id, fecha);
       const r = m ? resumenDia(m, h) : null;
@@ -161,7 +166,8 @@ export class Registro {
         entrada: m?.entrada,
         salida: m?.salida,
         horas: r && m?.salida ? aHoras(r.trabajados) : '—',
-        falta: !m && fecha !== hoyStr,
+        falta: !m && fecha !== hoy() && !this.justificado(t.id, fecha),
+        justificado: !m && this.justificado(t.id, fecha),
         tarde: r?.tardanza ?? 0,
         extra: r && r.extra25 + r.extra35 ? aHoras(r.extra25 + r.extra35) : '',
       };

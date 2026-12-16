@@ -54,6 +54,16 @@ export const VENTAS_ROUTES: Routes = [
         loadComponent: () => import('../finanzas/views/terceros/terceros').then((m) => m.Terceros),
       },
       {
+        path: 'mejores-clientes',
+        canActivate: [conArea('ventas')],
+        data: {
+          titulo: 'Mejores clientes',
+          sub: 'Quiénes compran más, cuánto pesan en la venta y cómo pagan.',
+        },
+        loadComponent: () =>
+          import('./views/mejores-clientes/mejores-clientes').then((m) => m.MejoresClientes),
+      },
+      {
         path: 'registro',
         canActivate: [conArea('ventas')],
         data: {

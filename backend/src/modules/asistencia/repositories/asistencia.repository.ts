@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { datosOError } from '../../../common/index.js';
+import { datosOError, todasLasFilas } from '../../../common/index.js';
 import { SupabaseService } from '../../../database/supabase/supabase.service.js';
 
 type Fila = Record<string, unknown>;
@@ -53,26 +53,35 @@ export class AsistenciaRepository {
   }
 
   async marcas(token: string, empresaId: string, desde: string, hasta: string): Promise<Fila[]> {
-    const r = await this.db(token)
-      .from('asistencia_marcas')
-      .select(COLUMNAS_MARCA)
-      .eq('empresa_id', empresaId)
-      .gte('fecha', desde)
-      .lte('fecha', hasta)
-      .order('fecha', { ascending: false })
-      .limit(10000);
-    return (datosOError(r) as unknown as Fila[] | null) ?? [];
+    return todasLasFilas<Fila>(
+      (de, a) =>
+        this.db(token)
+          .from('asistencia_marcas')
+          .select(COLUMNAS_MARCA)
+          .eq('empresa_id', empresaId)
+          .gte('fecha', desde)
+          .lte('fecha', hasta)
+          .order('fecha', { ascending: false })
+          .order('id')
+          .range(de, a),
+      50_000,
+    );
   }
 
   async ausencias(token: string, empresaId: string, desde: string, hasta: string): Promise<Fila[]> {
-    const r = await this.db(token)
-      .from('asistencia_ausencias')
-      .select('id, usuario_id, fecha, tipo, sustento')
-      .eq('empresa_id', empresaId)
-      .gte('fecha', desde)
-      .lte('fecha', hasta)
-      .limit(5000);
-    return (datosOError(r) as unknown as Fila[] | null) ?? [];
+    return todasLasFilas<Fila>(
+      (de, a) =>
+        this.db(token)
+          .from('asistencia_ausencias')
+          .select('id, usuario_id, fecha, tipo, sustento')
+          .eq('empresa_id', empresaId)
+          .gte('fecha', desde)
+          .lte('fecha', hasta)
+          .order('fecha', { ascending: false })
+          .order('id')
+          .range(de, a),
+      50_000,
+    );
   }
 
   async marcar(token: string, empresaId: string, datos: unknown): Promise<Fila> {

@@ -1,0 +1,88 @@
+@let r = ranking();
+<div class="lg-toolbar">
+  <app-periodo [(anio)]="anio" [(mes)]="mes" />
+  <span class="espacio"></span>
+  <button type="button" class="lg-cta lg-cta--suave" (click)="exportar()" [disabled]="!r.clientes.length"><i class="pi pi-file-excel"></i> Excel</button>
+</div>
+
+@if (cargando()) {
+  <div class="lg-card lg-vacio"><i class="pi pi-spin pi-spinner"></i><h4>Sumando las ventas…</h4></div>
+} @else if (error(); as e) {
+  <div class="lg-card lg-vacio">
+    <i class="pi pi-exclamation-circle"></i>
+    <h4>No se pudo cargar</h4>
+    <p>{{ e }}</p>
+    <button type="button" class="lg-cta" (click)="recargar()"><i class="pi pi-refresh"></i> Intentar de nuevo</button>
+  </div>
+} @else if (!r.clientes.length) {
+  <div class="lg-card lg-vacio">
+    <i class="pi pi-users"></i>
+    <h4>Sin ventas · {{ titulo() }}</h4>
+    <p>La lista se arma sola con las facturas y boletas registradas en Ventas.</p>
+    <a class="lg-cta" routerLink="/ventas/registro"><i class="pi pi-arrow-up-right"></i> Ver ventas registradas</a>
+  </div>
+} @else {
+  <section class="lg-kpis">
+    <div class="lg-kpi" style="--c: #10b981">
+      <span class="icono"><i class="pi pi-wallet"></i></span><small>Vendido</small>
+      <strong class="monto">{{ dinero(r.total) }}</strong><span class="pie">{{ titulo() }} · sin IGV</span>
+    </div>
+    <div class="lg-kpi" style="--c: #3b82f6">
+      <span class="icono"><i class="pi pi-users"></i></span><small>Clientes que compraron</small>
+      <strong>{{ r.clientes.length }}</strong><span class="pie">{{ titulo() }}</span>
+    </div>
+    <div class="lg-kpi" style="--c: #6366f1">
+      <span class="icono"><i class="pi pi-star"></i></span><small>Clientes principales</small>
+      <strong>{{ principales().length }}</strong><span class="pie">Juntos hacen el {{ parte(partePrincipales()) }} de la venta</span>
+    </div>
+    <div class="lg-kpi" style="--c: #ef4444">
+      <span class="icono"><i class="pi pi-exclamation-triangle"></i></span><small>Deuda vencida hoy</small>
+      <strong class="monto">{{ dinero(vencido()) }}</strong><span class="pie">{{ conAtraso() }} de estos clientes con atraso</span>
+    </div>
+  </section>
+
+  <section class="lg-card lg-scroll">
+    <table class="lg-tabla">
+      <thead>
+        <tr>
+          <th class="num">N.º</th><th>Cliente</th><th class="num">Comprado (sin IGV)</th><th>Parte de la venta</th>
+          <th class="num">Compras</th><th>Última compra</th><th>Cómo paga</th><th>Tipo</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (c of r.clientes; track c.id) {
+          <tr>
+            <td class="num">{{ c.puesto }}</td>
+            <td><strong>{{ c.nombre }}</strong><small class="sub">{{ c.documento }}</small></td>
+            <td class="num lg-mono">{{ dinero(c.comprado) }}</td>
+            <td>
+              <span class="barra"><span class="pista"><span [style.width.%]="c.parte"></span></span><b>{{ parte(c.parte) }}</b></span>
+            </td>
+            <td class="num">{{ c.compras }}</td>
+            <td>{{ fechaPe(c.ultima) }}</td>
+            <td>
+              @if (c.vencido > 0) {
+                <span class="lg-chip agotado">Debe vencido</span><small class="sub">{{ dinero(c.vencido) }} · {{ c.diasAtraso }} días de atraso</small>
+              } @else if (c.debe > 0) {
+                <span class="lg-chip ok">Al día</span><small class="sub">{{ dinero(c.debe) }} por vencer</small>
+              } @else {
+                <span class="lg-chip ok">No debe nada</span>
+              }
+            </td>
+            <td><span class="lg-chip" [class]="categorias[c.categoria].clase">{{ categorias[c.categoria].nombre }}</span></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </section>
+}
+
+@if (!cargando() && !error()) {
+  @if (r.sinCambio) {
+    <p class="nota alerta"><i class="pi pi-exclamation-triangle"></i> {{ r.sinCambio }} comprobante(s) en dólares no tienen tipo de cambio y no se sumaron.</p>
+  }
+  <p class="nota">
+    <i class="pi pi-info-circle"></i>
+    <span>Sale de las facturas y boletas registradas. Las notas de crédito restan, y los dólares se pasan a soles con el tipo de cambio de cada comprobante. La deuda es la de hoy e incluye IGV.</span>
+  </p>
+}

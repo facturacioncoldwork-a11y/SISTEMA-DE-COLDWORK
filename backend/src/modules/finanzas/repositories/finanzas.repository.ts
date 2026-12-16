@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { datosOError } from '../../../common/index.js';
+import { datosOError, todasLasFilas } from '../../../common/index.js';
 import { SupabaseService } from '../../../database/supabase/supabase.service.js';
 
 type Fila = Record<string, unknown>;
@@ -53,13 +53,14 @@ export class FinanzasRepository {
     empresaId: string,
     filtro: { operacion?: string; desde?: string; hasta?: string; soloPendientes?: boolean },
   ): Promise<Fila[]> {
-    let q = this.db(token).from('fin_comprobantes_detalle').select('*').eq('empresa_id', empresaId);
-    if (filtro.operacion) q = q.eq('operacion', filtro.operacion);
-    if (filtro.desde) q = q.gte('fecha_emision', filtro.desde);
-    if (filtro.hasta) q = q.lte('fecha_emision', filtro.hasta);
-    if (filtro.soloPendientes) q = q.gt('pendiente', 0);
-    const r = await q.order('fecha_emision', { ascending: false }).order('creado_en', { ascending: false }).limit(5000);
-    return (datosOError(r) as Fila[] | null) ?? [];
+    return todasLasFilas<Fila>((de, a) => {
+      let q = this.db(token).from('fin_comprobantes_detalle').select('*').eq('empresa_id', empresaId);
+      if (filtro.operacion) q = q.eq('operacion', filtro.operacion);
+      if (filtro.desde) q = q.gte('fecha_emision', filtro.desde);
+      if (filtro.hasta) q = q.lte('fecha_emision', filtro.hasta);
+      if (filtro.soloPendientes) q = q.gt('pendiente', 0);
+      return q.order('fecha_emision', { ascending: false }).order('creado_en', { ascending: false }).order('id').range(de, a);
+    }, 20_000);
   }
 
   async registrarComprobante(token: string, empresaId: string, datos: unknown): Promise<string> {

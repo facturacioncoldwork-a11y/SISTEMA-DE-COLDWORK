@@ -1,0 +1,70 @@
+.bloque { margin-bottom: 1rem; }
+.sabado { display: inline-flex; gap: 0.45rem; align-items: center; font-size: 0.86rem; cursor: pointer; }
+.sabado input { width: 1.05rem; height: 1.05rem; accent-color: #2563eb; }
+
+.podio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 0.7rem; }
+.puesto {
+  display: flex; gap: 0.7rem; align-items: center; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  background: var(--lg-soft); border: 1px solid var(--lg-line); border-radius: 0.9rem; padding: 0.75rem 0.9rem;
+  &:hover { border-color: #93c5fd; }
+  &.uno { background: #fffbeb; border-color: #fcd34d; }
+  .medalla { font-weight: 800; font-size: 1.05rem; min-width: 1.9rem; }
+  .quien { flex: 1; min-width: 0; }
+  .quien b { display: block; font-size: 0.9rem; }
+  .quien small { color: var(--lg-muted); font-size: 0.76rem; }
+  strong { font-size: 1.15rem; white-space: nowrap; }
+}
+
+.sub { display: block; font-size: 0.75rem; color: var(--lg-muted); }
+.clic { cursor: pointer; }
+.sel td { background: #eff6ff; }
+.nombre { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; text-align: left; }
+.barra { display: flex; gap: 0.6rem; align-items: center; }
+.barra .lg-medidor { flex: 1; min-width: 4.5rem; }
+.barra b { min-width: 3.1rem; text-align: right; font-size: 0.84rem; }
+.abierto td { background: #f8fbff; }
+.fechas { list-style: none; margin: 0; padding: 0.3rem 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.55rem; }
+.fechas li { display: flex; gap: 0.55rem; align-items: center; }
+.fechas b { display: block; font-size: 0.83rem; }
+.fechas small { color: var(--lg-muted); font-size: 0.77rem; }
+.fechas .limpio { color: #047857; font-size: 0.87rem; }
+
+.celda {
+  display: inline-grid; place-items: center; flex: none; width: 1.55rem; height: 1.55rem; border-radius: 0.4rem;
+  font-style: normal; font-size: 0.72rem; font-weight: 800;
+  &.puntual { background: #d1fae5; color: #065f46; }
+  &.tarde { background: #fde68a; color: #78350f; }
+  &.falta { background: #dc2626; color: #fff; }
+  &.justificado { background: #bae6fd; color: #0c4a6e; }
+  &.pendiente { background: #ddd6fe; color: #4c1d95; }
+  &.libre { background: #e2e8f0; }
+}
+.leyenda { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; font-size: 0.77rem; color: var(--lg-muted); }
+.leyenda span { display: inline-flex; gap: 0.35rem; align-items: center; }
+.leyenda .celda { width: 1.2rem; height: 1.2rem; font-size: 0.64rem; }
+
+.grilla {
+  border-collapse: collapse; width: 100%;
+  th, td { padding: 0.18rem; text-align: center; font-size: 0.8rem; }
+  .izq { text-align: left; white-space: nowrap; padding-right: 0.8rem; position: sticky; left: 0; background: #fff; z-index: 1; font-weight: 600; }
+  th button { border: 0; background: none; font: inherit; font-weight: 700; color: var(--lg-muted); cursor: pointer; border-radius: 0.4rem; padding: 0.2rem 0.3rem; }
+  th button:hover { background: var(--lg-soft); color: var(--lg-ink); }
+  th small { display: block; font-size: 0.65rem; font-weight: 500; }
+  th.on button { background: #2563eb; color: #fff; }
+  td.on { background: #eff6ff; }
+  tbody td:not(.izq) { cursor: pointer; }
+}
+.anual {
+  tbody td { cursor: default !important; padding: 0.5rem 0.4rem; border-top: 1px solid var(--lg-line); white-space: nowrap; }
+  td b { display: block; }
+  td small { color: var(--lg-muted); font-size: 0.7rem; }
+}
+.nadie { color: var(--lg-muted); }
+
+.dia { border-top: 1px solid var(--lg-line); margin-top: 1rem; padding-top: 0.9rem; }
+.dia h4 { margin: 0 0 0.7rem; font-size: 0.98rem; display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+.grupos { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; }
+.grupos h5 { margin: 0 0 0.3rem; font-size: 0.8rem; color: var(--lg-muted); }
+.grupos p { margin: 0.2rem 0; font-size: 0.87rem; }
+.grupos small { color: var(--lg-muted); }
+.nota { display: flex; gap: 0.5rem; margin: 0.6rem 0 0; font-size: 0.82rem; color: var(--lg-muted); }
