@@ -172,7 +172,8 @@ interface Aviso {
     .rotulos span { display: inline-flex; align-items: center; gap: 0.55rem; }
     .rotulos i { width: 6px; height: 6px; border-radius: 50%; background: #7dd3fc; }
 
-    .escena { position: relative; width: min(32rem, 100%); display: flex; flex-direction: column; gap: 2.6rem; }
+    /* Deja 1.25rem por lado para que los avisos, que sobresalen de la ventana, no los corte el panel en pantallas de ~1000–1250 px */
+    .escena { position: relative; width: min(32rem, 100% - 2.5rem); display: flex; flex-direction: column; gap: 2.6rem; }
     @keyframes entrar { from { opacity: 0; transform: translateY(18px) scale(0.98); } }
     @keyframes llegar { from { opacity: 0; transform: translateY(40px) scale(0.94) rotateX(10deg); filter: blur(8px); } }
     .cabeza { animation: deslizar 0.7s var(--entrar) both; }
@@ -290,7 +291,7 @@ interface Aviso {
     }
     @media (max-width: 560px) {
       .aviso { display: none; }
-      .escena { gap: 1.5rem; }
+      .escena { width: 100%; gap: 1.5rem; }
     }
     @media (prefers-reduced-motion: reduce) {
       .vitrina, .vitrina *, .vitrina *::after { animation: none !important; transition: none !important; }
