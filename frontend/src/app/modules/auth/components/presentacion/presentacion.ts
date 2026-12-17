@@ -12,13 +12,13 @@ interface Escena {
 interface Aviso {
   icono: string;
   texto: string;
-  tono: 'azul' | 'verde' | 'violeta' | 'ambar';
 }
 
 /**
- * Vitrina animada del lado derecho de las pantallas de entrada (iniciar sesión y crear cuenta).
+ * Vitrina del lado derecho de las pantallas de entrada (iniciar sesión y crear cuenta).
  * Muestra, una a una, maquetas de lo que hace cada módulo. Todo es dibujo ilustrativo:
  * no lee datos de ninguna empresa. Sin logo ni nombre propio todavía.
+ * Estilo: skill motionsites-web-builder (marco inset, negro frío, una sola luz, sin manchas que floten).
  */
 @Component({
   selector: 'app-presentacion',
@@ -32,8 +32,13 @@ interface Aviso {
       (mousemove)="mover($event)"
       aria-label="Lo que puedes hacer en el sistema"
     >
-      <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="luz" aria-hidden="true"></div>
       <div class="puntillos" aria-hidden="true"></div>
+
+      <div class="rotulos" aria-hidden="true">
+        <span><i></i>Lima · {{ hora() }}</span>
+        <span>{{ dosCifras(indice() + 1) }} / {{ dosCifras(escenas.length) }}</span>
+      </div>
 
       @for (e of [actual()]; track e.id) {
         <div class="escena">
@@ -47,7 +52,7 @@ interface Aviso {
 
           <div class="marco" aria-hidden="true">
           @for (a of e.avisos; track a.texto) {
-            <div [class]="'aviso p' + $index + ' ' + a.tono">
+            <div [class]="'aviso p' + $index">
               <i [class]="a.icono"></i><span>{{ a.texto }}</span>
             </div>
           }
@@ -135,73 +140,83 @@ interface Aviso {
     </section>
   `,
   styles: `
-    :host { display: block; padding: 1.25rem 1.25rem 1.25rem 0; }
+    :host { display: block; padding: 1rem 1rem 1rem 0; --entrar: cubic-bezier(0.16, 1, 0.3, 1); }
     .vitrina {
-      position: relative; overflow: hidden; height: 100%; min-height: 34rem; border-radius: 1.5rem;
-      background: #0b1728; border: 1px solid rgb(255 255 255 / 0.08);
-      display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 3rem 2.5rem 4rem;
+      position: relative; overflow: hidden; height: 100%; min-height: 34rem; border-radius: 1.75rem;
+      background: #0a0d12; border: 1px solid rgb(255 255 255 / 0.08);
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+      display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 4.5rem 2.5rem 4.5rem;
+      animation: asentar 1.4s 0.15s var(--entrar) both;
     }
-    .aurora span { position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.55; animation: flotar 18s ease-in-out infinite alternate; }
-    .aurora span:nth-child(1) { width: 26rem; height: 26rem; background: #0ea5e9; top: -8rem; left: -6rem; }
-    .aurora span:nth-child(2) { width: 22rem; height: 22rem; background: #6366f1; bottom: -8rem; right: -5rem; animation-duration: 22s; }
-    .aurora span:nth-child(3) { width: 16rem; height: 16rem; background: #10b981; top: 40%; left: 45%; opacity: 0.3; animation-duration: 26s; }
-    @keyframes flotar { to { transform: translate(4rem, 3rem) scale(1.15); } }
+    @keyframes asentar { from { opacity: 0; transform: scale(1.025); } }
 
+    /* Una sola luz fría desde arriba: da profundidad sin manchas que floten */
+    .luz {
+      position: absolute; inset: 0; pointer-events: none;
+      background:
+        radial-gradient(90% 55% at 50% -8%, rgb(125 211 252 / 0.2), transparent 62%),
+        linear-gradient(180deg, transparent 55%, rgb(5 7 10 / 0.7));
+    }
     .puntillos {
       position: absolute; inset: 0; pointer-events: none;
-      background-image: radial-gradient(rgb(255 255 255 / 0.13) 1px, transparent 1px); background-size: 22px 22px;
-      mask-image: radial-gradient(ellipse at center, #000 20%, transparent 75%);
-      animation: deriva 40s linear infinite;
+      background-image: radial-gradient(rgb(255 255 255 / 0.11) 1px, transparent 1px); background-size: 22px 22px;
+      mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 20%, transparent 75%);
     }
-    @keyframes deriva { to { background-position: 220px 110px; } }
 
-    .escena { position: relative; width: min(30rem, 100%); display: flex; flex-direction: column; gap: 1.5rem; }
+    /* Rótulos de esquina: hora de Lima e índice de la escena */
+    .rotulos {
+      position: absolute; top: 1.5rem; left: 1.75rem; right: 1.75rem; display: flex; justify-content: space-between;
+      font-size: 0.68rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase;
+      color: rgb(244 246 248 / 0.5); font-variant-numeric: tabular-nums;
+    }
+    .rotulos span { display: inline-flex; align-items: center; gap: 0.55rem; }
+    .rotulos i { width: 6px; height: 6px; border-radius: 50%; background: #7dd3fc; }
+
+    .escena { position: relative; width: min(32rem, 100%); display: flex; flex-direction: column; gap: 2.6rem; }
     @keyframes entrar { from { opacity: 0; transform: translateY(18px) scale(0.98); } }
-    @keyframes llegar { from { opacity: 0; transform: translateY(40px) scale(0.92) rotateX(12deg); filter: blur(8px); } }
-    .cabeza { animation: deslizar 0.6s cubic-bezier(.2,.8,.2,1) both; }
-    @keyframes deslizar { from { opacity: 0; transform: translateX(-24px); filter: blur(6px); } }
+    @keyframes llegar { from { opacity: 0; transform: translateY(40px) scale(0.94) rotateX(10deg); filter: blur(8px); } }
+    .cabeza { animation: deslizar 0.7s var(--entrar) both; }
+    @keyframes deslizar { from { opacity: 0; transform: translateY(12px); filter: blur(6px); } }
 
     /* Ventana con inclinación 3D que sigue al mouse */
     .marco {
       position: relative; transform-style: preserve-3d;
       transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-      transition: transform 0.35s cubic-bezier(.2,.8,.2,1);
+      transition: transform 0.35s var(--entrar);
     }
-    .marco .ventana { animation: llegar 0.8s 0.1s cubic-bezier(.2,.8,.2,1) both; position: relative; overflow: hidden; }
-    /* Brillo que cruza la ventana al aparecer */
+    .marco .ventana { animation: llegar 0.9s 0.1s var(--entrar) both; position: relative; overflow: hidden; }
+    /* Brillo que cruza la ventana una sola vez al aparecer */
     .marco .ventana::after {
       content: ''; position: absolute; inset: 0; pointer-events: none;
-      background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.85) 50%, transparent 65%);
+      background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.8) 50%, transparent 65%);
       transform: translateX(-120%); animation: brillo 1.3s 0.75s ease-in-out both;
     }
     @keyframes brillo { to { transform: translateX(120%); } }
 
-    /* Avisos flotantes alrededor de la ventana */
+    /* Avisos alrededor de la ventana: vidrio oscuro, un solo acento. Brotan una vez y se quedan quietos. */
     .aviso {
-      position: absolute; z-index: 2; display: inline-flex; gap: 0.5rem; align-items: center; white-space: nowrap;
-      padding: 0.55rem 0.85rem 0.55rem 0.55rem; border-radius: 0.85rem; font-size: 0.8rem; font-weight: 600; color: #0f172a;
-      background: rgb(255 255 255 / 0.92); backdrop-filter: blur(10px);
-      box-shadow: 0 14px 34px rgb(0 0 0 / 0.3), 0 0 0 1px rgb(255 255 255 / 0.5);
+      position: absolute; z-index: 2; display: inline-flex; gap: 0.55rem; align-items: center; white-space: nowrap;
+      padding: 0.45rem 0.85rem 0.45rem 0.45rem; border-radius: 0.8rem; font-size: 0.78rem; font-weight: 500; color: #f4f6f8;
+      background: rgb(16 20 27 / 0.82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgb(255 255 255 / 0.12);
+      box-shadow: 0 18px 40px rgb(0 0 0 / 0.45);
       transform: translateZ(60px);
-      animation: brotar 0.6s cubic-bezier(.3,1.6,.5,1) both, flotarAviso 4s ease-in-out infinite alternate;
+      animation: brotar 0.6s var(--entrar) both;
     }
-    .aviso i { width: 1.8rem; height: 1.8rem; border-radius: 0.55rem; display: grid; place-items: center; color: #fff; font-size: 0.85rem; }
-    .aviso.azul i { background: linear-gradient(135deg, #38bdf8, #0284c7); }
-    .aviso.verde i { background: linear-gradient(135deg, #34d399, #059669); }
-    .aviso.violeta i { background: linear-gradient(135deg, #a78bfa, #6366f1); }
-    .aviso.ambar i { background: linear-gradient(135deg, #fbbf24, #d97706); }
-    .aviso.p0 { top: -1.4rem; right: -1.6rem; animation-delay: 1s, 1.6s; }
-    .aviso.p1 { bottom: -1.5rem; left: -1.8rem; animation-delay: 1.6s, 2.2s; }
-    @keyframes brotar { from { opacity: 0; scale: 0.4; } }
-    @keyframes flotarAviso { to { translate: 0 -8px; } }
-    .cabeza { display: flex; gap: 0.85rem; align-items: center; color: #f8fafc; }
-    .cabeza .ico { flex: none; width: 2.75rem; height: 2.75rem; border-radius: 0.85rem; display: grid; place-items: center; background: rgb(255 255 255 / 0.12); border: 1px solid rgb(255 255 255 / 0.18); font-size: 1.15rem; }
-    .cabeza strong { display: block; font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif; font-size: 1.5rem; font-weight: 500; }
-    .cabeza span { display: block; font-size: 0.88rem; color: rgb(226 232 240 / 0.75); }
+    .aviso i { width: 1.7rem; height: 1.7rem; border-radius: 0.5rem; display: grid; place-items: center; font-size: 0.8rem; color: #0a0d12; background: #7dd3fc; }
+    /* p0 a caballo del borde superior: queda bajo el subtítulo y sobre la barra vacía de la ventana */
+    .aviso.p0 { top: -1.35rem; right: -2rem; animation-delay: 1s; }
+    .aviso.p1 { bottom: -1.4rem; left: -2rem; animation-delay: 1.5s; }
+    @keyframes brotar { from { opacity: 0; transform: translateZ(60px) translateY(10px) scale(0.85); } }
 
-    .ventana { background: rgb(255 255 255 / 0.97); color: #0f172a; border-radius: 1rem; padding: 0 1.25rem 1.25rem; box-shadow: 0 30px 60px rgb(0 0 0 / 0.35); display: flex; flex-direction: column; gap: 0.8rem; font-size: 0.85rem; }
+    .cabeza { display: flex; gap: 0.9rem; align-items: center; color: #f4f6f8; }
+    .cabeza .ico { flex: none; width: 2.6rem; height: 2.6rem; border-radius: 0.75rem; display: grid; place-items: center; background: rgb(255 255 255 / 0.06); border: 1px solid rgb(255 255 255 / 0.12); font-size: 1.05rem; color: #7dd3fc; }
+    .cabeza strong { display: block; font-size: 1.35rem; font-weight: 500; letter-spacing: -0.035em; line-height: 1.2; }
+    .cabeza span { display: block; font-size: 0.85rem; color: #8b95a1; letter-spacing: -0.01em; }
+
+    .ventana { background: #fbfcfd; color: #0f172a; border-radius: 0.9rem; padding: 0 1.25rem 1.25rem; box-shadow: 0 40px 80px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.1); display: flex; flex-direction: column; gap: 0.8rem; font-size: 0.85rem; }
     .barra { display: flex; gap: 0.35rem; padding: 0.8rem 0 0.2rem; }
-    .barra i { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: #e2e8f0; }
+    .barra i { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: #e2e8f0; }
     .fila { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
     .fila em { font-style: normal; color: #64748b; font-variant-numeric: tabular-nums; }
     .fila.total { border-top: 1px solid #e2e8f0; padding-top: 0.6rem; font-size: 0.95rem; }
@@ -212,10 +227,10 @@ interface Aviso {
     .tabla span:nth-child(even) { text-align: right; }
     .asiento { grid-template-columns: 1fr 4.5rem 4.5rem; }
     .asiento span:not(:nth-child(3n+1)) { text-align: right; }
-    .asiento .t { font-weight: 700; color: #64748b; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
-    .chip { align-self: flex-start; display: inline-flex; gap: 0.4rem; align-items: center; padding: 0.3rem 0.7rem; border-radius: 99px; font-size: 0.78rem; font-weight: 600; background: #e0f2fe; color: #0369a1; animation: entrar 0.5s 0.45s both; }
-    .chip.ok { background: #d1fae5; color: #047857; animation: sello 0.55s 1.1s cubic-bezier(.3,1.6,.5,1) both; }
-    @keyframes sello { from { opacity: 0; transform: scale(1.8) rotate(-8deg); } }
+    .asiento .t { font-weight: 600; color: #64748b; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; }
+    .chip { align-self: flex-start; display: inline-flex; gap: 0.4rem; align-items: center; padding: 0.3rem 0.7rem; border-radius: 99px; font-size: 0.76rem; font-weight: 600; background: #e0f2fe; color: #0369a1; animation: entrar 0.5s 0.45s both; }
+    .chip.ok { background: #dcfce7; color: #15803d; animation: sello 0.55s 1.1s var(--entrar) both; }
+    @keyframes sello { from { opacity: 0; transform: scale(1.5) rotate(-6deg); } }
     /* Las filas aparecen una tras otra */
     .tabla span, .asiento span, .doc .fila, .doc .linea { animation: entrar 0.45s both; }
     .doc .fila:first-child { animation-delay: 0.35s; }
@@ -228,51 +243,57 @@ interface Aviso {
     .chip.alerta { background: #fef3c7; color: #b45309; animation: none; }
 
     .barras { height: 9rem; display: flex; align-items: flex-end; gap: 0.6rem; padding-top: 0.5rem; }
-    .barras span { flex: 1; border-radius: 0.4rem 0.4rem 0.15rem 0.15rem; background: linear-gradient(#38bdf8, #0284c7); transform-origin: bottom; animation: crecer 0.7s cubic-bezier(.2,.8,.2,1) both; }
-    .barras span:nth-child(4) { background: linear-gradient(#fbbf24, #d97706); }
+    .barras span { flex: 1; border-radius: 0.35rem 0.35rem 0.12rem 0.12rem; background: #0f172a; transform-origin: bottom; animation: crecer 0.7s var(--entrar) both; }
+    .barras span:nth-child(4) { background: #f59e0b; }
     @keyframes crecer { from { transform: scaleY(0); } }
 
     .saldos { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-    .saldos div { background: #f8fafc; border-radius: 0.7rem; padding: 0.6rem 0.75rem; }
+    .saldos div { background: #f1f5f9; border-radius: 0.7rem; padding: 0.6rem 0.75rem; }
     .saldos small { display: block; color: #64748b; }
-    .saldos b { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
-    .sube { color: #047857; }
+    .saldos b { font-size: 1.1rem; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+    .sube { color: #15803d; }
     .baja { color: #b91c1c; }
     .curva { width: 100%; height: 5.5rem; }
-    .curva path { fill: none; stroke: #0ea5e9; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 420; animation: trazar 1.2s ease-out both; }
+    .curva path { fill: none; stroke: #0284c7; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 420; animation: trazar 1.2s ease-out both; }
     @keyframes trazar { from { stroke-dashoffset: 420; } to { stroke-dashoffset: 0; } }
 
     .embudo { display: flex; flex-direction: column; gap: 0.55rem; }
     .embudo div { display: grid; grid-template-columns: 7rem 1fr 1.5rem; align-items: center; gap: 0.6rem; }
-    .embudo i { height: 0.7rem; border-radius: 99px; background: linear-gradient(90deg, #6366f1, #0ea5e9); transform-origin: left; animation: crecerX 0.7s cubic-bezier(.2,.8,.2,1) both; }
-    .embudo b { text-align: right; }
+    .embudo i { height: 0.6rem; border-radius: 99px; background: #0f172a; transform-origin: left; animation: crecerX 0.7s var(--entrar) both; }
+    .embudo div:last-child i { background: #0284c7; }
+    .embudo b { text-align: right; font-variant-numeric: tabular-nums; }
     @keyframes crecerX { from { transform: scaleX(0); } }
 
     .lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
     .lista li { display: grid; grid-template-columns: 2rem 1fr auto auto; gap: 0.6rem; align-items: center; animation: entrar 0.5s both; }
-    .lista .av { width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; background: #e0e7ff; color: #4338ca; font-weight: 700; }
+    .lista .av { width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; background: #e2e8f0; color: #334155; font-weight: 600; }
     .lista b { font-variant-numeric: tabular-nums; }
-    .lista em { font-style: normal; font-size: 0.72rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 99px; }
-    .lista em.ok { background: #d1fae5; color: #047857; }
+    .lista em { font-style: normal; font-size: 0.7rem; font-weight: 600; padding: 0.15rem 0.5rem; border-radius: 99px; }
+    .lista em.ok { background: #dcfce7; color: #15803d; }
     .lista em.tarde { background: #fef3c7; color: #b45309; }
 
-    .puntos { position: absolute; bottom: 1.5rem; left: 50%; transform: translateX(-50%); display: flex; gap: 0.45rem; }
-    .puntos button { width: 0.55rem; height: 0.55rem; padding: 0; border: 0; border-radius: 99px; background: rgb(255 255 255 / 0.3); cursor: pointer; overflow: hidden; transition: width 0.3s; }
-    .puntos button.activo { width: 2.2rem; background: rgb(255 255 255 / 0.25); }
-    .puntos button i { display: block; height: 100%; background: #fff; transform-origin: left; animation: avance 5s linear both; }
+    .puntos { position: absolute; bottom: 1.6rem; left: 50%; transform: translateX(-50%); display: flex; gap: 0.45rem; }
+    .puntos button { width: 0.5rem; height: 0.5rem; padding: 0; border: 0; border-radius: 99px; background: rgb(255 255 255 / 0.25); cursor: pointer; overflow: hidden; transition: width 0.3s var(--entrar), background 0.2s; }
+    .puntos button:hover { background: rgb(255 255 255 / 0.45); }
+    .puntos button.activo { width: 2.2rem; background: rgb(255 255 255 / 0.18); }
+    .puntos button i { display: block; height: 100%; background: #f4f6f8; transform-origin: left; animation: avance 5s linear both; }
     .puntos button i.quieto { animation-play-state: paused; }
     @keyframes avance { from { transform: scaleX(0); } }
-    .puntos button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .puntos button:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 3px; }
 
     @media (max-width: 900px) {
       :host { padding: 0 1rem 1rem; }
-      .vitrina { min-height: 32rem; padding: 2.5rem 1.5rem 3.5rem; }
-      .aviso { font-size: 0.72rem; }
-      .aviso.p0 { right: -0.6rem; }
-      .aviso.p1 { left: -0.6rem; }
+      .vitrina { min-height: 31rem; border-radius: 1.4rem; padding: 4rem 1.25rem 4rem; }
+      .rotulos { top: 1.25rem; left: 1.25rem; right: 1.25rem; }
+      .aviso.p0 { right: -0.5rem; }
+      .aviso.p1 { left: -0.5rem; }
+    }
+    @media (max-width: 560px) {
+      .aviso { display: none; }
+      .escena { gap: 1.5rem; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .vitrina *, .vitrina *::after { animation: none !important; transition: none !important; }
+      .vitrina, .vitrina *, .vitrina *::after { animation: none !important; transition: none !important; }
       .marco { transform: none; }
     }
   `,
@@ -281,27 +302,27 @@ export class Presentacion {
   protected readonly escenas: Escena[] = [
     {
       id: 'factura', icono: 'pi pi-file-check', modulo: 'Facturación electrónica', frase: 'Facturas, boletas y guías directo a SUNAT.',
-      avisos: [{ icono: 'pi pi-send', texto: 'XML firmado y enviado', tono: 'azul' }, { icono: 'pi pi-envelope', texto: 'PDF enviado al cliente', tono: 'verde' }],
+      avisos: [{ icono: 'pi pi-send', texto: 'XML firmado y enviado' }, { icono: 'pi pi-envelope', texto: 'PDF enviado al cliente' }],
     },
     {
       id: 'kardex', icono: 'pi pi-box', modulo: 'Logística', frase: 'Inventario, kardex y compras al día.',
-      avisos: [{ icono: 'pi pi-truck', texto: 'Guía de remisión emitida', tono: 'violeta' }, { icono: 'pi pi-download', texto: 'Ingreso: 120 unidades', tono: 'azul' }],
+      avisos: [{ icono: 'pi pi-truck', texto: 'Guía de remisión emitida' }, { icono: 'pi pi-download', texto: 'Ingreso: 120 unidades' }],
     },
     {
       id: 'caja', icono: 'pi pi-wallet', modulo: 'Finanzas', frase: 'Caja, bancos, cobros y pagos de un vistazo.',
-      avisos: [{ icono: 'pi pi-arrow-down-left', texto: 'Cobro recibido + S/ 1,250', tono: 'verde' }, { icono: 'pi pi-percentage', texto: 'Detracción calculada', tono: 'ambar' }],
+      avisos: [{ icono: 'pi pi-arrow-down-left', texto: 'Cobro recibido + S/ 1,250' }, { icono: 'pi pi-percentage', texto: 'Detracción calculada' }],
     },
     {
       id: 'ventas', icono: 'pi pi-shopping-cart', modulo: 'Ventas', frase: 'Cotizaciones y clientes de cada vendedor.',
-      avisos: [{ icono: 'pi pi-star', texto: 'Nueva cotización', tono: 'violeta' }, { icono: 'pi pi-thumbs-up', texto: 'El cliente aprobó', tono: 'verde' }],
+      avisos: [{ icono: 'pi pi-star', texto: 'Nueva cotización' }, { icono: 'pi pi-thumbs-up', texto: 'El cliente aprobó' }],
     },
     {
       id: 'asistencia', icono: 'pi pi-users', modulo: 'Personal', frase: 'Asistencia, horarios y rendiciones.',
-      avisos: [{ icono: 'pi pi-clock', texto: 'Ana marcó entrada', tono: 'azul' }, { icono: 'pi pi-tablet', texto: 'Desde la tableta', tono: 'violeta' }],
+      avisos: [{ icono: 'pi pi-clock', texto: 'Ana marcó entrada' }, { icono: 'pi pi-tablet', texto: 'Desde la tableta' }],
     },
     {
       id: 'asiento', icono: 'pi pi-book', modulo: 'Contabilidad', frase: 'Asientos automáticos, libros y estados.',
-      avisos: [{ icono: 'pi pi-bolt', texto: 'Asiento automático', tono: 'ambar' }, { icono: 'pi pi-book', texto: 'Libro diario al día', tono: 'azul' }],
+      avisos: [{ icono: 'pi pi-bolt', texto: 'Asiento automático' }, { icono: 'pi pi-book', texto: 'Libro diario al día' }],
     },
   ];
   protected readonly barras = [72, 45, 88, 30, 60, 95, 52];
@@ -322,9 +343,17 @@ export class Presentacion {
   protected readonly actual = computed(() => this.escenas[this.indice()]);
   private transcurrido = 0;
 
+  /** Hora de Lima en la esquina de la vitrina (detalle de marca, no depende del reloj del equipo). */
+  private readonly formatoHora = new Intl.DateTimeFormat('es-PE', {
+    timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit', hour12: false,
+  });
+  protected readonly hora = signal(this.formatoHora.format(new Date()));
+  protected readonly dosCifras = (n: number) => String(n).padStart(2, '0');
+
   constructor() {
     // Avanza cada 5 s; se detiene mientras el mouse está encima.
     const t = setInterval(() => {
+      this.hora.set(this.formatoHora.format(new Date()));
       if (this.pausado()) return;
       this.transcurrido += 250;
       if (this.transcurrido >= 5000) this.ir((this.indice() + 1) % this.escenas.length);

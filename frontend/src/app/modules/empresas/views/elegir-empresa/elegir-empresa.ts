@@ -5,7 +5,6 @@ import { AuthService } from '../../../../core/auth/services/auth.service';
 import { destinoDe, iniciales, nombreDestino } from '../../../../core/empresa/eleccion';
 import { EmpresaActualService } from '../../../../core/empresa/services/empresa-actual.service';
 import { NOMBRE_ROL } from '../../../../core/permisos/areas';
-import { Emoji } from '../../../../shared/components/emoji/emoji';
 import type { MiEmpresa } from '../../models/empresa.model';
 
 /**
@@ -15,7 +14,7 @@ import type { MiEmpresa } from '../../models/empresa.model';
  */
 @Component({
   selector: 'app-elegir-empresa',
-  imports: [RouterLink, ButtonModule, Emoji],
+  imports: [RouterLink, ButtonModule],
   templateUrl: './elegir-empresa.html',
   styleUrl: './elegir-empresa.scss',
 })

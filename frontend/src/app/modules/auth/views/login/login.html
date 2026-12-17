@@ -1,38 +1,56 @@
-<main class="login">
+<main class="login dark">
+  <div class="grano" aria-hidden="true"></div>
+
   <div class="entrada">
-    <h1>Toda tu empresa,<br />en un solo lugar</h1>
-    <p class="sub">Facturación, contabilidad, logística, ventas y personal, conectados.</p>
-  <section class="tarjeta">
-    <h2>Iniciar sesión</h2>
-    <form (ngSubmit)="entrar()" class="form">
-      <label for="correo">Correo</label>
-      <input pInputText id="correo" name="correo" type="email" autocomplete="username" [(ngModel)]="correo" />
+    <div class="cuerpo">
+      <p class="badge ap a-pop" style="--d: 0.22s"><span class="chip">Perú</span> Hecho para la contabilidad peruana</p>
 
-      <label for="clave">Contraseña</label>
-      <p-password
-        inputId="clave"
-        name="clave"
-        [(ngModel)]="clave"
-        [feedback]="false"
-        [toggleMask]="true"
-        autocomplete="current-password"
-        styleClass="w-full"
-        inputStyleClass="w-full"
-      />
+      <h1>
+        <span class="linea"><span class="ap a-mascara" style="--d: 0.42s">Toda tu empresa,</span></span>
+        <span class="linea"><span class="ap a-mascara" style="--d: 0.62s"><em>cuadrada al céntimo.</em></span></span>
+      </h1>
+      <p class="lede ap a-suave" style="--d: 0.82s">
+        Ventas, logística, finanzas y personal en un solo sistema. Cada venta, compra y pago deja su asiento hecho.
+      </p>
 
-      @if (error()) {
-        <p-message severity="error">{{ error() }}</p-message>
-      }
+      <section class="tarjeta ap a-boton" style="--d: 0.96s" aria-labelledby="titulo-login">
+        <h2 id="titulo-login">Iniciar sesión</h2>
+        <form (ngSubmit)="entrar()" class="form">
+          <label for="correo">Correo</label>
+          <input pInputText id="correo" name="correo" type="email" autocomplete="username" [(ngModel)]="correo" />
 
-      <p-button type="submit" label="Entrar" icon="pi pi-sign-in" [loading]="cargando()" styleClass="w-full" />
-    </form>
-    <app-boton-google />
-    <p class="pie">¿No tienes cuenta? <a routerLink="/registro">Crear cuenta</a></p>
-  </section>
-  <small class="creditos"
-    >Emojis: <a href="https://github.com/googlefonts/noto-emoji" target="_blank" rel="noopener">Noto (Google)</a> y
-    <a href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener">Twemoji</a> (CC BY 4.0)</small
-  >
+          <label for="clave">Contraseña</label>
+          <p-password
+            inputId="clave"
+            name="clave"
+            [(ngModel)]="clave"
+            [feedback]="false"
+            [toggleMask]="true"
+            autocomplete="current-password"
+            styleClass="w-full"
+            inputStyleClass="w-full"
+          />
+
+          @if (error()) {
+            <p-message severity="error">{{ error() }}</p-message>
+          }
+
+          <p-button type="submit" label="Entrar" icon="pi pi-arrow-right" iconPos="right" [loading]="cargando()" styleClass="w-full" />
+        </form>
+        <app-boton-google />
+        <p class="pie">¿No tienes cuenta? <a routerLink="/registro">Crear cuenta</a></p>
+      </section>
+    </div>
+
+    <footer class="datos">
+      <span class="dato ap a-dato" style="--d: 1.12s"><i class="pi pi-bolt" aria-hidden="true"></i>Asientos automáticos</span>
+      <span class="dato ap a-dato" style="--d: 1.28s"><i class="pi pi-sync" aria-hidden="true"></i>Tipo de cambio SBS diario</span>
+      <span class="dato ap a-dato" style="--d: 1.44s"><i class="pi pi-shield" aria-hidden="true"></i>Acceso por cargo y área</span>
+    </footer>
+    <small class="creditos"
+      >Emojis: <a href="https://github.com/googlefonts/noto-emoji" target="_blank" rel="noopener">Noto (Google)</a> y
+      <a href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener">Twemoji</a> (CC BY 4.0)</small
+    >
   </div>
 
   <app-presentacion />

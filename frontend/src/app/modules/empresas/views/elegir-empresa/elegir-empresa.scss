@@ -1,39 +1,88 @@
-// Mismo fondo que el login, para que se sienta parte del ingreso
+// Mismo lenguaje que la entrada (skill motionsites-web-builder): negro frío, titular con acento
+// en serif y vidrio como único material. Sin vitrina: aquí solo se elige y se entra.
+// La clase .dark pone en oscuro los componentes de PrimeNG solo en esta pantalla.
+
 .fondo {
+  --fondo: #05070a;
+  --tinta: #f4f6f8;
+  --apagado: #8b95a1;
+  --borde: rgb(255 255 255 / 0.1);
+  --acento: #7dd3fc;
+  --entrar: cubic-bezier(0.16, 1, 0.3, 1);
+
+  position: relative;
+  min-height: 100vh;
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  padding: 2rem 1rem;
-  background: linear-gradient(135deg, #082f49, #0c4a6e 55%, #0369a1);
+  padding: 3rem 1.25rem;
+  overflow-x: clip;
+  color: var(--tinta);
+  background:
+    radial-gradient(70% 45% at 50% -5%, rgb(125 211 252 / 0.1), transparent 65%),
+    var(--fondo);
+
+  ::selection { background: rgb(125 211 252 / 0.3); }
+}
+
+.grano {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 .panel {
-  width: min(30rem, 100%);
-  padding: 2rem;
-  border-radius: 1rem;
-  background: var(--p-content-background);
-  box-shadow: 0 20px 50px rgb(0 0 0 / 0.3);
+  position: relative;
+  z-index: 1;
+  width: min(32rem, 100%);
 }
 
-.logo {
+.eyebrow {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 1.25rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--p-primary-color);
+  gap: 0.6rem;
+  margin: 0 0 1.25rem;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgb(244 246 248 / 0.5);
+  overflow-wrap: anywhere;
+
+  i {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--acento);
+  }
 }
 
 h1 {
-  margin: 0;
-  font-size: 1.4rem;
-}
+  margin: 0 0 2rem;
+  display: flex;
+  flex-direction: column;
+  font-weight: 500;
+  font-size: clamp(2.1rem, 6vw, 3rem);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
 
-.sub {
-  margin: 0.35rem 0 1.25rem;
-  font-size: 0.9rem;
-  color: var(--p-text-muted-color);
+  .linea {
+    display: block;
+    overflow: hidden;
+    padding: 0.04em 0.12em 0.12em 0;
+  }
+
+  em {
+    font-family: 'Instrument Serif', 'Times New Roman', serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 1.1em;
+    letter-spacing: -0.02em;
+    color: var(--apagado);
+  }
 }
 
 // ─── Empresas ───────────────────────────────────────────────────
@@ -51,25 +100,33 @@ h1 {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 0.85rem;
-  padding: 0.85rem 1rem;
-  border: 1px solid var(--p-content-border-color);
-  border-radius: 0.8rem;
-  background: var(--p-content-background);
-  color: var(--p-text-color);
+  gap: 0.9rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.035);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+  color: var(--tinta);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition: border-color 0.2s, background 0.2s, transform 0.2s var(--entrar);
 
   &:hover {
-    border-color: var(--p-primary-color);
-    box-shadow: 0 4px 14px rgb(3 105 161 / 0.12);
+    border-color: rgb(255 255 255 / 0.24);
+    background: rgb(255 255 255 / 0.06);
 
-    > i {
-      color: var(--p-primary-color);
+    .flecha {
+      color: var(--fondo);
+      background: var(--tinta);
+      transform: translateX(2px);
     }
   }
+
+  &:active { transform: scale(0.99); }
+  &:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
 
   .avatar {
     flex: none;
@@ -77,10 +134,13 @@ h1 {
     height: 2.6rem;
     display: grid;
     place-items: center;
-    border-radius: 0.7rem;
-    font-weight: 700;
-    background: var(--p-highlight-background);
-    color: var(--p-primary-color);
+    border-radius: 0.75rem;
+    font-weight: 600;
+    font-size: 0.9rem;
+    letter-spacing: -0.02em;
+    background: rgb(255 255 255 / 0.08);
+    border: 1px solid var(--borde);
+    color: var(--tinta);
   }
 
   .datos {
@@ -89,32 +149,48 @@ h1 {
 
     strong {
       display: block;
+      font-weight: 500;
+      letter-spacing: -0.02em;
     }
 
     small {
-      color: var(--p-text-muted-color);
+      font-size: 0.8rem;
+      color: var(--apagado);
     }
+
+    .junto { white-space: nowrap; }
   }
 
-  > i {
-    color: var(--p-text-muted-color);
+  .flecha {
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid var(--borde);
+    font-size: 0.75rem;
+    color: var(--apagado);
+    transition: background 0.2s, color 0.2s, transform 0.2s var(--entrar);
   }
 }
 
 .vacio {
-  color: var(--p-text-muted-color);
-  font-style: italic;
+  color: var(--apagado);
+  font-size: 0.9rem;
 }
 
 .sin-conexion {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.5rem;
   padding: 0.6rem 0.9rem;
-  border-radius: 0.7rem;
-  background: color-mix(in srgb, var(--p-orange-500) 12%, transparent);
-  color: var(--p-orange-800);
-  font-size: 0.9rem;
+  border: 1px solid rgb(251 191 36 / 0.3);
+  border-radius: 0.8rem;
+  background: rgb(251 191 36 / 0.08);
+  color: #fcd34d;
+  font-size: 0.875rem;
 }
 
 // ─── Crear empresa ──────────────────────────────────────────────
@@ -122,48 +198,82 @@ h1 {
 .crear {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
-  margin-top: 1rem;
-  padding: 0.85rem 1rem;
-  border: 1px dashed var(--p-content-border-color);
-  border-radius: 0.8rem;
-  color: var(--p-text-color);
+  gap: 0.9rem;
+  margin-top: 0.6rem;
+  padding: 0.9rem 1rem;
+  border: 1px dashed rgb(255 255 255 / 0.16);
+  border-radius: 1rem;
+  color: var(--tinta);
   text-decoration: none;
+  transition: border-color 0.2s, background 0.2s;
 
   > i {
-    font-size: 1.4rem;
-    color: var(--p-primary-color);
+    flex: none;
+    width: 2.6rem;
+    height: 2.6rem;
+    display: grid;
+    place-items: center;
+    border-radius: 0.75rem;
+    font-size: 0.95rem;
+    color: var(--acento);
+    border: 1px solid var(--borde);
+  }
+
+  strong {
+    font-weight: 500;
+    letter-spacing: -0.02em;
   }
 
   small {
     display: block;
-    color: var(--p-text-muted-color);
+    font-size: 0.8rem;
+    color: var(--apagado);
   }
 
   &:hover {
-    border-color: var(--p-primary-color);
+    border-color: rgb(125 211 252 / 0.5);
+    background: rgb(125 211 252 / 0.04);
   }
+  &:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
 }
 
 // ─── Pie ────────────────────────────────────────────────────────
 
 .pie {
-  margin: 1.25rem 0 0;
+  margin: 1.75rem 0 0;
   text-align: center;
-  font-size: 0.88rem;
-  color: var(--p-text-muted-color);
+  font-size: 0.875rem;
+  color: var(--apagado);
 }
 
 .enlace {
   border: none;
   background: none;
   padding: 0;
-  color: var(--p-primary-color);
+  color: var(--acento);
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 
-  &:hover {
-    text-decoration: underline;
-  }
+  &:hover { text-decoration: underline; }
+  &:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 2px; }
+}
+
+// ─── Entrada escalonada (reposo visible) ────────────────────────
+
+.ap {
+  animation: ap-suave 0.9s var(--entrar) var(--d, 0s) both;
+}
+.linea > .ap {
+  display: block;
+  animation-name: ap-mascara;
+  animation-duration: 1.05s;
+}
+
+@keyframes ap-suave { from { opacity: 0; transform: translateY(14px); } }
+@keyframes ap-mascara { from { opacity: 0; transform: translateY(45%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ap { animation: none !important; }
+  .empresa, .flecha, .crear { transition: none; }
 }

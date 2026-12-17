@@ -1,57 +1,309 @@
-// Entrada (iniciar sesión y crear cuenta): título y formulario a la izquierda, vitrina animada a la derecha.
+// Entrada (iniciar sesión y crear cuenta). Basada en la skill motionsites-web-builder
+// (ejemplo "Agent Wave"): negro frío, titular en dos líneas con acento en serif, un solo material
+// de vidrio y la vitrina a la derecha como única pieza con movimiento.
+// La clase .dark del <main> pone en oscuro los componentes de PrimeNG SOLO en esta pantalla.
+
 .login {
+  --fondo: #05070a;
+  --tinta: #f4f6f8;
+  --apagado: #8b95a1;
+  --borde: rgb(255 255 255 / 0.1);
+  --acento: #7dd3fc;
+  --entrar: cubic-bezier(0.16, 1, 0.3, 1);
+
+  position: relative;
+  min-height: 100vh;
   min-height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  background: radial-gradient(ellipse at 20% 0%, #13243a 0%, #0a1220 55%, #070d18 100%);
-  color: #f1f5f9;
+  background: var(--fondo);
+  color: var(--tinta);
+  overflow-x: clip;
+
+  ::selection { background: rgb(125 211 252 / 0.3); }
+
+  // PrimeNG dentro de la entrada: botón principal blanco sólido, campos en vidrio oscuro
+  --p-button-primary-background: linear-gradient(180deg, #ffffff 0%, #e9edf2 100%);
+  --p-button-primary-hover-background: #ffffff;
+  --p-button-primary-active-background: #dfe6ee;
+  --p-button-primary-border-color: #ffffff;
+  --p-button-primary-hover-border-color: #ffffff;
+  --p-button-primary-active-border-color: #dfe6ee;
+  --p-button-primary-color: #0a0d12;
+  --p-button-primary-hover-color: #0a0d12;
+  --p-button-primary-active-color: #0a0d12;
+  --p-button-primary-focus-ring-color: var(--acento);
+  --p-inputtext-background: rgb(255 255 255 / 0.04);
+  --p-inputtext-border-color: rgb(255 255 255 / 0.14);
+  --p-inputtext-hover-border-color: rgb(255 255 255 / 0.28);
+  --p-inputtext-focus-border-color: var(--acento);
+  --p-inputtext-placeholder-color: rgb(255 255 255 / 0.32);
+  --p-inputtext-padding-y: 0.62rem;
+  --p-inputtext-border-radius: 10px;
+  --p-password-icon-color: rgb(255 255 255 / 0.5);
 }
+
+// Grano: une la vitrina y la interfaz, y quita el aspecto "plano digital"
+.grano {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+// ─── Columna izquierda ───────────────────────────────────────────
+
 .entrada {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 2.25rem clamp(1.5rem, 4vw, 4rem) 1.4rem;
+}
+
+.cuerpo {
+  margin: auto 0;
+  width: min(27rem, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.badge {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  padding: 3rem 2rem;
-  gap: 0.9rem;
-  text-align: center;
-  h1 {
-    margin: 0;
-    font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
-    font-weight: 400;
-    font-size: clamp(2.3rem, 4.2vw, 3.6rem);
-    line-height: 1.08;
-    letter-spacing: -0.01em;
+  gap: 0.6rem;
+  margin: 0 0 1.25rem;
+  padding: 0.3rem 0.85rem 0.3rem 0.3rem;
+  border: 1px solid var(--borde);
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.035);
+  font-size: 0.8rem;
+  color: rgb(244 246 248 / 0.85);
+  letter-spacing: -0.005em;
+
+  .chip {
+    padding: 0.2rem 0.6rem;
+    border-radius: 99px;
+    background: var(--tinta);
+    color: var(--fondo);
+    font-size: 0.72rem;
+    font-weight: 600;
   }
-  .sub { margin: 0 0 1rem; max-width: 26rem; color: rgb(226 232 240 / 0.75); line-height: 1.5; }
 }
+
+h1 {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  font-weight: 500;
+  font-size: clamp(2.4rem, 4.1vw, 3.75rem);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+
+  .linea {
+    display: block;
+    overflow: hidden;
+    padding: 0.04em 0.12em 0.12em 0;
+    white-space: nowrap;
+  }
+
+  em {
+    font-family: 'Instrument Serif', 'Times New Roman', serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 1.1em;
+    letter-spacing: -0.02em;
+    color: var(--apagado);
+  }
+}
+
+.lede {
+  margin: 1rem 0 1.6rem;
+  max-width: 28rem;
+  font-size: 1rem;
+  line-height: 1.55;
+  letter-spacing: -0.01em;
+  color: var(--apagado);
+}
+
+// ─── Tarjeta (el único material: vidrio) ─────────────────────────
+
 .tarjeta {
-  width: min(25rem, 100%);
-  text-align: left;
-  background: var(--p-content-background);
-  color: var(--p-text-color);
-  border-radius: 1.25rem;
-  padding: 1.75rem;
-  box-shadow: 0 25px 60px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.06);
-  h2 { margin: 0 0 1rem; font-size: 1.2rem; }
+  width: 100%;
+  padding: 1.4rem 1.5rem 1.35rem;
+  border: 1px solid var(--borde);
+  border-radius: 1.1rem;
+  background: rgb(255 255 255 / 0.035);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 30px 60px rgb(0 0 0 / 0.35);
+
+  h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
 }
+
 .form {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  label { font-size: 0.875rem; font-weight: 600; margin-top: 0.5rem; }
+  gap: 0.45rem;
+
+  label {
+    display: block;
+    margin-top: 0.55rem;
+    margin-bottom: 0.45rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: rgb(244 246 248 / 0.7);
+  }
+  > label { margin-bottom: 0; }
+
   p-button { margin-top: 1rem; }
 }
-.pie {
-  margin: 1.25rem 0 0;
-  text-align: center;
-  font-size: 0.9rem;
-  color: var(--p-text-muted-color);
-  a { color: var(--p-primary-color); font-weight: 600; text-decoration: none; }
-  a:hover { text-decoration: underline; }
+
+// Contraseña y su repetición lado a lado (crear cuenta)
+.par {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
 }
-.creditos { margin-top: 0.75rem; font-size: 0.72rem; opacity: 0.45; a { color: inherit; } }
-.texto { line-height: 1.5; margin: 0 0 1.25rem; color: var(--p-text-muted-color); }
+
+.pie {
+  margin: 1.1rem 0 0;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--apagado);
+
+  a {
+    color: var(--acento);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  a:hover { text-decoration: underline; }
+  a:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 2px; }
+}
+
+.texto {
+  line-height: 1.55;
+  margin: 0 0 1.25rem;
+  color: var(--apagado);
+  strong { color: var(--tinta); font-weight: 500; }
+}
+
+// ─── Pie: tres datos verificables del sistema ────────────────────
+
+.datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.25rem;
+  font-size: 0.78rem;
+  letter-spacing: -0.01em;
+  color: rgb(244 246 248 / 0.72);
+}
+
+.dato {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  white-space: nowrap;
+
+  i {
+    width: 1.6rem;
+    height: 1.6rem;
+    display: grid;
+    place-items: center;
+    border-radius: 0.45rem;
+    border: 1px solid var(--borde);
+    font-size: 0.72rem;
+    color: var(--acento);
+  }
+}
+
+.creditos {
+  font-size: 0.68rem;
+  color: rgb(244 246 248 / 0.35);
+  a { color: inherit; }
+}
+
+// ─── Entrada escalonada (estado de reposo visible: si la animación no corre, todo se ve) ───
+
+.ap {
+  animation-duration: 1.05s;
+  animation-fill-mode: both;
+  animation-timing-function: var(--entrar);
+  animation-delay: var(--d, 0.08s);
+}
+.linea > .ap { display: block; }
+.a-pop { animation-name: ap-pop; }
+.a-mascara { animation-name: ap-mascara; }
+.a-suave { animation-name: ap-suave; animation-duration: 1.25s; }
+.a-boton { animation-name: ap-boton; }
+.a-dato { animation-name: ap-dato; }
+
+h1 em {
+  display: inline-block;
+  animation: ap-enfoque 1.2s 0.72s var(--entrar) both;
+}
+
+@keyframes ap-pop {
+  0% { opacity: 0; transform: scale(0.9); }
+  70% { opacity: 1; transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+@keyframes ap-mascara { from { opacity: 0; transform: translateY(45%); } }
+@keyframes ap-suave { from { opacity: 0; transform: translateY(14px); } }
+@keyframes ap-boton { from { opacity: 0; transform: translateY(18px) scale(0.97); } }
+@keyframes ap-dato { from { opacity: 0; transform: translateY(16px); } }
+@keyframes ap-enfoque { from { opacity: 0.35; filter: blur(4px); } }
+
+// ─── Responsivo ──────────────────────────────────────────────────
+
+// Pantallas bajas (laptops de 768–860 px de alto): todo más compacto y, si no cabe, sin la fila de datos
+@media (max-height: 860px) and (min-width: 901px) {
+  .entrada { padding-top: 1.75rem; padding-bottom: 1.1rem; }
+  .badge { margin-bottom: 0.9rem; }
+  h1 { font-size: clamp(2.2rem, 3.6vw, 3.2rem); }
+  .lede { margin: 0.75rem 0 1.25rem; font-size: 0.95rem; }
+  .tarjeta { padding: 1.2rem 1.35rem; }
+  .form label { margin-top: 0.35rem; }
+  .form p-button { margin-top: 0.75rem; }
+}
+// Los créditos de los emojis se quedan siempre (atribución CC BY 4.0)
+@media (max-height: 800px) and (min-width: 901px) {
+  .datos { display: none; }
+}
+
 @media (max-width: 900px) {
-  .login { grid-template-columns: minmax(0, 1fr); overflow-x: hidden; }
-  .entrada { padding: 2.5rem 1rem 1.5rem; }
+  .login { grid-template-columns: minmax(0, 1fr); }
+  .entrada { padding: 2.5rem 1.25rem 1.5rem; gap: 1.75rem; }
+  .cuerpo { width: 100%; max-width: 30rem; margin: 0 auto; }
+  h1 { font-size: clamp(2.2rem, 9.6vw, 2.75rem); }
+  h1 .linea { white-space: normal; }
+  .datos { flex-direction: column; gap: 0.6rem; max-width: 30rem; margin: 0 auto; width: 100%; }
+  .creditos { max-width: 30rem; margin: 0 auto; width: 100%; }
+}
+
+@media (max-width: 420px) {
+  .par { grid-template-columns: 1fr; gap: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ap,
+  h1 em {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
 }

@@ -1,59 +1,82 @@
-<main class="login">
+<main class="login dark">
+  <div class="grano" aria-hidden="true"></div>
+
   <div class="entrada">
-    <h1>Empieza a ordenar<br />tu empresa hoy</h1>
-    <p class="sub">Crea tu cuenta y luego registra tu empresa o acepta la invitación de tu equipo.</p>
-  <section class="tarjeta">
-    @if (enviadoA(); as correo) {
-      <h2>Revisa tu correo <app-emoji nombre="correo" etiqueta="correo" /></h2>
-      <p class="texto">
-        Te enviamos un enlace a <strong>{{ correo }}</strong>. Ábrelo para confirmar tu cuenta y luego
-        inicia sesión. Si no lo ves, revisa la carpeta de spam.
+    <div class="cuerpo">
+      <p class="badge ap a-pop" style="--d: 0.22s"><span class="chip">Perú</span> Hecho para la contabilidad peruana</p>
+
+      <h1>
+        <span class="linea"><span class="ap a-mascara" style="--d: 0.42s">Ordena tu empresa</span></span>
+        <span class="linea"><span class="ap a-mascara" style="--d: 0.62s"><em>desde el primer día.</em></span></span>
+      </h1>
+      <p class="lede ap a-suave" style="--d: 0.82s">
+        Crea tu cuenta y luego registra tu empresa o acepta la invitación de tu equipo.
       </p>
-      <p-button label="Ir a iniciar sesión" icon="pi pi-sign-in" routerLink="/login" styleClass="w-full" />
-    } @else {
-      <h2>Crear cuenta</h2>
-      <form (ngSubmit)="crear()" class="form">
-        <label for="nombre">Nombre y apellido</label>
-        <input pInputText id="nombre" name="nombre" autocomplete="name" [(ngModel)]="nombre" />
 
-        <label for="correo">Correo</label>
-        <input pInputText id="correo" name="correo" type="email" autocomplete="email" [(ngModel)]="correo" />
+      <section class="tarjeta ap a-boton" style="--d: 0.96s" aria-labelledby="titulo-registro">
+        @if (enviadoA(); as correo) {
+          <h2 id="titulo-registro"><i class="pi pi-envelope" aria-hidden="true"></i> Revisa tu correo</h2>
+          <p class="texto">
+            Te enviamos un enlace a <strong>{{ correo }}</strong>. Ábrelo para confirmar tu cuenta y luego
+            inicia sesión. Si no lo ves, revisa la carpeta de spam.
+          </p>
+          <p-button label="Ir a iniciar sesión" icon="pi pi-arrow-right" iconPos="right" routerLink="/login" styleClass="w-full" />
+        } @else {
+          <h2 id="titulo-registro">Crear cuenta</h2>
+          <form (ngSubmit)="crear()" class="form">
+            <label for="nombre">Nombre y apellido</label>
+            <input pInputText id="nombre" name="nombre" autocomplete="name" [(ngModel)]="nombre" />
 
-        <label for="clave">Contraseña</label>
-        <p-password
-          inputId="clave"
-          name="clave"
-          [(ngModel)]="clave"
-          [feedback]="false"
-          [toggleMask]="true"
-          autocomplete="new-password"
-          placeholder="Mínimo 8 caracteres"
-          styleClass="w-full"
-          inputStyleClass="w-full"
-        />
+            <label for="correo">Correo</label>
+            <input pInputText id="correo" name="correo" type="email" autocomplete="email" [(ngModel)]="correo" />
 
-        <label for="clave2">Repite la contraseña</label>
-        <p-password
-          inputId="clave2"
-          name="clave2"
-          [(ngModel)]="clave2"
-          [feedback]="false"
-          [toggleMask]="true"
-          autocomplete="new-password"
-          styleClass="w-full"
-          inputStyleClass="w-full"
-        />
+            <div class="par">
+              <div>
+                <label for="clave">Contraseña</label>
+                <p-password
+                  inputId="clave"
+                  name="clave"
+                  [(ngModel)]="clave"
+                  [feedback]="false"
+                  [toggleMask]="true"
+                  autocomplete="new-password"
+                  placeholder="Mínimo 8 caracteres"
+                  styleClass="w-full"
+                  inputStyleClass="w-full"
+                />
+              </div>
+              <div>
+                <label for="clave2">Repite la contraseña</label>
+                <p-password
+                  inputId="clave2"
+                  name="clave2"
+                  [(ngModel)]="clave2"
+                  [feedback]="false"
+                  [toggleMask]="true"
+                  autocomplete="new-password"
+                  styleClass="w-full"
+                  inputStyleClass="w-full"
+                />
+              </div>
+            </div>
 
-        @if (error()) {
-          <p-message severity="error">{{ error() }}</p-message>
+            @if (error()) {
+              <p-message severity="error">{{ error() }}</p-message>
+            }
+
+            <p-button type="submit" label="Crear cuenta" icon="pi pi-arrow-right" iconPos="right" [loading]="cargando()" styleClass="w-full" />
+          </form>
+          <app-boton-google />
+          <p class="pie">¿Ya tienes cuenta? <a routerLink="/login">Inicia sesión</a></p>
         }
+      </section>
+    </div>
 
-        <p-button type="submit" label="Crear cuenta" icon="pi pi-user-plus" [loading]="cargando()" styleClass="w-full" />
-      </form>
-      <app-boton-google />
-      <p class="pie">¿Ya tienes cuenta? <a routerLink="/login">Inicia sesión</a></p>
-    }
-  </section>
+    <footer class="datos">
+      <span class="dato ap a-dato" style="--d: 1.12s"><i class="pi pi-bolt" aria-hidden="true"></i>Asientos automáticos</span>
+      <span class="dato ap a-dato" style="--d: 1.28s"><i class="pi pi-sync" aria-hidden="true"></i>Tipo de cambio SBS diario</span>
+      <span class="dato ap a-dato" style="--d: 1.44s"><i class="pi pi-shield" aria-hidden="true"></i>Acceso por cargo y área</span>
+    </footer>
   </div>
 
   <app-presentacion />
