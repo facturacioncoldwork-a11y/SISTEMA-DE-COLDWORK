@@ -4,7 +4,7 @@ import { mensajeError } from '../../../core/api/errores';
 import { EmpresaActualService } from '../../../core/empresa/services/empresa-actual.service';
 import { hoy } from '../../finanzas/utils/calculos';
 import { DatosEmpresa } from '../../servicios/services/datos-empresa.service';
-import type { Ausencia, Horario, Marca, ResultadoMarca, Trabajador } from '../models/personal.model';
+import type { Ausencia, Comision, Horario, Marca, ResultadoMarca, Trabajador } from '../models/personal.model';
 import { AsistenciaApi, type HorarioApi } from './asistencia-api.service';
 
 /** Lugar con que la base registra una marca dentro de la oficina. */
@@ -46,6 +46,7 @@ export class AsistenciaStore {
   readonly esGestor = signal(false);
   readonly marcas = signal<Marca[]>([]);
   readonly ausencias = signal<Ausencia[]>([]);
+  readonly comisiones = signal<Comision[]>([]);
   readonly cargando = signal(false);
   /** ¿La empresa trabaja los sábados? Se recuerda en este navegador, por empresa. */
   readonly sabado = signal(true);
@@ -93,6 +94,21 @@ export class AsistenciaStore {
     return this.marcas().find((m) => m.trabajadorId === trabajadorId && m.fecha === fecha);
   }
 
+  comisionDe(trabajadorId: string, fecha = hoy()) {
+    return this.comisiones().find((c) => c.trabajadorId === trabajadorId && c.fecha === fecha);
+  }
+
+  async registrarComision(usuarioId: string, desde: string, hasta: string, destino?: string) {
+    const r = await this.api.registrarComision(usuarioId, desde, hasta, destino);
+    await this.recargar();
+    return r;
+  }
+
+  async quitarComision(usuarioId: string, fecha: string) {
+    await this.api.quitarComision(usuarioId, fecha);
+    await this.recargar();
+  }
+
   async recargar() {
     this.cargando.set(true);
     const inicioMes = `${hoy().slice(0, 7)}-01`;
@@ -104,6 +120,7 @@ export class AsistenciaStore {
     if (m.status === 'fulfilled') {
       this.marcas.set(m.value.marcas);
       this.ausencias.set(m.value.ausencias);
+      this.comisiones.set(m.value.comisiones ?? []);
     } else {
       this.avisos.add({ severity: 'error', summary: 'No se pudo cargar la asistencia', detail: mensajeError(m.reason), life: 5000 });
     }

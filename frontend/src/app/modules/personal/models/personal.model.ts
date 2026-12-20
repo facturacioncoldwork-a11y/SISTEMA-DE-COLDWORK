@@ -46,6 +46,18 @@ export interface Ausencia {
   tipo: Justificacion;
 }
 
+/**
+ * Comisión de servicio / trabajo fuera de oficina (planta, obra, viaje).
+ * NO es falta: es un día trabajado fuera de la oficina. Lo registra el supervisor.
+ */
+export interface Comision {
+  id: string;
+  trabajadorId: string;
+  fecha: string;
+  /** A dónde fue (planta del cliente, ciudad…). */
+  destino?: string;
+}
+
 export interface Horario {
   entrada: string;
   salida: string;

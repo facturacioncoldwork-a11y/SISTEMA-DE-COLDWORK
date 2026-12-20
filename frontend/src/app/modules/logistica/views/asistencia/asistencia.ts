@@ -58,6 +58,7 @@ export class AsistenciaLogistica {
     'tarde',
     'pendiente',
     'justificado',
+    'comision',
     'falta',
     'descanso',
   ];
@@ -83,6 +84,11 @@ export class AsistenciaLogistica {
   protected readonly sustento = signal('');
   protected readonly guardando = signal(false);
   protected readonly error = signal<string | null>(null);
+  // Comisión / trabajo fuera de oficina
+  protected readonly comisionPara = signal<Persona | null>(null);
+  protected readonly comDesde = signal(hoy());
+  protected readonly comHasta = signal(hoy());
+  protected readonly comDestino = signal('');
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -136,17 +142,18 @@ export class AsistenciaLogistica {
     const m = new Map<string, DiaPersona>();
     const marcas = this.asis.marcas();
     const ausencias = this.asis.ausencias();
+    const comisiones = this.asis.comisiones();
     const h = this.asis.horario();
     for (const p of this.personas())
       for (const d of this.dias())
-        m.set(`${p.id}|${d}`, diaDe(p.id, d, marcas, ausencias, h, this.hoy(), this.ahoraMin(), this.asis.sabado()));
+        m.set(`${p.id}|${d}`, diaDe(p.id, d, marcas, ausencias, comisiones, h, this.hoy(), this.ahoraMin(), this.asis.sabado()));
     return m;
   });
 
   protected dia(p: Persona, fecha = this.fecha()): DiaPersona {
     return (
       this.mapa().get(`${p.id}|${fecha}`) ??
-      diaDe(p.id, fecha, [], [], this.asis.horario(), this.hoy(), this.ahoraMin(), this.asis.sabado())
+      diaDe(p.id, fecha, [], [], [], this.asis.horario(), this.hoy(), this.ahoraMin(), this.asis.sabado())
     );
   }
 
@@ -185,6 +192,7 @@ export class AsistenciaLogistica {
 
   protected textoEstado(d: DiaPersona): string {
     if (d.estado === 'justificado' && d.ausencia) return JUSTIFICACIONES[d.ausencia.tipo].nombre;
+    if (d.estado === 'comision') return d.comision?.destino ? `Comisión: ${d.comision.destino}` : 'Comisión / fuera de oficina';
     if (d.estado === 'tarde') return `Tardanza de ${duracion(d.tardanza)}`;
     return ESTADOS[d.estado].nombre;
   }
@@ -260,6 +268,49 @@ export class AsistenciaLogistica {
     }
   }
 
+  // ─── Comisión / trabajo fuera de oficina (rango de días) ──────────
+  protected abrirComision(p: Persona) {
+    this.comisionPara.set(p);
+    this.comDesde.set(this.fecha());
+    this.comHasta.set(this.fecha());
+    this.comDestino.set('');
+    this.error.set(null);
+  }
+
+  protected async registrarComision() {
+    const p = this.comisionPara();
+    if (!p) return;
+    const desde = this.comDesde();
+    const hasta = this.comHasta();
+    if (!desde || !hasta || desde > hasta) {
+      this.error.set('Revisa las fechas: la inicial no puede ser mayor que la final.');
+      return;
+    }
+    this.guardando.set(true);
+    this.error.set(null);
+    try {
+      const r = await this.asis.registrarComision(p.id, desde, hasta, this.comDestino().trim() || undefined);
+      this.avisos.ok('Comisión registrada', `${p.nombre} · ${r.dias} día${r.dias === 1 ? '' : 's'}`);
+      this.comisionPara.set(null);
+    } catch (e) {
+      this.error.set(mensajeError(e) ?? 'No se pudo registrar');
+    } finally {
+      this.guardando.set(false);
+    }
+  }
+
+  /** Quita la comisión del día elegido (si la persona la tiene ese día). */
+  protected async quitarComision(p: Persona) {
+    const c = this.dia(p).comision;
+    if (!c) return;
+    try {
+      await this.asis.quitarComision(p.id, c.fecha);
+      this.avisos.ok('Comisión quitada', `${p.nombre} · ${c.fecha.slice(8)}/${c.fecha.slice(5, 7)}`);
+    } catch (e) {
+      this.avisos.error('No se pudo quitar', e);
+    }
+  }
+
   protected async aprobar(p: Persona) {
     const m = this.dia(p).marca;
     if (!m) return;
@@ -282,6 +333,7 @@ export class AsistenciaLogistica {
       'Min. tarde',
       'Faltas',
       'Justificados',
+      'Comisiones',
       'Horas',
     ];
     const corto: Record<EstadoDia, string> = {
@@ -289,6 +341,7 @@ export class AsistenciaLogistica {
       tarde: 'T',
       pendiente: 'P',
       justificado: 'J',
+      comision: 'C',
       falta: 'F',
       por_llegar: '',
       descanso: 'D',
@@ -305,6 +358,7 @@ export class AsistenciaLogistica {
         String(t.minutosTarde),
         String(t.faltas),
         String(t.justificados),
+        String(t.comisiones),
         aHoras(t.minutosTrabajados),
       ];
     });
@@ -315,7 +369,7 @@ export class AsistenciaLogistica {
         ...filas,
         [],
         [
-          'A = a tiempo · T = tardanza · P = por aprobar · J = justificado · F = falta · D = descanso',
+          'A = a tiempo · T = tardanza · P = por aprobar · J = justificado · C = comisión (fuera de oficina) · F = falta · D = descanso',
         ],
       ]
         .map((f) => f.map((c) => `"${String(c).replaceAll('"', '""')}"`).join(';'))

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Ausencia, Horario, Marca } from '../models/personal.model';
+import type { Ausencia, Comision, Horario, Marca } from '../models/personal.model';
 import { esLaborable, feriado } from './feriados';
 import { diasPorPersona, ordenar, porciento, resumir, type PersonaInforme } from './informe-asistencia';
 
@@ -12,8 +12,8 @@ const marca = (fecha: string, entrada = '08:00', extra: Partial<Marca> = {}): Ma
   id: fecha, trabajadorId: 'ana', fecha, entrada, salida: '17:00', metodo: 'gps', lugar: 'Oficina', pendiente: false, salidaEnCampo: false, ...extra,
 });
 const ctx = { horario, hoy: '2026-12-16', ahoraMin: 7 * 60, sabado: true };
-const dias = (m: Marca[], a: Ausencia[] = [], cambios = {}, persona = ana) =>
-  diasPorPersona([persona], m, a, '2026-12-01', '2026-12-31', { ...ctx, ...cambios }).get('ana')!;
+const dias = (m: Marca[], a: Ausencia[] = [], cambios = {}, persona = ana, c: Comision[] = []) =>
+  diasPorPersona([persona], m, a, c, '2026-12-01', '2026-12-31', { ...ctx, ...cambios }).get('ana')!;
 const el = (d: ReturnType<typeof dias>, f: string) => d.find((x) => x.fecha === f)!;
 
 describe('feriados del Perú', () => {
@@ -63,6 +63,21 @@ describe('informe de asistencia', () => {
     expect(r.asistencia).toBe(100);
   });
 
+  it('la comisión cuenta como día trabajado, no como falta, y no baja la puntualidad', () => {
+    const comision: Comision[] = [{ id: 'c1', trabajadorId: 'ana', fecha: '2026-12-02', destino: 'Planta Arequipa' }];
+    const d = dias([marca('2026-12-01')], [], { hoy: '2026-12-02' }, ana, comision);
+    expect(el(d, '2026-12-02').estado).toBe('comision');
+    const r = resumir(d);
+    expect(r).toMatchObject({ puntuales: 1, faltas: 0, comisiones: 1, evaluados: 1 });
+    expect(r.puntualidad).toBe(100);
+  });
+
+  it('una marca real gana a la comisión del mismo día', () => {
+    const comision: Comision[] = [{ id: 'c1', trabajadorId: 'ana', fecha: '2026-12-01', destino: 'Obra' }];
+    const d = dias([marca('2026-12-01', '08:30')], [], { hoy: '2026-12-01' }, ana, comision);
+    expect(el(d, '2026-12-01').estado).toBe('tarde');
+  });
+
   it('trabajar un domingo suma horas pero no puntualidad ni tardanza', () => {
     const r = resumir(dias([marca('2026-12-06', '10:00')], [], { hoy: '2026-12-06' }));
     expect(r.trabajados).toBe(360);
@@ -77,7 +92,7 @@ describe('informe de asistencia', () => {
   it('ordena por puntualidad, comparte puesto y deja al final a quien tiene pocos días', () => {
     const r = (puntuales: number, tardanzas: number, faltas = 0) => {
       const evaluados = puntuales + tardanzas + faltas;
-      return { puntuales, tardanzas, minutosTarde: tardanzas * 20, faltas, justificados: 0, pendientes: 0, evaluados, trabajados: 0,
+      return { puntuales, tardanzas, minutosTarde: tardanzas * 20, faltas, justificados: 0, comisiones: 0, pendientes: 0, evaluados, trabajados: 0,
         asistencia: 100, puntualidad: (puntuales / evaluados) * 100 };
     };
     const o = ordenar([

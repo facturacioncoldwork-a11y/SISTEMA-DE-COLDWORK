@@ -388,3 +388,7 @@ label {
   font-size: 0.8rem;
   margin: 0.6rem 0 0;
 }
+
+.fechas-com { display: flex; gap: 1rem; margin-bottom: 0.6rem; }
+.fechas-com > div { flex: 1; min-width: 0; }
+.fechas-com label { display: block; }

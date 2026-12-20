@@ -8,7 +8,7 @@ import { hoy } from '../../../finanzas/utils/calculos';
 import { descargarCsv } from '../../../finanzas/utils/csv';
 import { iniciales, JUSTIFICACIONES } from '../../../logistica/models/asistencia-equipo';
 import { DatosEmpresa } from '../../../servicios/services/datos-empresa.service';
-import type { Ausencia, Marca } from '../../models/personal.model';
+import type { Ausencia, Comision, Marca } from '../../models/personal.model';
 import { AsistenciaApi } from '../../services/asistencia-api.service';
 import { AsistenciaStore } from '../../services/asistencia-store.service';
 import { feriado } from '../../utils/feriados';
@@ -27,12 +27,13 @@ import {
   type PersonaInforme,
 } from '../../utils/informe-asistencia';
 
-const LETRA: Record<EstadoInforme, string> = { puntual: 'A', tarde: 'T', falta: 'F', justificado: 'J', pendiente: 'P', libre: '', nada: '' };
+const LETRA: Record<EstadoInforme, string> = { puntual: 'A', tarde: 'T', falta: 'F', justificado: 'J', comision: 'C', pendiente: 'P', libre: '', nada: '' };
 const NOMBRE: Record<EstadoInforme, string> = {
   puntual: 'A tiempo',
   tarde: 'Tarde',
   falta: 'Falta',
   justificado: 'Justificado',
+  comision: 'Comisión / fuera de oficina',
   pendiente: 'Por aprobar',
   libre: 'Descanso o feriado',
   nada: 'Sin registro',
@@ -62,6 +63,7 @@ export class InformeAsistencia {
   protected readonly error = signal<string | null>(null);
   private readonly marcas = signal<Marca[]>([]);
   private readonly ausencias = signal<Ausencia[]>([]);
+  private readonly comisiones = signal<Comision[]>([]);
   private readonly diaElegido = signal<string | null>(null);
   protected readonly persona = signal<string | null>(null);
   protected readonly generando = signal(false);
@@ -70,7 +72,7 @@ export class InformeAsistencia {
   protected readonly niveles = NIVELES;
   protected readonly nombres = NOMBRE;
   protected readonly letra = LETRA;
-  protected readonly leyenda: EstadoInforme[] = ['puntual', 'tarde', 'falta', 'justificado', 'pendiente', 'libre'];
+  protected readonly leyenda: EstadoInforme[] = ['puntual', 'tarde', 'falta', 'justificado', 'comision', 'pendiente', 'libre'];
   protected readonly porciento = porciento;
   protected readonly aHoras = aHoras;
   protected readonly iniciales = iniciales;
@@ -111,7 +113,7 @@ export class InformeAsistencia {
   /** Todos los días del año de cada persona (se calcula una vez; el mes y el año salen de aquí). */
   private readonly delAnio = computed(() => {
     const d = new Date();
-    return diasPorPersona(this.personas(), this.marcas(), this.ausencias(), `${this.anio()}-01-01`, `${this.anio()}-12-31`, {
+    return diasPorPersona(this.personas(), this.marcas(), this.ausencias(), this.comisiones(), `${this.anio()}-01-01`, `${this.anio()}-12-31`, {
       horario: this.asis.horario(),
       hoy: hoy(),
       ahoraMin: d.getHours() * 60 + d.getMinutes(),
@@ -179,6 +181,7 @@ export class InformeAsistencia {
       faltas: con('falta'),
       tarde: con('tarde'),
       justificados: con('justificado'),
+      comisiones: con('comision'),
       pendientes: con('pendiente'),
       puntuales: con('puntual'),
     };
@@ -187,7 +190,7 @@ export class InformeAsistencia {
   /** Fechas de una persona con algo que contar. */
   protected readonly novedades = computed(() => {
     const f = this.filas().find((x) => x.id === this.persona());
-    return (f?.dias ?? []).filter((d) => ['tarde', 'falta', 'justificado', 'pendiente'].includes(d.estado)).reverse();
+    return (f?.dias ?? []).filter((d) => ['tarde', 'falta', 'justificado', 'comision', 'pendiente'].includes(d.estado)).reverse();
   });
 
   constructor() {
@@ -215,6 +218,7 @@ export class InformeAsistencia {
     this.error.set(null);
     this.marcas.set([]);
     this.ausencias.set([]);
+    this.comisiones.set([]);
     const h = hoy();
     const partes = [
       [`${anio - 1}-12-01`, `${anio - 1}-12-31`],
@@ -228,6 +232,7 @@ export class InformeAsistencia {
       if (turno !== this.pedido || empresaId !== this.empresa.id()) return;
       this.marcas.set(r.flatMap((x) => x.marcas));
       this.ausencias.set(r.flatMap((x) => x.ausencias));
+      this.comisiones.set(r.flatMap((x) => x.comisiones ?? []));
     } catch (e) {
       if (turno === this.pedido) this.error.set(mensajeError(e) ?? 'Revisa tu conexión.');
     } finally {
@@ -275,6 +280,7 @@ export class InformeAsistencia {
         'Minutos tarde': f.r.minutosTarde,
         'Faltas sin justificar': f.r.faltas,
         Justificados: f.r.justificados,
+        'Comisión / fuera de oficina': f.r.comisiones,
         'Por aprobar': f.r.pendientes,
         'Asistencia %': f.r.asistencia === null ? '' : Math.floor(f.r.asistencia),
         'Puntualidad %': f.r.puntualidad === null ? '' : Math.floor(f.r.puntualidad),

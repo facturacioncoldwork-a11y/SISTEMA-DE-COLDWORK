@@ -34,7 +34,7 @@ export async function descargarInformeAsistencia(x: DatosInformePdf): Promise<vo
   doc.text(
     `Asistencia ${porciento(x.total.asistencia)} · Puntualidad ${porciento(x.total.puntualidad)} · ` +
       `${x.total.tardanzas} tardanzas (${x.total.minutosTarde} min) · ` +
-      `${x.total.faltas} faltas sin justificar · ${x.total.justificados} días justificados`,
+      `${x.total.faltas} faltas sin justificar · ${x.total.justificados} días justificados · ${x.total.comisiones} días en comisión`,
     14,
     28,
   );
@@ -48,7 +48,7 @@ export async function descargarInformeAsistencia(x: DatosInformePdf): Promise<vo
     margin: margen,
     styles: estilos,
     headStyles: cabecera,
-    head: [['Puesto', 'Trabajador', 'A tiempo', 'Tardanzas', 'Min. tarde', 'Faltas', 'Justificados', 'Horas', 'Asistencia', 'Puntualidad', 'Nivel']],
+    head: [['Puesto', 'Trabajador', 'A tiempo', 'Tardanzas', 'Min. tarde', 'Faltas', 'Justif.', 'Comisión', 'Horas', 'Asistencia', 'Puntualidad', 'Nivel']],
     body: x.filas.map((f) => [
       f.puesto ?? '—',
       f.nombre,
@@ -57,6 +57,7 @@ export async function descargarInformeAsistencia(x: DatosInformePdf): Promise<vo
       f.r.minutosTarde,
       f.r.faltas,
       f.r.justificados,
+      f.r.comisiones,
       aHoras(f.r.trabajados),
       porciento(f.r.asistencia),
       porciento(f.r.puntualidad),
@@ -64,7 +65,7 @@ export async function descargarInformeAsistencia(x: DatosInformePdf): Promise<vo
     ]),
   });
 
-  const conNovedad = x.filas.filter((f) => f.r.faltas || f.r.tardanzas || f.r.justificados);
+  const conNovedad = x.filas.filter((f) => f.r.faltas || f.r.tardanzas || f.r.justificados || f.r.comisiones);
   if (conNovedad.length) {
     const fechas = (f: FilaPdf, e: DiaInforme['estado']) =>
       f.dias
@@ -76,9 +77,9 @@ export async function descargarInformeAsistencia(x: DatosInformePdf): Promise<vo
       margin: margen,
       styles: estilos,
       headStyles: cabecera,
-      head: [['Trabajador', 'Días que faltó', 'Días que llegó tarde', 'Días justificados']],
-      body: conNovedad.map((f) => [f.nombre, fechas(f, 'falta'), fechas(f, 'tarde'), fechas(f, 'justificado')]),
-      columnStyles: { 0: { cellWidth: 50 } },
+      head: [['Trabajador', 'Días que faltó', 'Días que llegó tarde', 'Días justificados', 'Comisión / fuera de oficina']],
+      body: conNovedad.map((f) => [f.nombre, fechas(f, 'falta'), fechas(f, 'tarde'), fechas(f, 'justificado'), fechas(f, 'comision')]),
+      columnStyles: { 0: { cellWidth: 45 } },
     });
   }
 

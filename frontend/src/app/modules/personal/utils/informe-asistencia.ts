@@ -1,4 +1,4 @@
-import type { Ausencia, Horario, Justificacion, Marca } from '../models/personal.model';
+import type { Ausencia, Comision, Horario, Justificacion, Marca } from '../models/personal.model';
 import { esLaborable } from './feriados';
 import { aMinutos, resumenDia } from './horas';
 
@@ -9,9 +9,10 @@ import { aMinutos, resumenDia } from './horas';
  *  - Se cuenta desde la primera marca de cada persona: antes no trabajaba o no se usaba el sistema.
  *  - Domingos, feriados y (si la empresa no trabaja) sábados no son falta.
  *  - Descanso médico, vacaciones, permisos y licencias NO bajan la puntualidad.
+ *  - Comisión / trabajo fuera de oficina (planta, obra, viaje) cuenta como día trabajado, no como falta.
  *  - Una marca por aprobar no suma ni resta hasta que el supervisor la apruebe.
  */
-export type EstadoInforme = 'puntual' | 'tarde' | 'falta' | 'justificado' | 'pendiente' | 'libre' | 'nada';
+export type EstadoInforme = 'puntual' | 'tarde' | 'falta' | 'justificado' | 'comision' | 'pendiente' | 'libre' | 'nada';
 
 export interface PersonaInforme {
   id: string;
@@ -36,6 +37,8 @@ export interface ResumenPersona {
   minutosTarde: number;
   faltas: number;
   justificados: number;
+  /** Días de comisión / trabajo fuera de oficina (cuentan como trabajados, no como falta). */
+  comisiones: number;
   pendientes: number;
   /** Días que sí debía trabajar y ya se pueden evaluar. */
   evaluados: number;
@@ -75,12 +78,14 @@ export function diasPorPersona(
   personas: readonly PersonaInforme[],
   marcas: readonly Marca[],
   ausencias: readonly Ausencia[],
+  comisiones: readonly Comision[],
   desde: string,
   hasta: string,
   ctx: Contexto,
 ): Map<string, DiaInforme[]> {
   const marcaDe = new Map(marcas.map((m) => [`${m.trabajadorId}|${m.fecha}`, m]));
   const ausenciaDe = new Map(ausencias.map((a) => [`${a.trabajadorId}|${a.fecha}`, a]));
+  const comisionDe = new Map(comisiones.map((c) => [`${c.trabajadorId}|${c.fecha}`, c]));
   const primera = new Map<string, string>();
   const ultima = new Map<string, string>();
   for (const m of marcas) {
@@ -101,6 +106,7 @@ export function diasPorPersona(
         const base = { fecha, tardanza: 0, trabajados: 0 };
         const m = marcaDe.get(`${p.id}|${fecha}`);
         const a = ausenciaDe.get(`${p.id}|${fecha}`);
+        const c = comisionDe.get(`${p.id}|${fecha}`);
         const laborable = esLaborable(fecha, ctx.sabado);
         if (m?.entrada) {
           const r = resumenDia(m, ctx.horario);
@@ -113,6 +119,8 @@ export function diasPorPersona(
         if (fecha > ctx.hoy || fecha < inicio || fecha > fin) return { ...base, estado: 'nada' };
         if (!laborable) return { ...base, estado: 'libre' };
         if (a) return { ...base, estado: 'justificado', justificacion: a.tipo };
+        // Comisión / trabajo fuera de oficina: día trabajado, no es falta
+        if (c) return { ...base, estado: 'comision' };
         // Hoy todavía puede llegar
         if (fecha === ctx.hoy && ctx.ahoraMin <= limite) return { ...base, estado: 'nada' };
         return { ...base, estado: 'falta' };
@@ -134,6 +142,7 @@ export function resumir(dias: readonly DiaInforme[]): ResumenPersona {
     minutosTarde: dias.reduce((s, d) => s + d.tardanza, 0),
     faltas,
     justificados: n('justificado'),
+    comisiones: n('comision'),
     pendientes: n('pendiente'),
     evaluados,
     trabajados: dias.reduce((s, d) => s + d.trabajados, 0),

@@ -169,9 +169,19 @@
               {{ d.marca?.entrada ? 'Registrar salida' : 'Registrar entrada' }}
             </button>
           }
-          @if (!d.marca?.entrada && d.estado !== 'justificado' && d.estado !== 'futuro') {
+          @if (!d.marca?.entrada && d.estado !== 'justificado' && d.estado !== 'futuro' && d.estado !== 'comision') {
             <button type="button" class="lg-cta lg-cta--suave mini" (click)="abrirJustificar(p)">
               <i class="pi pi-file-check"></i> Justificar
+            </button>
+          }
+          @if (!d.marca?.entrada && d.estado !== 'justificado' && d.estado !== 'futuro' && d.estado !== 'comision') {
+            <button type="button" class="lg-cta lg-cta--suave mini" (click)="abrirComision(p)">
+              <i class="pi pi-send"></i> Comisión / viaje
+            </button>
+          }
+          @if (d.estado === 'comision') {
+            <button type="button" class="lg-cta lg-cta--suave mini" (click)="quitarComision(p)">
+              <i class="pi pi-times"></i> Quitar comisión
             </button>
           }
         </div>
@@ -325,6 +335,51 @@
     </button>
     <button type="button" class="lg-cta" (click)="justificar()" [disabled]="guardando()">
       <i [class]="guardando() ? 'pi pi-spin pi-spinner' : 'pi pi-check'"></i> Justificar
+    </button>
+  </div>
+</p-dialog>
+
+<!-- Diálogo: comisión / trabajo fuera de oficina -->
+<p-dialog
+  [visible]="!!comisionPara()"
+  (visibleChange)="!$event && comisionPara.set(null)"
+  [modal]="true"
+  [header]="'Comisión de ' + (comisionPara()?.nombre ?? '')"
+  [style]="{ width: 'min(32rem, 94vw)' }"
+>
+  <p class="ayuda-dlg">
+    Para cuando trabaja <b>fuera de la oficina</b> (en planta, en obra o de viaje) y no marca cada
+    día. Esos días cuentan como <b>trabajados</b>, no como falta, y no bajan su puntualidad.
+  </p>
+  <div class="fechas-com">
+    <div>
+      <label for="com-desde">Desde</label>
+      <input id="com-desde" type="date" class="campo" [ngModel]="comDesde()" (ngModelChange)="comDesde.set($event)" [max]="comHasta()" />
+    </div>
+    <div>
+      <label for="com-hasta">Hasta</label>
+      <input id="com-hasta" type="date" class="campo" [ngModel]="comHasta()" (ngModelChange)="comHasta.set($event)" [min]="comDesde()" />
+    </div>
+  </div>
+  <label for="com-destino">Destino <small>(opcional: planta, ciudad, obra del cliente…)</small></label>
+  <input
+    id="com-destino"
+    type="text"
+    class="campo"
+    maxlength="120"
+    placeholder="Ej.: Montaje en planta del cliente (Arequipa)"
+    [ngModel]="comDestino()"
+    (ngModelChange)="comDestino.set($event)"
+  />
+  @if (error(); as e) {
+    <p class="error"><i class="pi pi-exclamation-circle"></i> {{ e }}</p>
+  }
+  <div class="lg-pie-dialogo">
+    <button type="button" class="lg-cta lg-cta--suave" (click)="comisionPara.set(null)">
+      Cancelar
+    </button>
+    <button type="button" class="lg-cta" (click)="registrarComision()" [disabled]="guardando()">
+      <i [class]="guardando() ? 'pi pi-spin pi-spinner' : 'pi pi-send'"></i> Registrar comisión
     </button>
   </div>
 </p-dialog>

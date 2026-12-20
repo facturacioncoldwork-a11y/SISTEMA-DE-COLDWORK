@@ -2,7 +2,7 @@ import { Body, Controller, Get, Headers, HttpCode, Param, ParseUUIDPipe, Post, P
 import { ApiBearerAuth, ApiHeader, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Empresa, Publica, RequiereEmpresa, Usuario, type EmpresaActual, type UsuarioActual } from '../../../common/index.js';
-import { AusenciaDto, HorarioDto, MarcaManualDto, MarcarDto, TabletaDto } from '../dto/asistencia.dto.js';
+import { AusenciaDto, ComisionDto, HorarioDto, MarcaManualDto, MarcarDto, QuitarComisionDto, TabletaDto } from '../dto/asistencia.dto.js';
 import { AsistenciaService } from '../services/asistencia.service.js';
 
 /**
@@ -63,6 +63,18 @@ export class AsistenciaController {
   @HttpCode(204)
   registrarAusencia(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual, @Body() dto: AusenciaDto) {
     return this.asistencia.registrarAusencia(u, e, dto);
+  }
+
+  /** Comisión / trabajo fuera de oficina para un rango de fechas (solo dueño o Personal). */
+  @Post('comisiones')
+  registrarComision(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual, @Body() dto: ComisionDto) {
+    return this.asistencia.registrarComision(u, e, dto);
+  }
+
+  @Post('comisiones/quitar')
+  @HttpCode(204)
+  quitarComision(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual, @Body() dto: QuitarComisionDto) {
+    return this.asistencia.quitarComision(u, e, dto);
   }
 
   // ─── Tabletas de la oficina (solo dueño o encargado de asistencia) ──

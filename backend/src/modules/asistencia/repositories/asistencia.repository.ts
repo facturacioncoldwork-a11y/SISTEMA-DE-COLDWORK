@@ -84,6 +84,44 @@ export class AsistenciaRepository {
     );
   }
 
+  async comisiones(token: string, empresaId: string, desde: string, hasta: string): Promise<Fila[]> {
+    return todasLasFilas<Fila>(
+      (de, a) =>
+        this.db(token)
+          .from('asistencia_comisiones')
+          .select('id, usuario_id, fecha, destino')
+          .eq('empresa_id', empresaId)
+          .gte('fecha', desde)
+          .lte('fecha', hasta)
+          .order('fecha', { ascending: false })
+          .order('id')
+          .range(de, a),
+      50_000,
+    );
+  }
+
+  async registrarComision(
+    token: string,
+    empresaId: string,
+    c: { usuarioId: string; desde: string; hasta: string; destino?: string },
+  ): Promise<number> {
+    return datosOError(
+      await this.db(token).rpc('asis_registrar_comision', {
+        p_empresa: empresaId,
+        p_usuario: c.usuarioId,
+        p_desde: c.desde,
+        p_hasta: c.hasta,
+        p_destino: c.destino ?? null,
+      }),
+    ) as number;
+  }
+
+  async quitarComision(token: string, empresaId: string, usuarioId: string, fecha: string): Promise<void> {
+    datosOError(
+      await this.db(token).rpc('asis_quitar_comision', { p_empresa: empresaId, p_usuario: usuarioId, p_fecha: fecha }),
+    );
+  }
+
   async marcar(token: string, empresaId: string, datos: unknown): Promise<Fila> {
     return datosOError(await this.db(token).rpc('asis_marcar', { p_empresa: empresaId, p_datos: datos })) as Fila;
   }

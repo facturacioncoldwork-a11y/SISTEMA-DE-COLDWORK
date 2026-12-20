@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Area, Rol, type EmpresaActual, type UsuarioActual } from '../../../common/index.js';
 import { FECHA } from '../../finanzas/services/finanzas.service.js';
-import type { AusenciaDto, HorarioDto, MarcaManualDto, MarcarDto } from '../dto/asistencia.dto.js';
+import type { AusenciaDto, ComisionDto, HorarioDto, MarcaManualDto, MarcarDto, QuitarComisionDto } from '../dto/asistencia.dto.js';
 import { AsistenciaRepository } from '../repositories/asistencia.repository.js';
 
 type Fila = Record<string, unknown>;
@@ -70,11 +70,12 @@ export class AsistenciaService {
 
   async marcas(u: UsuarioActual, e: EmpresaActual, desde: string, hasta: string) {
     validarRango(desde, hasta);
-    const [marcas, ausencias] = await Promise.all([
+    const [marcas, ausencias, comisiones] = await Promise.all([
       this.repo.marcas(u.token, e.id, desde, hasta),
       this.repo.ausencias(u.token, e.id, desde, hasta),
+      this.repo.comisiones(u.token, e.id, desde, hasta),
     ]);
-    return { marcas: marcas.map(aMarca), ausencias: ausencias.map(aAusencia) };
+    return { marcas: marcas.map(aMarca), ausencias: ausencias.map(aAusencia), comisiones: comisiones.map(aComision) };
   }
 
   async marcar(u: UsuarioActual, e: EmpresaActual, dto: MarcarDto) {
@@ -131,6 +132,30 @@ export class AsistenciaService {
     if (!FECHA.test(dto.fecha)) throw new BadRequestException('Fecha inválida');
     return this.repo.registrarAusencia(u.token, e.id, dto);
   }
+
+  async registrarComision(u: UsuarioActual, e: EmpresaActual, dto: ComisionDto) {
+    if (!FECHA.test(dto.desde) || !FECHA.test(dto.hasta)) throw new BadRequestException('Fecha inválida');
+    if (dto.desde > dto.hasta) throw new BadRequestException('La fecha inicial es mayor que la final');
+    if ((Date.parse(dto.hasta) - Date.parse(dto.desde)) / 86_400_000 > 92) {
+      throw new BadRequestException('La comisión no puede pasar de 3 meses de una vez');
+    }
+    const dias = await this.repo.registrarComision(u.token, e.id, dto);
+    return { dias };
+  }
+
+  quitarComision(u: UsuarioActual, e: EmpresaActual, dto: QuitarComisionDto) {
+    if (!FECHA.test(dto.fecha)) throw new BadRequestException('Fecha inválida');
+    return this.repo.quitarComision(u.token, e.id, dto.usuarioId, dto.fecha);
+  }
+}
+
+function aComision(f: Fila) {
+  return {
+    id: txt(f['id']),
+    trabajadorId: txt(f['usuario_id']),
+    fecha: txt(f['fecha']),
+    destino: f['destino'] ? txt(f['destino']) : undefined,
+  };
 }
 
 export function aMarca(f: Fila) {

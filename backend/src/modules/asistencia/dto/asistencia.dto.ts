@@ -86,6 +86,26 @@ export class AusenciaDto {
   @ApiPropertyOptional() @IsOptional() @Transform(recortar) @IsString() @MaxLength(300) sustento?: string;
 }
 
+/** Comisión / trabajo fuera de oficina para un rango de fechas. */
+export class ComisionDto {
+  @ApiProperty() @IsUUID() usuarioId!: string;
+  @ApiProperty({ example: '2026-12-01' }) @Matches(/^\d{4}-\d{2}-\d{2}$/) desde!: string;
+  @ApiProperty({ example: '2026-12-05' }) @Matches(/^\d{4}-\d{2}-\d{2}$/) hasta!: string;
+
+  @ApiPropertyOptional({ example: 'Montaje en planta del cliente (Arequipa)' })
+  @IsOptional()
+  @Transform(recortar)
+  @IsString()
+  @MaxLength(120)
+  destino?: string;
+}
+
+/** Quitar la comisión de un día. */
+export class QuitarComisionDto {
+  @ApiProperty() @IsUUID() usuarioId!: string;
+  @ApiProperty({ example: '2026-12-03' }) @Matches(/^\d{4}-\d{2}-\d{2}$/) fecha!: string;
+}
+
 export class TabletaDto {
   @ApiProperty({ example: 'Tablet de la entrada' })
   @IsString()

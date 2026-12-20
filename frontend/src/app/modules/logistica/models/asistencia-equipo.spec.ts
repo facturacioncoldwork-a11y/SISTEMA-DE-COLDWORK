@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Ausencia, Horario, Marca } from '../../personal/models/personal.model';
+import type { Ausencia, Comision, Horario, Marca } from '../../personal/models/personal.model';
 import { diaDe, diasDelMes, esDescanso, iniciales, totalesDe } from './asistencia-equipo';
 
 const horario: Horario = {
@@ -27,8 +27,8 @@ const marca = (fecha: string, entrada: string, salida?: string, pendiente = fals
   salidaEnCampo: false,
 });
 const HOY = '2026-11-26'; // jueves
-const dia = (fecha: string, marcas: Marca[] = [], aus: Ausencia[] = [], ahora = 15 * 60) =>
-  diaDe('ana', fecha, marcas, aus, horario, HOY, ahora);
+const dia = (fecha: string, marcas: Marca[] = [], aus: Ausencia[] = [], ahora = 15 * 60, com: Comision[] = []) =>
+  diaDe('ana', fecha, marcas, aus, com, horario, HOY, ahora);
 
 describe('asistencia del equipo de logística', () => {
   it('a tiempo dentro de la tolerancia y con horas trabajadas', () => {
@@ -60,6 +60,13 @@ describe('asistencia del equipo de logística', () => {
   });
   it('hoy con entrada y sin salida: sigue trabajando', () => {
     expect(dia(HOY, [marca(HOY, '07:58')]).trabajando).toBe(true);
+  });
+  it('comisión: día trabajado fuera de oficina (no es falta) y cuenta como asistencia', () => {
+    const com: Comision[] = [{ id: 'c1', trabajadorId: 'ana', fecha: '2026-11-25', destino: 'Planta' }];
+    const d = dia('2026-11-25', [], [], 9 * 60, com);
+    expect(d.estado).toBe('comision');
+    expect(d.comision?.destino).toBe('Planta');
+    expect(totalesDe([d])).toMatchObject({ asistencias: 1, comisiones: 1, faltas: 0 });
   });
   it('totales del mes', () => {
     const t = totalesDe([

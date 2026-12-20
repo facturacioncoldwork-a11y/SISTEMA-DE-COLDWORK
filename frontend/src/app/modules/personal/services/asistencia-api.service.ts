@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { ApiService } from '../../../core/api/services/api.service';
-import type { Ausencia, Justificacion, Marca, ResultadoMarca } from '../models/personal.model';
+import type { Ausencia, Comision, Justificacion, Marca, ResultadoMarca } from '../models/personal.model';
 
 /** Horario tal como lo envía y recibe la API. */
 export interface HorarioApi {
@@ -39,7 +39,9 @@ export class AsistenciaApi {
     return this.api.put<void>('/asistencia/horario', h);
   }
   marcas(desde: string, hasta: string) {
-    return this.api.get<{ marcas: Marca[]; ausencias: Ausencia[] }>(`/asistencia/marcas?desde=${desde}&hasta=${hasta}`);
+    return this.api.get<{ marcas: Marca[]; ausencias: Ausencia[]; comisiones: Comision[] }>(
+      `/asistencia/marcas?desde=${desde}&hasta=${hasta}`,
+    );
   }
   marcar(datos: { metodo: 'gps' | 'codigo' | 'declarada'; lat?: number; lng?: number; codigo?: string; hora?: string; motivo?: string }) {
     return this.api.post<ResultadoMarca>('/asistencia/marcar', datos);
@@ -64,5 +66,11 @@ export class AsistenciaApi {
   }
   registrarAusencia(usuarioId: string, fecha: string, tipo: Justificacion, sustento?: string) {
     return this.api.post<void>('/asistencia/ausencias', { usuarioId, fecha, tipo, sustento });
+  }
+  registrarComision(usuarioId: string, desde: string, hasta: string, destino?: string) {
+    return this.api.post<{ dias: number }>('/asistencia/comisiones', { usuarioId, desde, hasta, destino });
+  }
+  quitarComision(usuarioId: string, fecha: string) {
+    return this.api.post<void>('/asistencia/comisiones/quitar', { usuarioId, fecha });
   }
 }

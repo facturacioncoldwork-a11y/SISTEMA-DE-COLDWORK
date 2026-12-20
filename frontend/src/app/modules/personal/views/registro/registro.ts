@@ -60,6 +60,7 @@ import { aHoras, resumenDia } from '../../utils/horas';
                   <td>
                     @if (x.falta) { <span class="lg-chip agotado">Falta</span> }
                     @if (x.justificado) { <span class="lg-chip sin-punto">Justificado</span> }
+                    @if (x.comision) { <span class="lg-chip ok">Comisión / fuera de oficina</span> }
                     @if (x.tarde) { <span class="lg-chip bajo">Tarde {{ x.tarde }} min</span> }
                     @if (x.extra) { <span class="lg-chip ok">+{{ x.extra }} extra</span> }
                   </td>
@@ -114,6 +115,11 @@ export class Registro {
     return this.sim.ausencias().some((a) => a.trabajadorId === id && a.fecha === fecha);
   }
 
+  /** Comisión / trabajo fuera de oficina: día trabajado, no es falta. */
+  private comision(id: string, fecha: string) {
+    return this.sim.comisiones().some((c) => c.trabajadorId === id && c.fecha === fecha);
+  }
+
   protected readonly filas = computed(() => {
     const h = this.sim.horario();
     const marcas = this.sim.marcas();
@@ -123,7 +129,7 @@ export class Registro {
       for (const f of this.fechas()) {
         const m = suyas.find((x) => x.fecha === f);
         if (!m) {
-          if (f !== hoy() && !this.justificado(t.id, f)) acc.faltas++;
+          if (f !== hoy() && !this.justificado(t.id, f) && !this.comision(t.id, f)) acc.faltas++;
           continue;
         }
         const r = resumenDia(m, h);
@@ -166,8 +172,9 @@ export class Registro {
         entrada: m?.entrada,
         salida: m?.salida,
         horas: r && m?.salida ? aHoras(r.trabajados) : '—',
-        falta: !m && fecha !== hoy() && !this.justificado(t.id, fecha),
-        justificado: !m && this.justificado(t.id, fecha),
+        falta: !m && fecha !== hoy() && !this.justificado(t.id, fecha) && !this.comision(t.id, fecha),
+        justificado: !m && !this.comision(t.id, fecha) && this.justificado(t.id, fecha),
+        comision: !m && this.comision(t.id, fecha),
         tarde: r?.tardanza ?? 0,
         extra: r && r.extra25 + r.extra35 ? aHoras(r.extra25 + r.extra35) : '',
       };

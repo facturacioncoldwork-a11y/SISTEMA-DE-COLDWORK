@@ -1,4 +1,4 @@
-import type { Ausencia, Horario, Justificacion, Marca } from '../../personal/models/personal.model';
+import type { Ausencia, Comision, Horario, Justificacion, Marca } from '../../personal/models/personal.model';
 import { esLaborable } from '../../personal/utils/feriados';
 import { aMinutos, resumenDia } from '../../personal/utils/horas';
 
@@ -12,6 +12,7 @@ export type EstadoDia =
   | 'tarde'
   | 'pendiente'
   | 'justificado'
+  | 'comision'
   | 'falta'
   | 'por_llegar'
   | 'descanso'
@@ -22,6 +23,7 @@ export const ESTADOS: Record<EstadoDia, { nombre: string; color: string; icono: 
   tarde: { nombre: 'Tardanza', color: '#d97706', icono: 'pi pi-clock' },
   pendiente: { nombre: 'Por aprobar', color: '#7c3aed', icono: 'pi pi-hourglass' },
   justificado: { nombre: 'Justificado', color: '#0284c7', icono: 'pi pi-file-check' },
+  comision: { nombre: 'Comisión / fuera de oficina', color: '#0d9488', icono: 'pi pi-send' },
   falta: { nombre: 'Falta', color: '#dc2626', icono: 'pi pi-times-circle' },
   por_llegar: { nombre: 'Aún no llega', color: '#64748b', icono: 'pi pi-stopwatch' },
   descanso: { nombre: 'Descanso', color: '#94a3b8', icono: 'pi pi-moon' },
@@ -39,6 +41,7 @@ export interface DiaPersona {
   estado: EstadoDia;
   marca?: Marca;
   ausencia?: Ausencia;
+  comision?: Comision;
   /** Minutos tarde (0 si llegó a tiempo). */
   tardanza: number;
   /** Minutos trabajados (sin refrigerio); 0 si aún no marca salida. */
@@ -57,6 +60,7 @@ export function diaDe(
   fecha: string,
   marcas: readonly Marca[],
   ausencias: readonly Ausencia[],
+  comisiones: readonly Comision[],
   horario: Horario,
   hoy: string,
   ahoraMin: number,
@@ -65,15 +69,18 @@ export function diaDe(
   const vacio = { tardanza: 0, trabajados: 0, trabajando: false };
   if (fecha > hoy) return { estado: 'futuro', ...vacio };
   const ausencia = ausencias.find((a) => a.trabajadorId === trabajadorId && a.fecha === fecha);
+  const comision = comisiones.find((c) => c.trabajadorId === trabajadorId && c.fecha === fecha);
   const marca = marcas.find((m) => m.trabajadorId === trabajadorId && m.fecha === fecha);
   if (marca?.entrada) {
     const r = resumenDia(marca, horario);
     const trabajando = fecha === hoy && !marca.salida;
     const estado: EstadoDia = marca.pendiente ? 'pendiente' : r.tardanza > 0 ? 'tarde' : 'puntual';
-    return { estado, marca, ausencia, tardanza: r.tardanza, trabajados: r.trabajados, trabajando };
+    return { estado, marca, ausencia, comision, tardanza: r.tardanza, trabajados: r.trabajados, trabajando };
   }
   if (ausencia) return { estado: 'justificado', ausencia, ...vacio };
   if (esDescanso(fecha, sabado)) return { estado: 'descanso', ...vacio };
+  // Comisión / trabajo fuera de oficina: día trabajado, no es falta
+  if (comision) return { estado: 'comision', comision, ...vacio };
   if (fecha === hoy && ahoraMin <= aMinutos(horario.entrada) + horario.tolerancia) {
     return { estado: 'por_llegar', ...vacio };
   }
@@ -86,6 +93,7 @@ export interface Totales {
   minutosTarde: number;
   faltas: number;
   justificados: number;
+  comisiones: number;
   minutosTrabajados: number;
 }
 
@@ -96,16 +104,19 @@ export function totalesDe(dias: readonly DiaPersona[]): Totales {
     minutosTarde: 0,
     faltas: 0,
     justificados: 0,
+    comisiones: 0,
     minutosTrabajados: 0,
   };
   for (const d of dias) {
-    if (d.estado === 'puntual' || d.estado === 'tarde' || d.estado === 'pendiente') t.asistencias++;
+    // Comisión = día trabajado fuera de oficina: cuenta como asistencia
+    if (d.estado === 'puntual' || d.estado === 'tarde' || d.estado === 'pendiente' || d.estado === 'comision') t.asistencias++;
     if (d.estado === 'tarde') {
       t.tardanzas++;
       t.minutosTarde += d.tardanza;
     }
     if (d.estado === 'falta') t.faltas++;
     if (d.estado === 'justificado') t.justificados++;
+    if (d.estado === 'comision') t.comisiones++;
     t.minutosTrabajados += d.trabajados;
   }
   return t;

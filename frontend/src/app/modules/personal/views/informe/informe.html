@@ -188,6 +188,12 @@
               <h5>Justificados ({{ x.justificados.length }})</h5>
               @for (p of x.justificados; track p.id) {<p>{{ p.nombre }} <small>{{ texto(p.d) }}</small></p>} @empty {<p class="nadie">Nadie</p>}
             </div>
+            @if (x.comisiones.length) {
+              <div>
+                <h5>Comisión / fuera de oficina ({{ x.comisiones.length }})</h5>
+                @for (p of x.comisiones; track p.id) {<p>{{ p.nombre }} <small>Trabajó fuera de la oficina</small></p>}
+              </div>
+            }
             <div>
               <h5>A tiempo ({{ x.puntuales.length }})</h5>
               @for (p of x.puntuales; track p.id) {<p>{{ p.nombre }} <small>{{ p.d.entrada }}</small></p>} @empty {<p class="nadie">Nadie</p>}
