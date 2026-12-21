@@ -483,6 +483,159 @@
   }
 }
 
+// ─── Descripción por áreas ───────────────────────────────────────
+.ayuda {
+  margin: 0 0 0.5rem;
+  font-size: 0.78rem;
+  color: var(--lg-muted);
+}
+
+.areas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-bottom: 0.6rem;
+}
+
+.area {
+  border: 1px solid var(--lg-line);
+  border-radius: 0.7rem;
+  padding: 0.6rem;
+
+  &__top {
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+    margin-bottom: 0.4rem;
+  }
+
+  &__nombre {
+    flex: 1;
+    padding: 0.45rem 0.6rem;
+    border: 1px solid var(--lg-line);
+    border-radius: 0.5rem;
+    font: inherit;
+    font-weight: 600;
+    color: var(--lg-ink);
+  }
+
+  textarea {
+    width: 100%;
+    padding: 0.5rem 0.6rem;
+    border: 1px solid var(--lg-line);
+    border-radius: 0.5rem;
+    font: inherit;
+    font-size: 0.9rem;
+    color: var(--lg-ink);
+    resize: vertical;
+  }
+}
+
+.area-chips,
+.cuadro-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.8rem;
+}
+
+.chip {
+  border: 1px solid var(--lg-line);
+  background: transparent;
+  color: var(--lg-ink);
+  border-radius: 999px;
+  padding: 0.3rem 0.7rem;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--lg-primario, #0a408c);
+    color: var(--lg-primario, #0a408c);
+  }
+}
+
+// ─── Cuadros técnicos ─────────────────────────────────────────────
+.cuadros {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  margin-bottom: 0.6rem;
+}
+
+.cuadro {
+  border: 1px solid var(--lg-line);
+  border-radius: 0.7rem;
+  padding: 0.6rem;
+
+  &__top {
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+    margin-bottom: 0.4rem;
+  }
+
+  &__titulo {
+    flex: 1;
+    padding: 0.4rem 0.55rem;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    font: inherit;
+    font-weight: 600;
+    color: var(--lg-ink);
+
+    &:hover,
+    &:focus {
+      border-color: var(--lg-line);
+    }
+  }
+
+  &__scroll {
+    overflow-x: auto;
+  }
+
+  &__tabla {
+    width: 100%;
+    border-collapse: collapse;
+
+    th,
+    td {
+      border: 1px solid var(--lg-line);
+      padding: 0;
+      text-align: left;
+    }
+
+    th {
+      padding: 0.35rem 0.5rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--lg-muted);
+      background: var(--lg-soft);
+      white-space: nowrap;
+    }
+
+    td input {
+      width: 100%;
+      min-width: 5rem;
+      border: 0;
+      background: transparent;
+      padding: 0.4rem 0.5rem;
+      font: inherit;
+      font-size: 0.85rem;
+      color: var(--lg-ink);
+    }
+
+    .acc {
+      width: 2rem;
+      text-align: center;
+    }
+  }
+}
+
+.fila-mas {
+  margin-top: 0.4rem;
+}
+
 // ─── Impresión: informe en formato de la empresa ─────────────────
 @media print {
   .impreso {

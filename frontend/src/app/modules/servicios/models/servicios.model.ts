@@ -51,12 +51,38 @@ export interface Foto {
   nota: string;
 }
 
+/**
+ * Un área del trabajo (Cámara de embarque, Sala de máquinas, Túnel, Taller…) con sus pasos.
+ * `detalle` es texto libre: una línea = un paso (igual que el informe en Word).
+ */
+export interface AreaTrabajo {
+  id: string;
+  nombre: string;
+  detalle: string;
+}
+
+/**
+ * Cuadro técnico (megado/aislamiento, resistencias, amperaje/voltaje…). Rejilla simple:
+ * encabezados fijos y filas que el técnico llena. Se dibuja como tabla alineada en el PDF.
+ */
+export interface CuadroTecnico {
+  id: string;
+  titulo: string;
+  columnas: string[];
+  filas: string[][];
+}
+
 export interface Informe {
   /** Análisis de Trabajo Seguro antes de empezar (Ley 29783 de Seguridad y Salud en el Trabajo). */
   ats: Record<string, boolean>;
   mediciones: Medicion[];
   diagnostico: string;
+  /** Pasos generales del trabajo (texto libre). Para el detalle por áreas se usa `areas`. */
   trabajos: string;
+  /** Descripción del trabajo agrupada por áreas (formato del informe COLD WORK). */
+  areas?: AreaTrabajo[];
+  /** Cuadros técnicos opcionales (megado/aislamiento, resistencias, amperaje). */
+  cuadros?: CuadroTecnico[];
   repuestos: RepuestoUsado[];
   /** Refrigerante cargado o recuperado (control por el Protocolo de Montreal). */
   gasCargadoKg: number | null;

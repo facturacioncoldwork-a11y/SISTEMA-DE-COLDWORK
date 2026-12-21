@@ -4,11 +4,13 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { map } from 'rxjs';
+import { mensajeError } from '../../../../core/api/errores';
 import { EmpresaActualService } from '../../../../core/empresa/services/empresa-actual.service';
 import { Firma } from '../../components/firma/firma';
-import { ATS, ESTADOS_ORDEN, MEDICIONES, PRIORIDADES, TIPOS_SERVICIO } from '../../data/catalogos';
-import type { Foto, Informe, SeccionInforme } from '../../models/servicios.model';
+import { AREAS_SUGERIDAS, ATS, CUADROS_PRESET, ESTADOS_ORDEN, MEDICIONES, PRIORIDADES, TIPOS_SERVICIO } from '../../data/catalogos';
+import type { AreaTrabajo, CuadroTecnico, Foto, Informe, SeccionInforme } from '../../models/servicios.model';
 import { FotosService } from '../../services/fotos.service';
+import { IaApi } from '../../services/ia-api.service';
 import { ExpedientesStore } from '../../services/expedientes-store.service';
 import { ServiciosStore } from '../../services/servicios-store.service';
 
@@ -30,6 +32,7 @@ export class InformeTecnico {
   protected readonly sim = inject(ServiciosStore);
   protected readonly empresa = inject(EmpresaActualService);
   private readonly fotos = inject(FotosService);
+  private readonly ia = inject(IaApi);
   private readonly expedientes = inject(ExpedientesStore);
 
   constructor() {
@@ -118,6 +121,70 @@ export class InformeTecnico {
 
   protected quitarRepuesto(i: number) {
     this.cambiar({ repuestos: this.inf()!.repuestos.filter((_, j) => j !== i) });
+  }
+
+  // ── Descripción por áreas (Cámara, Sala de máquinas, Túnel…) ──
+  protected readonly areasSugeridas = AREAS_SUGERIDAS;
+  protected readonly areas = computed<AreaTrabajo[]>(() => this.inf()?.areas ?? []);
+
+  protected agregarArea(nombre = '') {
+    this.cambiar({ areas: [...this.areas(), { id: crypto.randomUUID(), nombre, detalle: '' }] });
+  }
+  protected cambiarArea(id: string, cambios: Partial<AreaTrabajo>) {
+    this.cambiar({ areas: this.areas().map((a) => (a.id === id ? { ...a, ...cambios } : a)) });
+  }
+  protected quitarArea(id: string) {
+    this.cambiar({ areas: this.areas().filter((a) => a.id !== id) });
+  }
+
+  /** Pasa a limpio las notas del área con IA (una acción por línea). */
+  protected readonly ordenandoArea = signal<string | null>(null);
+  protected async ordenarArea(a: AreaTrabajo) {
+    if (this.cerrada() || !a.detalle.trim()) return;
+    this.ordenandoArea.set(a.id);
+    try {
+      const r = await this.ia.ordenarTexto(a.detalle);
+      if (r.texto.trim()) this.cambiarArea(a.id, { detalle: r.texto });
+    } catch (e) {
+      this.avisos.add({ severity: 'error', summary: 'No se pudo ordenar con IA', detail: mensajeError(e) ?? 'Inténtalo de nuevo.', life: 5000 });
+    } finally {
+      this.ordenandoArea.set(null);
+    }
+  }
+
+  // ── Cuadros técnicos (megado/aislamiento, resistencias, amperaje, voltaje) ──
+  protected readonly cuadrosPreset = CUADROS_PRESET;
+  protected readonly cuadros = computed<CuadroTecnico[]>(() => this.inf()?.cuadros ?? []);
+
+  protected agregarCuadro(preset: (typeof CUADROS_PRESET)[number]) {
+    const nuevo: CuadroTecnico = {
+      id: crypto.randomUUID(),
+      titulo: preset.titulo,
+      columnas: [...preset.columnas],
+      filas: [preset.columnas.map(() => '')],
+    };
+    this.cambiar({ cuadros: [...this.cuadros(), nuevo] });
+  }
+  private mapCuadro(id: string, fn: (c: CuadroTecnico) => CuadroTecnico) {
+    this.cambiar({ cuadros: this.cuadros().map((c) => (c.id === id ? fn(c) : c)) });
+  }
+  protected cambiarTituloCuadro(id: string, titulo: string) {
+    this.mapCuadro(id, (c) => ({ ...c, titulo: titulo.slice(0, 80) }));
+  }
+  protected cambiarCelda(id: string, fila: number, col: number, valor: string) {
+    this.mapCuadro(id, (c) => ({
+      ...c,
+      filas: c.filas.map((f, i) => (i === fila ? f.map((v, j) => (j === col ? valor.slice(0, 60) : v)) : f)),
+    }));
+  }
+  protected agregarFila(id: string) {
+    this.mapCuadro(id, (c) => ({ ...c, filas: [...c.filas, c.columnas.map(() => '')] }));
+  }
+  protected quitarFila(id: string, fila: number) {
+    this.mapCuadro(id, (c) => ({ ...c, filas: c.filas.filter((_, i) => i !== fila) }));
+  }
+  protected quitarCuadro(id: string) {
+    this.cambiar({ cuadros: this.cuadros().filter((c) => c.id !== id) });
   }
 
   protected readonly subiendo = signal(0);

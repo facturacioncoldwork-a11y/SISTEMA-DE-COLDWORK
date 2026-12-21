@@ -169,6 +169,8 @@ export function informeVacio(): Informe {
     repuestos: [],
     gasCargadoKg: null,
     gasRecuperadoKg: null,
+    areas: [],
+    cuadros: [],
     fotos: [],
     recomendaciones: '',
     equipoOperativo: null,

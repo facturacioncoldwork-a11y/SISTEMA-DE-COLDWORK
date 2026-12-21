@@ -108,6 +108,17 @@ export async function descargarInformePdf(d: DatosInformePdf): Promise<void> {
     });
     y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 5;
   };
+  const subtitulo = (texto: string) => {
+    bajarDeTitulo();
+    if (y > H - 24) {
+      doc.addPage();
+      y = 18;
+    }
+    doc.setFont('helvetica', 'bold').setFontSize(8.8).setTextColor(...AZUL).text(texto, M + 2, y);
+    doc.setTextColor(0, 0, 0);
+    y += 5;
+    pegadoATitulo = false;
+  };
   const parrafo = (texto: string) => {
     bajarDeTitulo();
     const lineas = doc.setFont('helvetica', 'normal').setFontSize(8.8).splitTextToSize(texto || '—', W - 2 * M - 4);
@@ -183,7 +194,25 @@ export async function descargarInformePdf(d: DatosInformePdf): Promise<void> {
 
   // ── 4. Trabajos realizados ────────────────────────────────────
   titulo('4. TRABAJOS REALIZADOS');
-  lista(i.trabajos);
+  const areas = (i.areas ?? []).filter((a) => a.nombre.trim() || a.detalle.trim());
+  if (areas.length) {
+    areas.forEach((a) => {
+      subtitulo(a.nombre.trim() || 'Área');
+      lista(a.detalle);
+    });
+    if (i.trabajos.trim()) {
+      subtitulo('Notas generales');
+      lista(i.trabajos);
+    }
+  } else {
+    lista(i.trabajos);
+  }
+  // Cuadros técnicos (megado/aislamiento, resistencias, amperaje…): solo los que tengan algún dato
+  for (const c of i.cuadros ?? []) {
+    if (!c.filas.some((f) => f.some((v) => v.trim()))) continue;
+    subtitulo(c.titulo.trim() || 'Cuadro técnico');
+    tabla(c.filas, c.columnas);
+  }
   if (i.repuestos.length) tabla(i.repuestos.map((r, n) => [n + 1, r.descripcion, `${r.cantidad} ${r.unidad}`]), ['N.°', 'Repuesto / material', 'Cantidad'], { 0: 12, 2: 28 });
   tabla(
     [

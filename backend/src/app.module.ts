@@ -18,6 +18,7 @@ import { PreciosModule } from './modules/precios/precios.module.js';
 import { RendicionesModule } from './modules/rendiciones/rendiciones.module.js';
 import { TransferenciasModule } from './modules/transferencias/transferencias.module.js';
 import { SunatModule } from './modules/sunat/sunat.module.js';
+import { IaModule } from './modules/ia/ia.module.js';
 import { TipoCambioModule } from './modules/tipo-cambio/tipo-cambio.module.js';
 
 /**
@@ -81,6 +82,7 @@ import { TipoCambioModule } from './modules/tipo-cambio/tipo-cambio.module.js';
     RendicionesModule,
     TransferenciasModule,
     SunatModule,
+    IaModule,
     TipoCambioModule,
   ],
 })

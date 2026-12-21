@@ -123,10 +123,44 @@
           <p>Qué se hizo, repuestos usados y refrigerante</p>
         </div>
       </div>
+      <span class="lbl">Descripción por áreas</span>
+      <p class="ayuda no-imprimir">Una línea = un paso. Agrega un área (Cámara, Sala de máquinas…) y escribe lo que se hizo ahí.</p>
+      <div class="areas">
+        @for (a of areas(); track a.id) {
+          <div class="area">
+            <div class="area__top">
+              <input class="area__nombre" type="text" [value]="a.nombre" [disabled]="cerrada()" placeholder="Nombre del área"
+                     (input)="cambiarArea(a.id, { nombre: $any($event.target).value })" list="areas-sugeridas" />
+              @if (!cerrada()) {
+                <button type="button" class="icono no-imprimir" (click)="ordenarArea(a)" [disabled]="ordenandoArea() === a.id || !a.detalle.trim()" title="Ordenar las notas con IA" aria-label="Ordenar con IA">
+                  <i [class]="ordenandoArea() === a.id ? 'pi pi-spin pi-spinner' : 'pi pi-sparkles'"></i>
+                </button>
+                <button type="button" class="icono no-imprimir" (click)="quitarArea(a.id)" aria-label="Quitar área"><i class="pi pi-trash"></i></button>
+              }
+            </div>
+            <textarea rows="3" [value]="a.detalle" [disabled]="cerrada()" placeholder="Paso a paso de lo que se hizo en esta área"
+                      (input)="cambiarArea(a.id, { detalle: $any($event.target).value })"></textarea>
+          </div>
+        } @empty {
+          <p class="vacio">Aún no hay áreas. Agrega la primera.</p>
+        }
+      </div>
+      @if (!cerrada()) {
+        <datalist id="areas-sugeridas">
+          @for (s of areasSugeridas; track s) { <option [value]="s"></option> }
+        </datalist>
+        <div class="area-chips no-imprimir">
+          <button type="button" class="lg-cta lg-cta--suave" (click)="agregarArea()"><i class="pi pi-plus"></i> Área</button>
+          @for (s of areasSugeridas; track s) {
+            <button type="button" class="chip" (click)="agregarArea(s)">{{ s }}</button>
+          }
+        </div>
+      }
+
       <label class="campo">
-        <span>Trabajos realizados</span>
-        <textarea rows="4" [ngModel]="i.trabajos" (ngModelChange)="cambiar({ trabajos: $event })" [disabled]="cerrada()"
-          placeholder="Paso a paso de lo que se hizo"></textarea>
+        <span>Notas generales (opcional)</span>
+        <textarea rows="2" [ngModel]="i.trabajos" (ngModelChange)="cambiar({ trabajos: $event })" [disabled]="cerrada()"
+          placeholder="Observaciones que no entran en un área específica"></textarea>
       </label>
 
       <span class="lbl">Repuestos y materiales</span>
@@ -168,6 +202,59 @@
           <span class="valor"><input type="number" step="0.1" [ngModel]="i.gasRecuperadoKg" (ngModelChange)="cambiar({ gasRecuperadoKg: $event })" [disabled]="cerrada()" /><em>kg</em></span>
         </label>
       </div>
+
+      <span class="lbl">Cuadros técnicos <small>(megado, resistencias, amperaje… opcional)</small></span>
+      <div class="cuadros">
+        @for (c of cuadros(); track c.id) {
+          <div class="cuadro">
+            <div class="cuadro__top">
+              <input class="cuadro__titulo" type="text" [value]="c.titulo" [disabled]="cerrada()" aria-label="Título del cuadro"
+                     (input)="cambiarTituloCuadro(c.id, $any($event.target).value)" />
+              @if (!cerrada()) {
+                <button type="button" class="icono no-imprimir" (click)="quitarCuadro(c.id)" aria-label="Quitar cuadro"><i class="pi pi-trash"></i></button>
+              }
+            </div>
+            <div class="cuadro__scroll">
+              <table class="lg-tabla cuadro__tabla">
+                <thead>
+                  <tr>
+                    @for (col of c.columnas; track $index) { <th>{{ col }}</th> }
+                    <th class="acc no-imprimir"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (fila of c.filas; track $index) {
+                    @let fi = $index;
+                    <tr>
+                      @for (celda of fila; track $index) {
+                        <td>
+                          <input type="text" [value]="celda" [disabled]="cerrada()" aria-label="Valor"
+                                 (input)="cambiarCelda(c.id, fi, $index, $any($event.target).value)" />
+                        </td>
+                      }
+                      <td class="acc no-imprimir">
+                        @if (!cerrada() && c.filas.length > 1) {
+                          <button type="button" class="icono" (click)="quitarFila(c.id, fi)" aria-label="Quitar fila"><i class="pi pi-times"></i></button>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            @if (!cerrada()) {
+              <button type="button" class="lg-cta lg-cta--suave fila-mas no-imprimir" (click)="agregarFila(c.id)"><i class="pi pi-plus"></i> Fila</button>
+            }
+          </div>
+        }
+      </div>
+      @if (!cerrada()) {
+        <div class="cuadro-chips no-imprimir">
+          @for (p of cuadrosPreset; track p.nombre) {
+            <button type="button" class="chip" (click)="agregarCuadro(p)"><i class="pi pi-plus"></i> {{ p.nombre }}</button>
+          }
+        </div>
+      }
     </section>
 
     <!-- 4. Fotos -->
