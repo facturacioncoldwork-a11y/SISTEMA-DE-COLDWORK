@@ -1,3 +1,4 @@
+import type { jsPDF as JsPdf } from 'jspdf';
 import { encajar, logoParaPdf } from '../../../shared/utils/logo-empresa';
 import { DOCUMENTO_OC } from '../../logistica/config/documento-oc';
 import { ATS, MEDICIONES, TIPOS_SERVICIO } from '../data/catalogos';
@@ -50,6 +51,148 @@ async function aJpeg(url: string, maximo = 1200): Promise<{ data: string; w: num
   }
 }
 
+/** Carga una imagen (blob:/data:) como elemento, o null si falla. */
+function cargarImagen(url: string): Promise<HTMLImageElement | null> {
+  return new Promise((res) => {
+    const im = new Image();
+    im.onload = () => res(im);
+    im.onerror = () => res(null);
+    im.src = url;
+  });
+}
+
+/** Traza un hexágono con la punta hacia arriba, centrado en (cx,cy) y radio R. */
+function trazarHexagono(ctx: CanvasRenderingContext2D, cx: number, cy: number, R: number) {
+  ctx.beginPath();
+  for (let k = 0; k < 6; k++) {
+    const a = (Math.PI / 180) * (60 * k - 90);
+    const x = cx + R * Math.cos(a);
+    const y = cy + R * Math.sin(a);
+    if (k === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+}
+
+/**
+ * Collage hexagonal (panal) de las fotos del servicio sobre fondo azul marino, como la portada
+ * de los informes reales de COLDWORK. Las fotos llenan las celdas; donde no alcanzan, la celda
+ * queda en azul, así la portada siempre se ve de empresa. Devuelve un JPEG listo para incrustar.
+ */
+async function collageHexagonal(urls: string[], cw: number, ch: number): Promise<string> {
+  const canvas = document.createElement('canvas');
+  canvas.width = cw;
+  canvas.height = ch;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#1a2d6e';
+  ctx.fillRect(0, 0, cw, ch);
+
+  const imgs = (await Promise.all(urls.map((u) => cargarImagen(u)))).filter((x): x is HTMLImageElement => !!x);
+
+  const R = cw * 0.16;
+  const hexW = Math.sqrt(3) * R;
+  const colPaso = hexW;
+  const filPaso = 1.5 * R;
+  const sep = cw * 0.006;
+
+  const centros: { cx: number; cy: number }[] = [];
+  let fila = 0;
+  for (let cy = R * 0.5; cy < ch + R; cy += filPaso, fila++) {
+    const offset = fila % 2 === 0 ? 0 : hexW / 2;
+    for (let cx = offset; cx < cw + hexW; cx += colPaso) centros.push({ cx, cy });
+  }
+
+  let ip = 0;
+  for (const { cx, cy } of centros) {
+    const r = R - sep;
+    ctx.save();
+    trazarHexagono(ctx, cx, cy, r);
+    ctx.clip();
+    if (imgs.length) {
+      const img = imgs[ip % imgs.length];
+      ip++;
+      const bw = Math.sqrt(3) * r;
+      const bh = 2 * r;
+      const escala = Math.max(bw / img.naturalWidth, bh / img.naturalHeight);
+      const dw = img.naturalWidth * escala;
+      const dh = img.naturalHeight * escala;
+      ctx.drawImage(img, cx - dw / 2, cy - dh / 2, dw, dh);
+      ctx.fillStyle = 'rgba(16,28,74,0.14)';
+      ctx.fillRect(cx - bw, cy - bh, bw * 2, bh * 2);
+    } else {
+      ctx.fillStyle = '#243a86';
+      ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    }
+    ctx.restore();
+    ctx.save();
+    trazarHexagono(ctx, cx, cy, r);
+    ctx.lineWidth = Math.max(1.5, cw * 0.0025);
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.stroke();
+    ctx.restore();
+  }
+  return canvas.toDataURL('image/jpeg', 0.86);
+}
+
+/** Portada del informe: membrete + título + collage hexagonal de fotos sobre fondo azul marino. */
+async function portada(
+  doc: JsPdf,
+  d: DatosInformePdf,
+  logo: Awaited<ReturnType<typeof logoParaPdf>>,
+  dim: { W: number; H: number; M: number },
+): Promise<void> {
+  const { W, H, M } = dim;
+  const o = d.orden;
+  const i = o.informe;
+
+  // Membrete blanco (logo + datos de la empresa), como en los informes reales
+  if (logo) {
+    const t = encajar(logo, 58, 18);
+    doc.addImage(logo.data, 'PNG', M, 9, t.ancho, t.alto, undefined, 'FAST');
+  } else {
+    doc.setFont('helvetica', 'bold').setFontSize(20).setTextColor(...AZUL).text('COLD WORK', M, 20);
+  }
+  doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(60, 66, 78);
+  doc.text(`R. SOCIAL: ${d.empresa.razonSocial}`, W - M, 12, { align: 'right' });
+  doc.text(`RUC: ${d.empresa.ruc ?? DOCUMENTO_OC.ruc}`, W - M, 17, { align: 'right' });
+  doc.text(`EMAIL: ${DOCUMENTO_OC.email}`, W - M, 22, { align: 'right' });
+
+  // Campo azul marino a sangre
+  const y0 = 34;
+  doc.setFillColor(...AZUL).rect(0, y0, W, H - y0, 'F');
+
+  // Título
+  doc.setTextColor(255, 255, 255).setFont('helvetica', 'bold').setFontSize(27);
+  doc.text('INFORME TÉCNICO', M, y0 + 22);
+  doc.text('DE SERVICIO', M, y0 + 34);
+  doc.setFont('helvetica', 'normal').setFontSize(12);
+  doc.text(o.informeNumero ? `N.° ${o.informeNumero} · ${o.numero}` : o.numero, M, y0 + 47);
+
+  // Datos clave del servicio
+  doc.setFontSize(10).setTextColor(207, 214, 234);
+  let yy = y0 + 59;
+  const linea = (t: string) => {
+    if (t && t.trim() && t.trim() !== '—') {
+      doc.text(t, M, yy);
+      yy += 6;
+    }
+  };
+  linea(unir(d.cliente?.razonSocial));
+  linea(unir(d.equipo?.tipo, d.equipo?.codigo));
+  linea(d.equipo?.ubicacion ? `Ubicación: ${d.equipo.ubicacion}` : '');
+  linea(`Fecha: ${fechaPe(i.fin ?? o.fecha)}`);
+
+  // Collage hexagonal (parte inferior, a sangre)
+  const colTop = y0 + 90;
+  const colH = H - colTop;
+  try {
+    const png = await collageHexagonal(fotosEnOrden(i.fotos).map((f) => f.url), 1000, Math.max(1, Math.round((1000 * colH) / W)));
+    doc.addImage(png, 'JPEG', 0, colTop, W, colH, undefined, 'FAST');
+  } catch {
+    /* si el collage falla, queda el campo azul */
+  }
+}
+
 
 export async function descargarInformePdf(d: DatosInformePdf): Promise<void> {
   const [{ jsPDF }, { autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
@@ -60,8 +203,13 @@ export async function descargarInformePdf(d: DatosInformePdf): Promise<void> {
   const o = d.orden;
   const i = o.informe;
 
-  // ── Encabezado ────────────────────────────────────────────────
   const logo = await logoParaPdf();
+
+  // ── Portada (página 1) ────────────────────────────────────────
+  await portada(doc, d, logo, { W, H, M });
+  doc.addPage();
+
+  // ── Encabezado del informe (desde la página 2) ────────────────
   if (logo) {
     const t = encajar(logo, 52, 16);
     doc.addImage(logo.data, 'PNG', M, 10, t.ancho, t.alto, undefined, 'FAST');
@@ -301,7 +449,8 @@ export async function descargarInformePdf(d: DatosInformePdf): Promise<void> {
   // ── Marca de agua y pie de página ─────────────────────────────
   const paginas = doc.getNumberOfPages();
   const marca = logo ? encajar(logo, 120, 65) : null;
-  for (let p = 1; p <= paginas; p++) {
+  for (let p = 2; p <= paginas; p++) {
+    // la página 1 es la portada: no lleva marca de agua ni pie
     doc.setPage(p);
     // Marca de agua tenue del logo, centrada (como en los informes reales)
     if (logo && marca) {

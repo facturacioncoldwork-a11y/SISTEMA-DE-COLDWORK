@@ -10,6 +10,7 @@ export const DOCUMENTO_OC = {
   ruc: '20608689941',
   direccion: 'URB. SAN ILDEFONSO III ET. MZ. E1 LT 14 LA TINGUIÑA-ICA',
   celular: '932234166',
+  email: 'ygarcia@coldwork.pe',
   /** Firma izquierda (aprueba). */
   gerenteGeneral: 'YHAN CARLOS GARCIA SALAS',
   cargoGerente: 'Gerente General',
