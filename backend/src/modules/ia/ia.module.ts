@@ -25,7 +25,7 @@ import { ErrorIa, leerPlaca, ordenarPasos } from './gemini.js';
 const recortar = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 type Fila = Record<string, unknown>;
 
-const MODELO_POR_DEFECTO = 'gemini-2.0-flash';
+const MODELO_POR_DEFECTO = 'gemini-3.6-flash';
 
 // ─── DTOs ───────────────────────────────────────────────────────────
 export class ConexionIaDto {

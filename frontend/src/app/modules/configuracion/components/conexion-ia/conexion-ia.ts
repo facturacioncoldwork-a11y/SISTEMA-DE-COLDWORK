@@ -26,7 +26,7 @@ import { IaApi, type EstadoIa } from '../../../servicios/services/ia-api.service
         @if (e.configurado) {
           <dl>
             <dt>Proveedor</dt><dd>{{ e.proveedor === 'gemini' ? 'Google Gemini' : e.proveedor }}</dd>
-            <dt>Modelo</dt><dd>{{ e.modelo || 'gemini-2.0-flash' }}</dd>
+            <dt>Modelo</dt><dd>{{ e.modelo || 'gemini-3.6-flash' }}</dd>
             @if (e.actualizadoEn) { <dt>Actualizada</dt><dd>{{ e.actualizadoEn | date: 'dd/MM/yyyy HH:mm' }}</dd> }
           </dl>
         } @else {
@@ -55,7 +55,7 @@ import { IaApi, type EstadoIa } from '../../../servicios/services/ia-api.service
             </div>
             <div class="full">
               <label for="ia-mod">Modelo (opcional)</label>
-              <input id="ia-mod" name="mod" maxlength="80" placeholder="gemini-2.0-flash" [(ngModel)]="modelo" />
+              <input id="ia-mod" name="mod" maxlength="80" placeholder="gemini-3.6-flash" [(ngModel)]="modelo" />
             </div>
             @if (error(); as er) { <p class="full error"><i class="pi pi-exclamation-circle"></i> {{ er }}</p> }
             <div class="full barra">
