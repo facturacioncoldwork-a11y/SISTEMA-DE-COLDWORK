@@ -52,7 +52,10 @@
         }
       }
       <button type="button" class="lg-cta lg-cta--suave" (click)="descargarPdf()" [disabled]="generando()">
-        <i [class]="generando() ? 'pi pi-spin pi-spinner' : 'pi pi-file-pdf'"></i> Descargar informe (PDF)
+        <i [class]="generando() ? 'pi pi-spin pi-spinner' : 'pi pi-file-pdf'"></i> Descargar PDF
+      </button>
+      <button type="button" class="lg-cta lg-cta--suave" (click)="descargarWord()" [disabled]="generandoWord()" title="Descargar en Word (.docx), editable">
+        <i [class]="generandoWord() ? 'pi pi-spin pi-spinner' : 'pi pi-file-word'"></i> Descargar Word
       </button>
       <button type="button" class="lg-cta lg-cta--suave" (click)="imprimir()" title="Imprimir esta pantalla"><i class="pi pi-print"></i></button>
     </div>
@@ -105,6 +108,18 @@
           </label>
         }
       </div>
+      @if (parametros().length) {
+        <div class="parametros">
+          <span class="parametros__titulo"><i class="pi pi-calculator"></i> Parámetros calculados</span>
+          @for (p of parametros(); track p.nombre) {
+            <div class="parametro">
+              <span>{{ p.nombre }}</span>
+              <strong>{{ p.valor }}</strong>
+            </div>
+          }
+          <small>Se calculan solos con tus mediciones y se incluyen en el informe.</small>
+        </div>
+      }
       <label class="campo">
         <span>Diagnóstico</span>
         <textarea rows="3" [ngModel]="i.diagnostico" (ngModelChange)="cambiar({ diagnostico: $event })" [disabled]="cerrada()"

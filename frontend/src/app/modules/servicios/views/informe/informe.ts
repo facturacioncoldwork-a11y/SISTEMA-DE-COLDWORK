@@ -10,8 +10,10 @@ import { Firma } from '../../components/firma/firma';
 import { AREAS_SUGERIDAS, ATS, CUADROS_PRESET, ESTADOS_ORDEN, MEDICIONES, PRIORIDADES, TIPOS_SERVICIO } from '../../data/catalogos';
 import type { AreaTrabajo, CuadroTecnico, Foto, Informe, SeccionInforme } from '../../models/servicios.model';
 import { FotosService } from '../../services/fotos.service';
+import type { DatosInformePdf } from '../../services/informe-pdf';
 import { IaApi } from '../../services/ia-api.service';
 import { aJpegBase64 } from '../../utils/imagen';
+import { calcularParametros } from '../../utils/parametros';
 import { ExpedientesStore } from '../../services/expedientes-store.service';
 import { ServiciosStore } from '../../services/servicios-store.service';
 
@@ -199,7 +201,7 @@ export class InformeTecnico {
       id: crypto.randomUUID(),
       titulo: preset.titulo,
       columnas: [...preset.columnas],
-      filas: [preset.columnas.map(() => '')],
+      filas: preset.filas ? preset.filas.map((f) => [...f]) : [preset.columnas.map(() => '')],
     };
     this.cambiar({ cuadros: [...this.cuadros(), nuevo] });
   }
@@ -304,29 +306,58 @@ export class InformeTecnico {
   }
 
   protected readonly generando = signal(false);
+  protected readonly generandoWord = signal(false);
+
+  /** Parámetros de operación que se calculan solos con las mediciones (relación de compresión, etc.). */
+  protected readonly parametros = computed(() => {
+    const o = this.orden();
+    return o ? calcularParametros(o.informe.mediciones) : [];
+  });
+
+  /** Datos del informe comunes al PDF y al Word (con las fotos ya con enlace firmado). */
+  private async datosInforme(): Promise<DatosInformePdf | null> {
+    const o = this.orden();
+    if (!o) return null;
+    const e = this.empresa.actual();
+    const enlaces = await this.fotos.urls(o.informe.fotos.map((f) => f.url));
+    const ex = o.expedienteId ? this.expedientes.expediente(o.expedienteId) : undefined;
+    return {
+      expediente: ex ? { titulo: ex.titulo, ordenCliente: ex.ordenCliente } : undefined,
+      orden: { ...o, informe: { ...o.informe, fotos: o.informe.fotos.map((f) => ({ ...f, url: enlaces[f.url] ?? f.url })) } },
+      cliente: this.cliente(),
+      equipo: this.equipo(),
+      tecnicos: o.tecnicos.flatMap((t) => this.sim.tecnico(t) ?? []),
+      empresa: { razonSocial: e?.razonSocial ?? 'COLD WORK S.A.C.', ruc: e?.ruc ?? null },
+    };
+  }
 
   /** PDF formal con fotos y firma, listo para enviar al cliente. */
   protected async descargarPdf() {
-    const o = this.orden();
-    if (!o) return;
     this.generando.set(true);
     try {
+      const d = await this.datosInforme();
+      if (!d) return;
       const { descargarInformePdf } = await import('../../services/informe-pdf');
-      const e = this.empresa.actual();
-      const enlaces = await this.fotos.urls(o.informe.fotos.map((f) => f.url));
-      const ex = o.expedienteId ? this.expedientes.expediente(o.expedienteId) : undefined;
-      await descargarInformePdf({
-        expediente: ex ? { titulo: ex.titulo, ordenCliente: ex.ordenCliente } : undefined,
-        orden: { ...o, informe: { ...o.informe, fotos: o.informe.fotos.map((f) => ({ ...f, url: enlaces[f.url] ?? f.url })) } },
-        cliente: this.cliente(),
-        equipo: this.equipo(),
-        tecnicos: o.tecnicos.flatMap((t) => this.sim.tecnico(t) ?? []),
-        empresa: { razonSocial: e?.razonSocial ?? 'COLD WORK S.A.C.', ruc: e?.ruc ?? null },
-      });
+      await descargarInformePdf(d);
     } catch {
       this.avisos.add({ severity: 'error', summary: 'No se pudo generar el PDF', life: 4000 });
     } finally {
       this.generando.set(false);
+    }
+  }
+
+  /** Word (.docx) editable, con el mismo contenido y formato que el PDF. */
+  protected async descargarWord() {
+    this.generandoWord.set(true);
+    try {
+      const d = await this.datosInforme();
+      if (!d) return;
+      const { descargarInformeDocx } = await import('../../services/informe-docx');
+      await descargarInformeDocx(d);
+    } catch {
+      this.avisos.add({ severity: 'error', summary: 'No se pudo generar el Word', life: 4000 });
+    } finally {
+      this.generandoWord.set(false);
     }
   }
 

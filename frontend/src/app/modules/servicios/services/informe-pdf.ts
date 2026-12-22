@@ -3,6 +3,7 @@ import { DOCUMENTO_OC } from '../../logistica/config/documento-oc';
 import { ATS, MEDICIONES, TIPOS_SERVICIO } from '../data/catalogos';
 import type { Cliente, Equipo, OrdenTrabajo, Tecnico } from '../models/servicios.model';
 import { fechaHora, fotosEnOrden, NOMBRE_ETAPA, pasos, unir } from '../utils/informe-texto';
+import { calcularParametros } from '../utils/parametros';
 
 /**
  * PDF formal del INFORME TÉCNICO DE SERVICIO (formato COLD WORK).
@@ -11,9 +12,11 @@ import { fechaHora, fotosEnOrden, NOMBRE_ETAPA, pasos, unir } from '../utils/inf
  * Las fotos se reducen a 1200 px para que el archivo sea liviano de enviar.
  */
 
-const AZUL: [number, number, number] = [10, 64, 140];
-const GRIS: [number, number, number] = [100, 110, 125];
-const FONDO: [number, number, number] = [240, 245, 250];
+// Azul institucional de COLDWORK (el mismo de los informes reales: azul marino intenso de los
+// encabezados de tabla), texto casi negro para el cuerpo y gris para datos secundarios.
+const AZUL: [number, number, number] = [26, 45, 110]; // azul marino real de la plantilla
+const TINTA: [number, number, number] = [26, 26, 26];
+const GRIS: [number, number, number] = [90, 98, 110];
 
 export interface DatosInformePdf {
   orden: OrdenTrabajo;
@@ -83,15 +86,16 @@ export async function descargarInformePdf(d: DatosInformePdf): Promise<void> {
     if (pegadoATitulo) y += 3.5;
     pegadoATitulo = false;
   };
+  // Título de sección estilo documento: texto en negrita y una regla fina debajo (sin barra de color).
   const titulo = (texto: string) => {
     if (y > H - 40) {
       doc.addPage();
       y = 18;
     }
-    doc.setFillColor(...AZUL).rect(M, y, W - 2 * M, 6.5, 'F');
-    doc.setFont('helvetica', 'bold').setFontSize(9).setTextColor(255, 255, 255).text(texto, M + 2.5, y + 4.5);
-    doc.setTextColor(0, 0, 0);
-    y += 8.5;
+    y += 4;
+    doc.setFont('helvetica', 'bold').setFontSize(10.5).setTextColor(...AZUL).text(texto.toUpperCase(), M, y);
+    doc.setTextColor(...TINTA);
+    y += 6;
     pegadoATitulo = true;
   };
   const tabla = (body: (string | number)[][], head?: string[], anchos?: Record<number, number>) => {
@@ -102,8 +106,8 @@ export async function descargarInformePdf(d: DatosInformePdf): Promise<void> {
       body: body.map((f) => f.map(String)),
       margin: { left: M, right: M },
       theme: 'grid',
-      styles: { fontSize: 8.3, cellPadding: 1.8, lineColor: [210, 218, 228], lineWidth: 0.2, textColor: [20, 30, 45] },
-      headStyles: { fillColor: FONDO, textColor: [20, 30, 45], fontStyle: 'bold' },
+      styles: { fontSize: 8.3, cellPadding: 1.8, lineColor: [200, 206, 214], lineWidth: 0.2, textColor: [26, 26, 26] },
+      headStyles: { fillColor: AZUL, textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center' },
       columnStyles: anchos ? Object.fromEntries(Object.entries(anchos).map(([k, w]) => [k, { cellWidth: w }])) : undefined,
     });
     y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 5;
@@ -154,6 +158,14 @@ export async function descargarInformePdf(d: DatosInformePdf): Promise<void> {
     y += 1.7;
   };
 
+  // ── Párrafo de presentación (como en los informes reales) ─────
+  y += 1;
+  parrafo(
+    `Mediante el presente documento, ${d.empresa.razonSocial} informa a ${unir(d.cliente?.razonSocial)} sobre los ` +
+      `trabajos de ${TIPOS_SERVICIO[o.tipo].nombre.toLowerCase()} realizados` +
+      `${d.expediente?.titulo ? ` en el marco de «${d.expediente.titulo}»` : ''}, de acuerdo con el detalle siguiente:`,
+  );
+
   // ── 1. Datos del servicio ─────────────────────────────────────
   titulo('1. DATOS DEL SERVICIO');
   tabla(
@@ -188,6 +200,11 @@ export async function descargarInformePdf(d: DatosInformePdf): Promise<void> {
     ['Medición', 'Valor'],
     { 1: 40 },
   );
+  const parametros = calcularParametros(i.mediciones);
+  if (parametros.length) {
+    subtitulo('Parámetros de operación (calculados)');
+    tabla(parametros.map((p) => [p.nombre, p.valor, p.detalle]), ['Parámetro', 'Valor', 'Cómo se calcula'], { 1: 32, 2: 60 });
+  }
   doc.setFont('helvetica', 'bold').setFontSize(8.5).text('Diagnóstico:', M + 2, y);
   y += 4.5;
   parrafo(i.diagnostico);
@@ -249,7 +266,10 @@ export async function descargarInformePdf(d: DatosInformePdf): Promise<void> {
       }
       fila.forEach((c, col) => {
         const x = M + col * (ancho + 4);
-        doc.addImage(c.img.data, 'JPEG', x + (ancho - c.w) / 2, y, c.w, c.h, undefined, 'FAST');
+        const ix = x + (ancho - c.w) / 2;
+        doc.addImage(c.img.data, 'JPEG', ix, y, c.w, c.h, undefined, 'FAST');
+        // Borde fino alrededor de la foto (como en los informes reales)
+        doc.setDrawColor(200, 206, 214).setLineWidth(0.2).rect(ix, y, c.w, c.h);
         doc.setFont('helvetica', 'normal').setFontSize(7.5).setTextColor(...GRIS);
         c.pie.forEach((l, n) => doc.text(l, x + ancho / 2, y + c.h + 3.5 + n * 3.3, { align: 'center' }));
       });
@@ -278,11 +298,26 @@ export async function descargarInformePdf(d: DatosInformePdf): Promise<void> {
   doc.text('Técnico responsable · COLD WORK', M + mitad / 2, y + 8, { align: 'center' });
   doc.text(`Conformidad del cliente${i.firmaDni ? ` · DNI ${i.firmaDni}` : ''}`, M + mitad * 1.5, y + 8, { align: 'center' });
 
-  // ── Pie de página ─────────────────────────────────────────────
+  // ── Marca de agua y pie de página ─────────────────────────────
   const paginas = doc.getNumberOfPages();
+  const marca = logo ? encajar(logo, 120, 65) : null;
   for (let p = 1; p <= paginas; p++) {
     doc.setPage(p);
-    doc.setFontSize(7).setTextColor(...GRIS);
+    // Marca de agua tenue del logo, centrada (como en los informes reales)
+    if (logo && marca) {
+      try {
+        const g = doc as unknown as { GState?: new (o: { opacity: number }) => unknown; setGState?: (s: unknown) => void };
+        if (g.GState && g.setGState) {
+          doc.saveGraphicsState();
+          g.setGState(new g.GState({ opacity: 0.05 }));
+          doc.addImage(logo.data, 'PNG', (W - marca.ancho) / 2, (H - marca.alto) / 2, marca.ancho, marca.alto, undefined, 'FAST');
+          doc.restoreGraphicsState();
+        }
+      } catch {
+        /* si el visor no soporta opacidad, sin marca de agua */
+      }
+    }
+    doc.setFont('helvetica', 'normal').setFontSize(7).setTextColor(...GRIS);
     doc.text(`${o.informeNumero ? `Informe N.° ${o.informeNumero} · ` : ''}${o.numero} · ${d.empresa.razonSocial}`, M, H - 8);
     doc.text(`Página ${p} de ${paginas}`, W - M, H - 8, { align: 'right' });
   }

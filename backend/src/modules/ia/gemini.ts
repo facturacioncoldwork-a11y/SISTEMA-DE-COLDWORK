@@ -16,44 +16,76 @@ interface ParteImagen {
 }
 type Parte = ParteTexto | ParteImagen;
 
+/**
+ * Modelos de respaldo (gratuitos de Google). Si el modelo configurado está saturado o no existe,
+ * se prueba con estos en orden para que la IA siga funcionando. `gemini-flash-latest` es un alias
+ * que Google mantiene apuntando al modelo flash vigente, así que casi siempre responde.
+ */
+const MODELOS_RESPALDO = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'];
+
 async function generar(modelo: string, clave: string, partes: Parte[], jsonOut: boolean): Promise<string> {
   const cuerpo = JSON.stringify({
     contents: [{ parts: partes }],
     generationConfig: { temperature: 0, ...(jsonOut ? { responseMimeType: 'application/json' } : {}) },
   });
-  // El modelo gratuito de Google a veces responde 503 (saturado) o 500 pasajero: reintentamos
-  // un par de veces con una pausa corta antes de darnos por vencidos.
-  let res!: Response;
-  for (let intento = 0; intento < 3; intento++) {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 30_000);
-    try {
-      res = await fetch(`${BASE}/${encodeURIComponent(modelo)}:generateContent`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-goog-api-key': clave },
-        body: cuerpo,
-        signal: ctrl.signal,
-      });
-    } catch {
-      throw new ErrorIa('No se pudo contactar al servicio de IA. Revisa tu conexión e inténtalo de nuevo.');
-    } finally {
+  // Probamos el modelo configurado y, si está saturado (503/500) o no existe (404), pasamos a los
+  // de respaldo. Cada modelo se reintenta un par de veces con una pausa corta antes de pasar al siguiente.
+  const modelos = [modelo, ...MODELOS_RESPALDO.filter((m) => m !== modelo)];
+  let huboSaturacion = false;
+  let huboRed = false;
+  let ultimoEstado = 0;
+  for (const m of modelos) {
+    for (let intento = 0; intento < 3; intento++) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 25_000);
+      let res: Response;
+      try {
+        res = await fetch(`${BASE}/${encodeURIComponent(m)}:generateContent`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': clave },
+          body: cuerpo,
+          signal: ctrl.signal,
+        });
+      } catch {
+        // Corte de red o tiempo agotado (el modelo se colgó): probamos el siguiente de respaldo.
+        clearTimeout(t);
+        huboRed = true;
+        break;
+      }
       clearTimeout(t);
+      // Clave inválida/sin permiso o límite de cuota: probar otros modelos no ayuda.
+      if (res.status === 400 || res.status === 403) throw new ErrorIa('La clave de IA no es válida o no tiene permiso. Revísala en Configuración → Conexión con IA.');
+      if (res.status === 429) throw new ErrorIa('Se alcanzó el límite gratuito de la IA por ahora. Inténtalo en unos minutos.');
+      // Saturado o error pasajero: reintenta el mismo modelo y, si sigue, pasa al siguiente de respaldo.
+      if (res.status === 503 || res.status === 500) {
+        huboSaturacion = true;
+        ultimoEstado = res.status;
+        if (intento < 2) {
+          await new Promise((r) => setTimeout(r, 1500 * (intento + 1)));
+          continue;
+        }
+        break;
+      }
+      // Modelo inexistente: pasa directamente al siguiente de respaldo.
+      if (res.status === 404) {
+        ultimoEstado = 404;
+        break;
+      }
+      if (!res.ok) {
+        ultimoEstado = res.status;
+        break;
+      }
+      const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+      const texto = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
+      if (texto.trim()) return texto;
+      ultimoEstado = 0; // respuesta vacía: probamos el siguiente modelo
+      break;
     }
-    if ((res.status === 503 || res.status === 500) && intento < 2) {
-      await new Promise((r) => setTimeout(r, 1500 * (intento + 1)));
-      continue;
-    }
-    break;
   }
-  if (res.status === 400 || res.status === 403) throw new ErrorIa('La clave de IA no es válida o no tiene permiso. Revísala en Configuración → Conexión con IA.');
-  if (res.status === 404) throw new ErrorIa('El modelo de IA configurado no existe. Cambia el nombre del modelo en Configuración → Conexión con IA.');
-  if (res.status === 429) throw new ErrorIa('Se alcanzó el límite gratuito de la IA por ahora. Inténtalo en unos minutos.');
-  if (res.status === 503 || res.status === 500) throw new ErrorIa('La IA de Google está saturada en este momento. Espera unos segundos e inténtalo de nuevo.');
-  if (!res.ok) throw new ErrorIa('El servicio de IA devolvió un error. Inténtalo más tarde.');
-  const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-  const texto = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
-  if (!texto.trim()) throw new ErrorIa('La IA no devolvió resultado. Prueba con otra foto más clara.');
-  return texto;
+  if (huboSaturacion) throw new ErrorIa('La IA de Google está saturada en este momento. Espera unos segundos e inténtalo de nuevo.');
+  if (huboRed) throw new ErrorIa('La IA de Google no respondió a tiempo (suele ser por mucha demanda). Espera unos segundos e inténtalo de nuevo.');
+  if (ultimoEstado === 404) throw new ErrorIa('El modelo de IA configurado no existe. Cambia el nombre del modelo en Configuración → Conexión con IA.');
+  throw new ErrorIa('La IA no devolvió resultado. Inténtalo de nuevo o prueba con otra foto más clara.');
 }
 
 /** Lee la placa (nameplate) de un equipo de refrigeración y devuelve los campos. */
@@ -120,15 +152,20 @@ export async function leerAvance(
   nota: string,
 ): Promise<Avance> {
   const prompt =
-    'Eres asistente de informes de un técnico de refrigeración industrial (cámaras, túneles, salas de ' +
-    'máquinas, compresores, packing). A partir de la(s) foto(s) y/o la nota del técnico, devuelve SOLO un ' +
-    'JSON con esta forma exacta:\n' +
+    'Eres un ingeniero de refrigeración industrial que ayuda a un técnico a redactar su informe de campo ' +
+    '(cámaras frigoríficas, túneles de congelado, salas de máquinas, compresores, condensadores, evaporadores, ' +
+    'packing). Observa con atención la(s) foto(s) y la nota del técnico y DESCRIBE lo que se ve estar haciendo o ' +
+    'revisando: qué equipo o componente aparece (compresor, condensador, evaporador, tablero eléctrico, tuberías, ' +
+    'manómetros, aislamiento…), en qué estado se ve y qué trabajo parece realizarse (limpieza, cambio de repuesto, ' +
+    'medición, soldadura, carga de gas, revisión eléctrica…). Devuelve SOLO un JSON con esta forma exacta:\n' +
     '{ "areas": [ { "nombre": "", "detalle": "" } ], "cuadros": [ { "titulo": "", "columnas": [""], "filas": [[""]] } ] }\n' +
-    '- "areas": zonas o partes del trabajo (p. ej. Sala de máquinas, Cámara de congelado, Túnel). ' +
-    '"detalle": las acciones realizadas, una por línea, en español claro y profesional.\n' +
-    '- "cuadros": tablas de mediciones que aparezcan (amperaje, voltaje, megado/aislamiento, resistencias). ' +
-    '"columnas" son los encabezados y "filas" las filas de valores, todo como texto.\n' +
-    '- NO inventes datos: si algo no se ve, omítelo. Si no hay cuadros, pon [].\n' +
+    '- "areas": agrupa por zona o parte del trabajo (p. ej. Sala de máquinas, Cámara de congelado, Tablero eléctrico). ' +
+    '"detalle": lo observado y las acciones, una por línea, en español claro y profesional de refrigeración.\n' +
+    '- "cuadros": SOLO si en la imagen se leen valores de medición (amperaje, voltaje, megado/aislamiento, ' +
+    'resistencias, presiones). "columnas" son los encabezados y "filas" las filas de valores, todo como texto.\n' +
+    '- Describe lo que razonablemente se ve, aunque no sea exacto, pero NO inventes números, marcas ni mediciones ' +
+    'que no puedas leer. Si un número no se distingue, descríbelo con palabras en el detalle en vez de inventarlo. ' +
+    'Si no hay cuadros con valores legibles, pon [].\n' +
     'Devuelve solo el JSON, sin explicación.';
   const partes: Parte[] = [{ text: prompt }];
   if (nota.trim()) partes.push({ text: 'Nota del técnico: ' + nota.trim().slice(0, 2000) });

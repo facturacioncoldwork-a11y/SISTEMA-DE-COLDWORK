@@ -66,7 +66,31 @@ export const AREAS_SUGERIDAS = [
  * Cuadros técnicos listos (megado/aislamiento, resistencias, amperaje, voltaje).
  * `columnas` fija los encabezados; el técnico solo llena las filas. Basado en los informes reales.
  */
-export const CUADROS_PRESET: { nombre: string; titulo: string; columnas: string[] }[] = [
+export const CUADROS_PRESET: { nombre: string; titulo: string; columnas: string[]; filas?: string[][] }[] = [
+  {
+    // Cuadro estrella de COLDWORK: el técnico pone el rango ideal de fábrica y el valor medido,
+    // y en "Observación" marca si está DENTRO o FUERA DE RANGO. Filas típicas ya cargadas.
+    nombre: 'Registro de funcionamiento del equipo',
+    titulo: 'REGISTRO DE FUNCIONAMIENTO DE LOS EQUIPOS',
+    columnas: ['Parámetro a evaluar', 'Ideal según fábrica', 'Del equipo', 'Observación'],
+    filas: [
+      ['HP PR. ALTA', '', '', ''],
+      ['LP PR. BAJA', '', '', ''],
+      ['T. CABEZAL COMPRESOR', '', '', ''],
+      ['A. COMPRESOR', '', '', ''],
+      ['P.D. ACEITE', '', '', ''],
+      ['SH ÚTIL', '', '', ''],
+      ['SH TOTAL', '', '', ''],
+      ['T. AMBIENTE', '', '', ''],
+      ['T. SUCCIÓN', '', '', ''],
+      ['T. DESCARGA', '', '', ''],
+      ['A. VENT. COND. #1', '', '', ''],
+      ['A. VENT. COND. #2', '', '', ''],
+      ['A. EVAPORADOR #1', '', '', ''],
+      ['A. RESISTENCIA #1', '', '', ''],
+      ['T. SET', '', '', ''],
+    ],
+  },
   { nombre: 'Aislamiento a tierra (megado)', titulo: 'Cuadro de aislamiento', columnas: ['Equipo / punto', 'L1 - Tierra', 'L2 - Tierra', 'L3 - Tierra', 'V. prueba', 'Estado'] },
   { nombre: 'Resistencia de bobina', titulo: 'Resistencia de bobina', columnas: ['Equipo / punto', 'L1-L2', 'L2-L3', 'L1-L3', 'Estado'] },
   { nombre: 'Amperaje por línea', titulo: 'Amperaje', columnas: ['Punto', 'L1 (A)', 'L2 (A)', 'L3 (A)', 'Nominal'] },
