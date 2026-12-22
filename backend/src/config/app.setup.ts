@@ -17,8 +17,9 @@ export function configurarApp(app: INestApplication): void {
   // para el límite de peticiones y los logs.
   (app as NestExpressApplication).set('trust proxy', 1);
 
-  // Un informe técnico lleva la firma del cliente: hasta 1 MB por petición (la base pone sus propios topes)
-  (app as NestExpressApplication).useBodyParser('json', { limit: '1mb' });
+  // Un informe lleva la firma del cliente y la IA del informe recibe hasta 3 fotos comprimidas en base64:
+  // 3 MB por petición cubre ambos casos (la base de datos pone sus propios topes por tabla).
+  (app as NestExpressApplication).useBodyParser('json', { limit: '3mb' });
 
   app.use(helmet());
   // Respuestas comprimidas (gzip): listas de asientos o productos viajan hasta 5-10 veces más livianas

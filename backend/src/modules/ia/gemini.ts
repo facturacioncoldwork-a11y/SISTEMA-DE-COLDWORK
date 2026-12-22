@@ -17,27 +17,38 @@ interface ParteImagen {
 type Parte = ParteTexto | ParteImagen;
 
 async function generar(modelo: string, clave: string, partes: Parte[], jsonOut: boolean): Promise<string> {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 30_000);
-  let res: Response;
-  try {
-    res = await fetch(`${BASE}/${encodeURIComponent(modelo)}:generateContent`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': clave },
-      body: JSON.stringify({
-        contents: [{ parts: partes }],
-        generationConfig: { temperature: 0, ...(jsonOut ? { responseMimeType: 'application/json' } : {}) },
-      }),
-      signal: ctrl.signal,
-    });
-  } catch {
-    throw new ErrorIa('No se pudo contactar al servicio de IA. Revisa tu conexión e inténtalo de nuevo.');
-  } finally {
-    clearTimeout(t);
+  const cuerpo = JSON.stringify({
+    contents: [{ parts: partes }],
+    generationConfig: { temperature: 0, ...(jsonOut ? { responseMimeType: 'application/json' } : {}) },
+  });
+  // El modelo gratuito de Google a veces responde 503 (saturado) o 500 pasajero: reintentamos
+  // un par de veces con una pausa corta antes de darnos por vencidos.
+  let res!: Response;
+  for (let intento = 0; intento < 3; intento++) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 30_000);
+    try {
+      res = await fetch(`${BASE}/${encodeURIComponent(modelo)}:generateContent`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': clave },
+        body: cuerpo,
+        signal: ctrl.signal,
+      });
+    } catch {
+      throw new ErrorIa('No se pudo contactar al servicio de IA. Revisa tu conexión e inténtalo de nuevo.');
+    } finally {
+      clearTimeout(t);
+    }
+    if ((res.status === 503 || res.status === 500) && intento < 2) {
+      await new Promise((r) => setTimeout(r, 1500 * (intento + 1)));
+      continue;
+    }
+    break;
   }
   if (res.status === 400 || res.status === 403) throw new ErrorIa('La clave de IA no es válida o no tiene permiso. Revísala en Configuración → Conexión con IA.');
   if (res.status === 404) throw new ErrorIa('El modelo de IA configurado no existe. Cambia el nombre del modelo en Configuración → Conexión con IA.');
   if (res.status === 429) throw new ErrorIa('Se alcanzó el límite gratuito de la IA por ahora. Inténtalo en unos minutos.');
+  if (res.status === 503 || res.status === 500) throw new ErrorIa('La IA de Google está saturada en este momento. Espera unos segundos e inténtalo de nuevo.');
   if (!res.ok) throw new ErrorIa('El servicio de IA devolvió un error. Inténtalo más tarde.');
   const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
   const texto = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
