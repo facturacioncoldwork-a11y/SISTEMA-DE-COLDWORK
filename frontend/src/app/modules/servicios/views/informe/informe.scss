@@ -353,6 +353,30 @@
   }
 }
 
+/* Botón de IA "Rellenar desde foto": pill en línea, no un cuadrado como las fotos. */
+.ia-foto {
+  aspect-ratio: auto;
+  flex-direction: row;
+  justify-content: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.5rem 0.9rem;
+  margin: 0 0 0.8rem;
+  border-style: solid;
+  background: color-mix(in srgb, var(--lg-blue) 8%, transparent);
+  font-size: 0.85rem;
+  font-weight: 600;
+
+  i {
+    font-size: 1rem;
+  }
+
+  &.ocupado {
+    opacity: 0.7;
+    cursor: progress;
+  }
+}
+
 .operativo {
   margin-bottom: 0.8rem;
 }

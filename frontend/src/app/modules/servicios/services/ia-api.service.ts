@@ -20,6 +20,12 @@ export interface PlacaOcr {
   tipo: string;
 }
 
+/** Lo que la IA saca de la(s) foto(s) del avance, en el formato del informe. */
+export interface AvanceIa {
+  areas: { nombre: string; detalle: string }[];
+  cuadros: { titulo: string; columnas: string[]; filas: string[][] }[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class IaApi {
   private readonly api = inject(ApiService);
@@ -39,5 +45,13 @@ export class IaApi {
   }
   ordenarTexto(texto: string) {
     return this.api.post<{ texto: string }>('/ia/ordenar-texto', { texto });
+  }
+  /** Corrige ortografía y mejora la redacción del texto, sin cambiar los datos técnicos. */
+  redactar(texto: string) {
+    return this.api.post<{ texto: string }>('/ia/redactar', { texto });
+  }
+  /** Lee la(s) foto(s) del avance y devuelve áreas y cuadros para el informe. Imágenes en base64. */
+  leerAvance(imagenes: string[], nota: string, mimeType = 'image/jpeg') {
+    return this.api.post<AvanceIa>('/ia/informe-foto', { imagenes, nota, mimeType });
   }
 }

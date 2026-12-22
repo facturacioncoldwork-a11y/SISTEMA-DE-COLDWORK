@@ -70,3 +70,90 @@ export async function ordenarPasos(modelo: string, clave: string, texto: string)
   const r = await generar(modelo, clave, [{ text: prompt }], false);
   return r.trim().slice(0, 4000);
 }
+
+/** Corrige ortografía y mejora la redacción sin inventar ni cambiar los datos técnicos. */
+export async function redactar(modelo: string, clave: string, texto: string): Promise<string> {
+  const prompt =
+    'Corrige la ortografía y redacta de forma profesional y clara las siguientes notas de un técnico de ' +
+    'refrigeración industrial, en español. No inventes ni agregues información y conserva tal cual los datos ' +
+    'técnicos (marcas, modelos, números, mediciones). Mantén una línea por acción si ya venían así. ' +
+    'Devuelve solo el texto corregido:\n\n' + texto;
+  const r = await generar(modelo, clave, [{ text: prompt }], false);
+  return r.trim().slice(0, 4000);
+}
+
+export interface AvanceArea {
+  nombre: string;
+  detalle: string;
+}
+export interface AvanceCuadro {
+  titulo: string;
+  columnas: string[];
+  filas: string[][];
+}
+export interface Avance {
+  areas: AvanceArea[];
+  cuadros: AvanceCuadro[];
+}
+
+const t = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+
+/**
+ * Lee la(s) foto(s) y/o nota del avance del técnico y devuelve áreas y cuadros en el formato del
+ * informe COLD WORK. No inventa datos; lo que arme el técnico lo revisa y corrige a mano después.
+ */
+export async function leerAvance(
+  modelo: string,
+  clave: string,
+  imagenes: { data: string; mime: string }[],
+  nota: string,
+): Promise<Avance> {
+  const prompt =
+    'Eres asistente de informes de un técnico de refrigeración industrial (cámaras, túneles, salas de ' +
+    'máquinas, compresores, packing). A partir de la(s) foto(s) y/o la nota del técnico, devuelve SOLO un ' +
+    'JSON con esta forma exacta:\n' +
+    '{ "areas": [ { "nombre": "", "detalle": "" } ], "cuadros": [ { "titulo": "", "columnas": [""], "filas": [[""]] } ] }\n' +
+    '- "areas": zonas o partes del trabajo (p. ej. Sala de máquinas, Cámara de congelado, Túnel). ' +
+    '"detalle": las acciones realizadas, una por línea, en español claro y profesional.\n' +
+    '- "cuadros": tablas de mediciones que aparezcan (amperaje, voltaje, megado/aislamiento, resistencias). ' +
+    '"columnas" son los encabezados y "filas" las filas de valores, todo como texto.\n' +
+    '- NO inventes datos: si algo no se ve, omítelo. Si no hay cuadros, pon [].\n' +
+    'Devuelve solo el JSON, sin explicación.';
+  const partes: Parte[] = [{ text: prompt }];
+  if (nota.trim()) partes.push({ text: 'Nota del técnico: ' + nota.trim().slice(0, 2000) });
+  for (const im of imagenes) partes.push({ inline_data: { mime_type: im.mime, data: im.data } });
+
+  const crudo = await generar(modelo, clave, partes, true);
+  let obj: { areas?: unknown; cuadros?: unknown };
+  try {
+    obj = JSON.parse(crudo) as { areas?: unknown; cuadros?: unknown };
+  } catch {
+    throw new ErrorIa('La IA no devolvió datos legibles. Prueba con otra foto más clara o escribe una nota.');
+  }
+
+  const areas: AvanceArea[] = (Array.isArray(obj.areas) ? obj.areas : [])
+    .slice(0, 12)
+    .map((a) => {
+      const o = (a ?? {}) as Record<string, unknown>;
+      return { nombre: t(o['nombre'], 80), detalle: t(o['detalle'], 4000) };
+    })
+    .filter((a) => a.nombre || a.detalle);
+
+  const cuadros: AvanceCuadro[] = (Array.isArray(obj.cuadros) ? obj.cuadros : [])
+    .slice(0, 8)
+    .map((c) => {
+      const o = (c ?? {}) as Record<string, unknown>;
+      const columnas = (Array.isArray(o['columnas']) ? o['columnas'] : []).slice(0, 8).map((x) => t(x, 40));
+      const filas = (Array.isArray(o['filas']) ? o['filas'] : [])
+        .slice(0, 50)
+        .map((f) => (Array.isArray(f) ? f.slice(0, columnas.length || 8).map((x) => t(x, 60)) : []))
+        .filter((f) => f.length);
+      return { titulo: t(o['titulo'], 80), columnas, filas };
+    })
+    .filter((c) => c.columnas.length);
+
+  if (!areas.length && !cuadros.length) {
+    throw new ErrorIa('La IA no encontró datos para el informe. Prueba con una foto más clara o escribe una nota.');
+  }
+  return { areas, cuadros };
+}

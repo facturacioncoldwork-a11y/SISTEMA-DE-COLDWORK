@@ -11,6 +11,7 @@ import { AREAS_SUGERIDAS, ATS, CUADROS_PRESET, ESTADOS_ORDEN, MEDICIONES, PRIORI
 import type { AreaTrabajo, CuadroTecnico, Foto, Informe, SeccionInforme } from '../../models/servicios.model';
 import { FotosService } from '../../services/fotos.service';
 import { IaApi } from '../../services/ia-api.service';
+import { aJpegBase64 } from '../../utils/imagen';
 import { ExpedientesStore } from '../../services/expedientes-store.service';
 import { ServiciosStore } from '../../services/servicios-store.service';
 
@@ -149,6 +150,43 @@ export class InformeTecnico {
       this.avisos.add({ severity: 'error', summary: 'No se pudo ordenar con IA', detail: mensajeError(e) ?? 'Inténtalo de nuevo.', life: 5000 });
     } finally {
       this.ordenandoArea.set(null);
+    }
+  }
+
+  /** Mejora la redacción y corrige la ortografía del área con IA (sin cambiar los datos técnicos). */
+  protected readonly mejorandoArea = signal<string | null>(null);
+  protected async mejorarArea(a: AreaTrabajo) {
+    if (this.cerrada() || !a.detalle.trim()) return;
+    this.mejorandoArea.set(a.id);
+    try {
+      const r = await this.ia.redactar(a.detalle);
+      if (r.texto.trim()) this.cambiarArea(a.id, { detalle: r.texto });
+    } catch (e) {
+      this.avisos.add({ severity: 'error', summary: 'No se pudo mejorar con IA', detail: mensajeError(e) ?? 'Inténtalo de nuevo.', life: 5000 });
+    } finally {
+      this.mejorandoArea.set(null);
+    }
+  }
+
+  /** Sube foto(s) del avance (hasta 3) y la IA arma áreas y cuadros, para revisar y corregir. */
+  protected readonly rellenandoFoto = signal(false);
+  protected async rellenarConFoto(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const archivos = Array.from(input.files ?? []).filter((f) => f.type.startsWith('image/')).slice(0, 3);
+    input.value = '';
+    if (this.cerrada() || !this.orden() || !archivos.length) return;
+    this.rellenandoFoto.set(true);
+    try {
+      const imagenes = await Promise.all(archivos.map((f) => aJpegBase64(f)));
+      const r = await this.ia.leerAvance(imagenes, '', 'image/jpeg');
+      const nuevasAreas = r.areas.map((a) => ({ id: crypto.randomUUID(), nombre: a.nombre.slice(0, 80), detalle: a.detalle.slice(0, 4000) }));
+      const nuevosCuadros = r.cuadros.map((c) => ({ id: crypto.randomUUID(), titulo: c.titulo.slice(0, 80), columnas: c.columnas, filas: c.filas }));
+      this.cambiar({ areas: [...this.areas(), ...nuevasAreas], cuadros: [...this.cuadros(), ...nuevosCuadros] });
+      this.avisos.add({ severity: 'success', summary: 'La IA rellenó el informe', detail: 'Revisa y corrige lo que haga falta antes de firmar.', life: 6000 });
+    } catch (e) {
+      this.avisos.add({ severity: 'error', summary: 'No se pudo leer la foto', detail: mensajeError(e) ?? 'Prueba con otra foto más clara o conéctala en Configuración → Conexión con IA.', life: 6000 });
+    } finally {
+      this.rellenandoFoto.set(false);
     }
   }
 

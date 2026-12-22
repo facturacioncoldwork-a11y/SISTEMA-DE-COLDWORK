@@ -125,6 +125,13 @@
       </div>
       <span class="lbl">Descripción por áreas</span>
       <p class="ayuda no-imprimir">Una línea = un paso. Agrega un área (Cámara, Sala de máquinas…) y escribe lo que se hizo ahí.</p>
+      @if (!cerrada()) {
+        <label class="subir no-imprimir ia-foto" [class.ocupado]="rellenandoFoto()" title="Sube hasta 3 fotos del avance y la IA arma las áreas y los cuadros">
+          <i [class]="rellenandoFoto() ? 'pi pi-spin pi-spinner' : 'pi pi-camera'"></i>
+          <span>{{ rellenandoFoto() ? 'Leyendo la foto…' : 'Rellenar desde foto con IA' }}</span>
+          <input type="file" accept="image/*" capture="environment" multiple (change)="rellenarConFoto($event)" [disabled]="rellenandoFoto()" />
+        </label>
+      }
       <div class="areas">
         @for (a of areas(); track a.id) {
           <div class="area">
@@ -132,8 +139,11 @@
               <input class="area__nombre" type="text" [value]="a.nombre" [disabled]="cerrada()" placeholder="Nombre del área"
                      (input)="cambiarArea(a.id, { nombre: $any($event.target).value })" list="areas-sugeridas" />
               @if (!cerrada()) {
-                <button type="button" class="icono no-imprimir" (click)="ordenarArea(a)" [disabled]="ordenandoArea() === a.id || !a.detalle.trim()" title="Ordenar las notas con IA" aria-label="Ordenar con IA">
+                <button type="button" class="icono no-imprimir" (click)="ordenarArea(a)" [disabled]="ordenandoArea() === a.id || !a.detalle.trim()" title="Ordenar las notas en pasos con IA" aria-label="Ordenar con IA">
                   <i [class]="ordenandoArea() === a.id ? 'pi pi-spin pi-spinner' : 'pi pi-sparkles'"></i>
+                </button>
+                <button type="button" class="icono no-imprimir" (click)="mejorarArea(a)" [disabled]="mejorandoArea() === a.id || !a.detalle.trim()" title="Mejorar la redaccion y la ortografia con IA" aria-label="Mejorar redaccion con IA">
+                  <i [class]="mejorandoArea() === a.id ? 'pi pi-spin pi-spinner' : 'pi pi-pencil'"></i>
                 </button>
                 <button type="button" class="icono no-imprimir" (click)="quitarArea(a.id)" aria-label="Quitar área"><i class="pi pi-trash"></i></button>
               }

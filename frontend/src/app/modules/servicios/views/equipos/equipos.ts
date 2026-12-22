@@ -6,21 +6,7 @@ import { mensajeError } from '../../../../core/api/errores';
 import { ESTADOS_ORDEN, TIPOS_EQUIPO, TIPOS_SERVICIO } from '../../data/catalogos';
 import { IaApi } from '../../services/ia-api.service';
 import { ServiciosStore } from '../../services/servicios-store.service';
-
-/** Foto a JPEG base64 reducido (máx. 1024 px) para que quepa en el límite de la API. */
-async function aJpegBase64(archivo: File, maximo = 1024): Promise<string> {
-  const img = await createImageBitmap(archivo);
-  const escala = Math.min(1, maximo / Math.max(img.width, img.height));
-  const c = document.createElement('canvas');
-  c.width = Math.round(img.width * escala);
-  c.height = Math.round(img.height * escala);
-  const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(0, 0, c.width, c.height);
-  ctx.drawImage(img, 0, 0, c.width, c.height);
-  img.close();
-  return c.toDataURL('image/jpeg', 0.6).replace(/^data:[^;]+;base64,/, '');
-}
+import { aJpegBase64 } from '../../utils/imagen';
 
 /** Equipos de los clientes con su hoja de vida (historial de servicios). */
 @Component({

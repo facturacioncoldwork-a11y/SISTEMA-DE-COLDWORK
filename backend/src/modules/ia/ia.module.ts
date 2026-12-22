@@ -15,12 +15,12 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { ApiBearerAuth, ApiHeader, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import { datosOError, Empresa, RequiereEmpresa, Rol, Usuario, type EmpresaActual, type UsuarioActual } from '../../common/index.js';
 import type { Env } from '../../config/env.js';
 import { SupabaseService } from '../../database/supabase/supabase.service.js';
 import { cifrar, descifrar } from '../sunat/cifrado.js';
-import { ErrorIa, leerPlaca, ordenarPasos } from './gemini.js';
+import { ErrorIa, leerAvance, leerPlaca, ordenarPasos, redactar } from './gemini.js';
 
 const recortar = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 type Fila = Record<string, unknown>;
@@ -48,6 +48,31 @@ export class OcrPlacaDto {
 
 export class OrdenarTextoDto {
   @ApiProperty() @IsString() @MinLength(1) @MaxLength(4000) @Transform(recortar) texto!: string;
+}
+
+export class RedactarDto {
+  @ApiProperty() @IsString() @MinLength(1) @MaxLength(4000) @Transform(recortar) texto!: string;
+}
+
+export class AvanceFotoDto {
+  @ApiProperty({ description: 'Fotos del avance en base64 (sin encabezado data:)', isArray: true, type: String })
+  @IsArray()
+  @ArrayMaxSize(3, { message: 'Sube hasta 3 fotos.' })
+  @IsString({ each: true })
+  @MaxLength(1_200_000, { each: true, message: 'Una foto es demasiado grande; tómala más liviana.' })
+  imagenes!: string[];
+
+  @ApiPropertyOptional({ enum: ['image/jpeg', 'image/png', 'image/webp'] })
+  @IsOptional()
+  @IsIn(['image/jpeg', 'image/png', 'image/webp'])
+  mimeType?: 'image/jpeg' | 'image/png' | 'image/webp';
+
+  @ApiPropertyOptional({ description: 'Nota opcional que el técnico escribe junto a las fotos' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  @Transform(recortar)
+  nota?: string;
 }
 
 @Injectable()
@@ -124,6 +149,30 @@ export class IaService {
       throw err;
     }
   }
+
+  async redactar(u: UsuarioActual, e: EmpresaActual, dto: RedactarDto) {
+    const { modelo, clave } = await this.credenciales(u, e);
+    try {
+      return { texto: await redactar(modelo, clave, dto.texto) };
+    } catch (err) {
+      if (err instanceof ErrorIa) throw new UnprocessableEntityException(err.message);
+      throw err;
+    }
+  }
+
+  async leerAvance(u: UsuarioActual, e: EmpresaActual, dto: AvanceFotoDto) {
+    const mime = dto.mimeType ?? 'image/jpeg';
+    const imagenes = dto.imagenes.map((img) => img.replace(/^data:[^;]+;base64,/, ''));
+    if (!imagenes.length) throw new BadRequestException('Sube al menos una foto.');
+    if (imagenes.some((img) => !/^[A-Za-z0-9+/]+=*$/.test(img))) throw new BadRequestException('Una imagen no es válida.');
+    const { modelo, clave } = await this.credenciales(u, e);
+    try {
+      return await leerAvance(modelo, clave, imagenes.map((data) => ({ data, mime })), dto.nota ?? '');
+    } catch (err) {
+      if (err instanceof ErrorIa) throw new UnprocessableEntityException(err.message);
+      throw err;
+    }
+  }
 }
 
 @ApiTags('IA')
@@ -162,6 +211,18 @@ export class IaController {
   @HttpCode(200)
   ordenarTexto(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual, @Body() dto: OrdenarTextoDto) {
     return this.s.ordenarTexto(u, e, dto);
+  }
+
+  @Post('redactar')
+  @HttpCode(200)
+  redactar(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual, @Body() dto: RedactarDto) {
+    return this.s.redactar(u, e, dto);
+  }
+
+  @Post('informe-foto')
+  @HttpCode(200)
+  informeFoto(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual, @Body() dto: AvanceFotoDto) {
+    return this.s.leerAvance(u, e, dto);
   }
 }
 
