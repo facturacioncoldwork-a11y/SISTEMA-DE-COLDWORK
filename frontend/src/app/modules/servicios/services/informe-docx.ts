@@ -150,6 +150,129 @@ function tablaDatos(pares: [string, string][]): Table {
   return new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, borders: bordesTabla, rows });
 }
 
+// ── Portada (imagen de página completa, igual que el PDF) ─────────
+function cargarImg(url: string): Promise<HTMLImageElement | null> {
+  return new Promise((res) => {
+    const im = new Image();
+    im.onload = () => res(im);
+    im.onerror = () => res(null);
+    im.src = url;
+  });
+}
+function hexPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, R: number) {
+  ctx.beginPath();
+  for (let k = 0; k < 6; k++) {
+    const a = (Math.PI / 180) * (60 * k - 90);
+    const x = cx + R * Math.cos(a);
+    const y = cy + R * Math.sin(a);
+    if (k === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+}
+
+/** Compone la portada (membrete + título + collage hexagonal de fotos sobre azul marino) como un PNG tamaño A4. */
+async function portadaPng(d: DatosInformePdf, logoData: string | null, urls: string[], cw: number, ch: number): Promise<string> {
+  const canvas = document.createElement('canvas');
+  canvas.width = cw;
+  canvas.height = ch;
+  const ctx = canvas.getContext('2d')!;
+  const mm = ch / 297;
+  const pt = (p: number) => Math.round(p * 0.3527 * mm);
+  const M = 14 * mm;
+  const o = d.orden;
+  const i = o.informe;
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, cw, ch);
+  const y0 = 34 * mm;
+  ctx.fillStyle = '#1a2d6e';
+  ctx.fillRect(0, y0, cw, ch - y0);
+
+  // Logo (membrete)
+  if (logoData) {
+    const lg = await cargarImg(logoData);
+    if (lg) {
+      const esc = Math.min((58 * mm) / lg.naturalWidth, (18 * mm) / lg.naturalHeight);
+      ctx.drawImage(lg, M, 7 * mm, lg.naturalWidth * esc, lg.naturalHeight * esc);
+    }
+  }
+  // Datos de la empresa (derecha)
+  ctx.fillStyle = '#3c424e';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = `${pt(8)}px Arial`;
+  ctx.fillText(`R. SOCIAL: ${d.empresa.razonSocial}`, cw - M, 12 * mm);
+  ctx.fillText(`RUC: ${d.empresa.ruc ?? DOCUMENTO_OC.ruc}`, cw - M, 17 * mm);
+  ctx.fillText(`EMAIL: ${DOCUMENTO_OC.email}`, cw - M, 22 * mm);
+
+  // Título y datos del servicio
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `bold ${pt(27)}px Arial`;
+  ctx.fillText('INFORME TÉCNICO', M, (y0 + 22 * mm));
+  ctx.fillText('DE SERVICIO', M, (y0 + 34 * mm));
+  ctx.font = `${pt(12)}px Arial`;
+  ctx.fillText(o.informeNumero ? `N.° ${o.informeNumero} · ${o.numero}` : o.numero, M, y0 + 47 * mm);
+  ctx.fillStyle = '#cfd6ea';
+  ctx.font = `${pt(10)}px Arial`;
+  let yy = y0 + 59 * mm;
+  const linea = (t: string) => {
+    if (t && t.trim() && t.trim() !== '—') {
+      ctx.fillText(t, M, yy);
+      yy += 6 * mm;
+    }
+  };
+  linea(unir(d.cliente?.razonSocial));
+  linea(unir(d.equipo?.tipo, d.equipo?.codigo));
+  linea(d.equipo?.ubicacion ? `Ubicación: ${d.equipo.ubicacion}` : '');
+  linea(`Fecha: ${fechaPe(i.fin ?? o.fecha)}`);
+
+  // Collage hexagonal en la parte inferior
+  const yStart = (34 + 90) * mm;
+  const imgs = (await Promise.all(urls.map((u) => cargarImg(u)))).filter((x): x is HTMLImageElement => !!x);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, yStart, cw, ch - yStart);
+  ctx.clip();
+  const R = cw * 0.16;
+  const hexW = Math.sqrt(3) * R;
+  const sep = cw * 0.006;
+  let fila = 0;
+  let ip = 0;
+  for (let cy = yStart + R * 0.5; cy < ch + R; cy += 1.5 * R, fila++) {
+    const off = fila % 2 === 0 ? 0 : hexW / 2;
+    for (let cx = off; cx < cw + hexW; cx += hexW) {
+      const r = R - sep;
+      ctx.save();
+      hexPath(ctx, cx, cy, r);
+      ctx.clip();
+      if (imgs.length) {
+        const img = imgs[ip % imgs.length];
+        ip++;
+        const bw = Math.sqrt(3) * r;
+        const bh = 2 * r;
+        const e = Math.max(bw / img.naturalWidth, bh / img.naturalHeight);
+        ctx.drawImage(img, cx - (img.naturalWidth * e) / 2, cy - (img.naturalHeight * e) / 2, img.naturalWidth * e, img.naturalHeight * e);
+        ctx.fillStyle = 'rgba(16,28,74,0.14)';
+        ctx.fillRect(cx - bw, cy - bh, bw * 2, bh * 2);
+      } else {
+        ctx.fillStyle = '#243a86';
+        ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+      }
+      ctx.restore();
+      ctx.save();
+      hexPath(ctx, cx, cy, r);
+      ctx.lineWidth = Math.max(1.5, cw * 0.0025);
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+  return canvas.toDataURL('image/png');
+}
+
 export async function descargarInformeDocx(d: DatosInformePdf): Promise<void> {
   const o = d.orden;
   const i = o.informe;
@@ -366,11 +489,22 @@ export async function descargarInformeDocx(d: DatosInformePdf): Promise<void> {
     }),
   );
 
+  // ── Portada (página 1, imagen a sangre) ───────────────────────
+  const portadaUrl = await portadaPng(d, logo?.data ?? null, fotosEnOrden(i.fotos).map((f) => f.url), 1240, 1754);
+  const portada = new Paragraph({
+    spacing: { before: 0, after: 0 },
+    children: [new ImageRun({ type: 'png', data: aBytes(portadaUrl), transformation: { width: 794, height: 1122 } })],
+  });
+
   const doc = new Document({
     creator: d.empresa.razonSocial,
     title: `Informe técnico ${o.informeNumero ?? o.numero}`,
     styles: { default: { document: { run: { font: 'Arial', size: 18, color: '1A1A1A' } } } },
     sections: [
+      {
+        properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 0, bottom: 0, left: 0, right: 0 } } },
+        children: [portada],
+      },
       {
         properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 800, bottom: 800, left: 800, right: 800 } } },
         children: hijos,
