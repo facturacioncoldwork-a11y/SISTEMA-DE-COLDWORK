@@ -21,7 +21,14 @@ type Parte = ParteTexto | ParteImagen;
  * se prueba con estos en orden para que la IA siga funcionando. `gemini-flash-latest` es un alias
  * que Google mantiene apuntando al modelo flash vigente, así que casi siempre responde.
  */
-const MODELOS_RESPALDO = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'];
+const MODELOS_RESPALDO = [
+  'gemini-flash-latest', // alias al flash vigente de Google
+  'gemini-3.8-flash', // flash más nuevo (gratuito)
+  'gemini-2.5-flash-lite', // lite: cuota gratis aparte y suele estar menos saturado
+  'gemini-2.5-flash',
+  'gemini-2.0-flash-lite',
+  'gemini-2.0-flash',
+];
 
 async function generar(modelo: string, clave: string, partes: Parte[], jsonOut: boolean): Promise<string> {
   const cuerpo = JSON.stringify({
@@ -34,8 +41,11 @@ async function generar(modelo: string, clave: string, partes: Parte[], jsonOut: 
   let huboSaturacion = false;
   let huboRed = false;
   let ultimoEstado = 0;
+  // Con varios modelos de respaldo, 2 intentos por modelo bastan: así, si toda la cuota gratuita de
+  // Google está saturada, el usuario recibe el aviso en pocos segundos en vez de esperar un minuto.
+  const INTENTOS = 2;
   for (const m of modelos) {
-    for (let intento = 0; intento < 3; intento++) {
+    for (let intento = 0; intento < INTENTOS; intento++) {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), 25_000);
       let res: Response;
@@ -60,8 +70,8 @@ async function generar(modelo: string, clave: string, partes: Parte[], jsonOut: 
       if (res.status === 503 || res.status === 500) {
         huboSaturacion = true;
         ultimoEstado = res.status;
-        if (intento < 2) {
-          await new Promise((r) => setTimeout(r, 1500 * (intento + 1)));
+        if (intento < INTENTOS - 1) {
+          await new Promise((r) => setTimeout(r, 1200));
           continue;
         }
         break;
