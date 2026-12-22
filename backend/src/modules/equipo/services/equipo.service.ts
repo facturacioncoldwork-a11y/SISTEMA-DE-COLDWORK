@@ -82,6 +82,8 @@ export class EquipoService {
     if (dto.rol !== undefined) cambios.rol = dto.rol;
     if (dto.areas !== undefined) cambios.areas = dto.areas;
     if (dto.activo !== undefined) cambios.activo = dto.activo;
+    if (dto.marcaAsistencia !== undefined) cambios.marca_asistencia = dto.marcaAsistencia;
+    if (dto.trabajoCampo !== undefined) cambios.trabajo_campo = dto.trabajoCampo;
     if (Object.keys(cambios).length === 0) throw new BadRequestException('No hay cambios');
 
     const filas = datosOError(

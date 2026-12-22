@@ -10,6 +10,10 @@ export class MiembroDto {
   @ApiProperty({ enum: Rol }) rol!: Rol;
   @ApiProperty({ enum: Area, isArray: true }) areas!: Area[];
   @ApiProperty() activo!: boolean;
+  @ApiProperty({ description: 'Marca asistencia (planilla). Un tercero, p. ej. el contador, va en false.' })
+  marcaAsistencia!: boolean;
+  @ApiProperty({ description: 'Trabaja en campo / viaja: puede marcar desde la obra.' })
+  trabajoCampo!: boolean;
   @ApiProperty() desde!: string;
 
   static desde(f: FilaEquipo): MiembroDto {
@@ -20,6 +24,8 @@ export class MiembroDto {
       rol: f.rol,
       areas: f.areas ?? [],
       activo: f.activo,
+      marcaAsistencia: f.marca_asistencia ?? true,
+      trabajoCampo: f.trabajo_campo ?? false,
       desde: f.creado_en,
     };
   }

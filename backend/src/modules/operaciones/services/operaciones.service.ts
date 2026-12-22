@@ -105,7 +105,15 @@ export class OperacionesService {
 
   async directorio(u: UsuarioActual, e: EmpresaActual) {
     const filas = await this.repo.directorio(u.token, e.id);
-    return filas.map((f) => ({ usuarioId: f['usuario_id'], nombre: f['nombre'], rol: f['rol'], areas: f['areas'] ?? [], activo: f['activo'] }));
+    return filas.map((f) => ({
+      usuarioId: f['usuario_id'],
+      nombre: f['nombre'],
+      rol: f['rol'],
+      areas: f['areas'] ?? [],
+      activo: f['activo'],
+      marcaAsistencia: f['marca_asistencia'] ?? true,
+      trabajoCampo: f['trabajo_campo'] ?? false,
+    }));
   }
 
   // ─── Cotizaciones ──────────────────────────────────────────────

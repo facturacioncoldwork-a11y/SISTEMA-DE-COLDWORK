@@ -22,5 +22,7 @@ export interface FilaEquipo {
   rol: Rol;
   areas: Area[];
   activo: boolean;
+  marca_asistencia: boolean;
+  trabajo_campo: boolean;
   creado_en: string;
 }

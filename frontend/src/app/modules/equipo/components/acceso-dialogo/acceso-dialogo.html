@@ -48,6 +48,26 @@
       </div>
     }
 
+    @if (modo() === 'editar') {
+      <span class="etiqueta">Asistencia</span>
+      <label class="area" for="marca-asist" [class.marcada]="marcaAsistencia">
+        <p-checkbox name="marca" [binary]="true" [(ngModel)]="marcaAsistencia" inputId="marca-asist" />
+        <i class="pi pi-id-card"></i>
+        <span>
+          <strong>Marca asistencia</strong>
+          <small>Desactívalo para un tercero (p. ej. el contador por honorarios): no marca ni aparece en Asistencia.</small>
+        </span>
+      </label>
+      <label class="area" for="trabajo-campo" [class.marcada]="trabajoCampo">
+        <p-checkbox name="campo" [binary]="true" [(ngModel)]="trabajoCampo" inputId="trabajo-campo" />
+        <i class="pi pi-map-marker"></i>
+        <span>
+          <strong>Trabaja en campo / viaja</strong>
+          <small>Puede marcar su asistencia desde la obra o de viaje, no solo en la oficina.</small>
+        </span>
+      </label>
+    }
+
     @if (errorLocal() || error(); as msg) {
       <p-message severity="error">{{ msg }}</p-message>
     }

@@ -15,6 +15,10 @@ export interface DatosAcceso {
   nombre: string;
   rol: RolAsignable;
   areas: Area[];
+  /** Marca asistencia (planilla). Un tercero, p. ej. el contador, va en false. */
+  marcaAsistencia: boolean;
+  /** Trabaja en campo / viaja: puede marcar desde la obra. */
+  trabajoCampo: boolean;
 }
 
 /**
@@ -43,6 +47,8 @@ export class AccesoDialogo {
   protected nombre = '';
   protected readonly rol = signal<RolAsignable>('trabajador');
   protected seleccion: Area[] = [];
+  protected marcaAsistencia = true;
+  protected trabajoCampo = false;
   protected readonly errorLocal = signal<string | null>(null);
 
   protected readonly opcionesRol = computed(() => [
@@ -59,6 +65,8 @@ export class AccesoDialogo {
       this.nombre = i?.nombre ?? '';
       this.rol.set(i?.rol ?? 'trabajador');
       this.seleccion = [...(i?.areas ?? [])];
+      this.marcaAsistencia = i?.marcaAsistencia ?? true;
+      this.trabajoCampo = i?.trabajoCampo ?? false;
       this.errorLocal.set(null);
     });
   }
@@ -72,6 +80,13 @@ export class AccesoDialogo {
       return this.errorLocal.set('Marca al menos un área.');
     }
     this.errorLocal.set(null);
-    this.guardar.emit({ correo, nombre: this.nombre.trim(), rol: this.rol(), areas: this.seleccion });
+    this.guardar.emit({
+      correo,
+      nombre: this.nombre.trim(),
+      rol: this.rol(),
+      areas: this.seleccion,
+      marcaAsistencia: this.marcaAsistencia,
+      trabajoCampo: this.trabajoCampo,
+    });
   }
 }

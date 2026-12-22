@@ -16,6 +16,8 @@ export interface ItemMenu {
   soloDueno?: boolean;
   /** Activo solo con la ruta exacta (no con sus hijas). */
   exacta?: boolean;
+  /** Se oculta a quien NO marca asistencia (un tercero, p. ej. el contador). */
+  necesitaMarca?: boolean;
 }
 export interface GrupoMenu {
   titulo: string;
@@ -32,9 +34,11 @@ export function veItem(
   puede: (a: Area) => boolean,
   esAdmin: boolean,
   esDueno: boolean,
+  marcaAsistencia = true,
 ): boolean {
   if (i.soloDueno) return esDueno;
   if (i.soloAdmin) return esAdmin;
+  if (i.necesitaMarca && !marcaAsistencia) return false;
   const tieneArea = !i.area || [i.area, ...(i.otras ?? [])].some(puede);
   return tieneArea && !(i.sinArea && puede(i.sinArea));
 }
@@ -49,7 +53,7 @@ export const MENU: GrupoMenu[] = [
     // —para que a un tercero, p. ej. el contador, no le aparezca— se agrega con el dato nuevo.)
     titulo: 'Mi espacio',
     items: [
-      { etiqueta: 'Marcar asistencia', icono: 'pi pi-mobile', ruta: '/personal/marcar' },
+      { etiqueta: 'Marcar asistencia', icono: 'pi pi-mobile', ruta: '/personal/marcar', necesitaMarca: true },
       { etiqueta: 'Mis viáticos', icono: 'pi pi-wallet', ruta: '/rendiciones', exacta: true },
       { etiqueta: 'Guías de remisión', icono: 'pi pi-truck', ruta: '/guias', sinArea: 'logistica' },
     ],

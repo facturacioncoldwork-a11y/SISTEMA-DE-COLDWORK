@@ -47,6 +47,16 @@
               <small class="tu">(tú)</small>
             }
             <br /><small class="correo">{{ m.correo }}</small>
+            @if (!m.marcaAsistencia || m.trabajoCampo) {
+              <div class="chips">
+                @if (!m.marcaAsistencia) {
+                  <span class="chip">No marca (tercero)</span>
+                }
+                @if (m.trabajoCampo) {
+                  <span class="chip">Campo / viaja</span>
+                }
+              </div>
+            }
           </td>
           <td><p-tag [value]="rolTexto(m.rol)" [severity]="severidadRol(m.rol)" /></td>
           <td>

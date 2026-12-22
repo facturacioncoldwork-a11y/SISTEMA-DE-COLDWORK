@@ -56,12 +56,16 @@ export class AsistenciaStore {
 
   /** Personal activo (Equipo y accesos). Quien no gestiona solo se ve a sí mismo. */
   readonly trabajadores = computed<Trabajador[]>(() => {
-    const lista = this.datos.activos().map((m) => ({
-      id: m.usuarioId,
-      nombre: m.nombre,
-      cargo: m.areas.includes('tecnica') ? 'Área técnica' : m.rol === 'dueno' ? 'Dueño' : 'Personal',
-      campo: m.areas.includes('tecnica'),
-    }));
+    // Solo quien marca asistencia (planilla). Un tercero (p. ej. el contador) no aparece.
+    const lista = this.datos
+      .activos()
+      .filter((m) => m.marcaAsistencia)
+      .map((m) => ({
+        id: m.usuarioId,
+        nombre: m.nombre,
+        cargo: m.trabajoCampo ? 'Campo / viaja' : m.rol === 'dueno' ? 'Dueño' : 'Oficina',
+        campo: m.trabajoCampo,
+      }));
     if (lista.length) return lista;
     const yo = this.datos.yo();
     return [{ id: yo.id, nombre: yo.nombre, cargo: '', campo: this.empresa.puede('tecnica') }];

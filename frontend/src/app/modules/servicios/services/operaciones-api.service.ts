@@ -11,6 +11,10 @@ export interface PersonaDirectorio {
   rol: Rol;
   areas: Area[];
   activo: boolean;
+  /** Marca asistencia (planilla). Un tercero, p. ej. el contador, va en false. */
+  marcaAsistencia: boolean;
+  /** Trabaja en campo / viaja: puede marcar desde la obra. No depende del área. */
+  trabajoCampo: boolean;
 }
 
 export interface Guardado {

@@ -4,6 +4,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { ButtonModule } from 'primeng/button';
 import { MessageService } from 'primeng/api';
 import { EmpresaActualService } from '../../core/empresa/services/empresa-actual.service';
+import { DatosEmpresa } from '../../modules/servicios/services/datos-empresa.service';
 import { getConfig } from '../../core/config/runtime-config';
 import { Logo } from '../../shared/components/logo/logo';
 import { MenuCuenta } from '../../shared/components/menu-cuenta/menu-cuenta';
@@ -17,6 +18,7 @@ import { MENU, veItem } from './menu';
 })
 export class Shell implements OnInit {
   protected readonly empresa = inject(EmpresaActualService);
+  private readonly datos = inject(DatosEmpresa);
   private readonly router = inject(Router);
   private readonly avisos = inject(MessageService);
 
@@ -26,10 +28,12 @@ export class Shell implements OnInit {
   /** Menú filtrado: cada persona ve solo sus áreas; los grupos vacíos se ocultan. */
   protected readonly menu = computed(() => {
     this.empresa.actual(); // recalcula al cambiar de empresa
+    // ¿El usuario marca asistencia? Un tercero (p. ej. el contador) no ve "Marcar asistencia".
+    const marca = this.datos.persona(this.datos.yo().id)?.marcaAsistencia ?? true;
     return MENU.map((g) => ({
       ...g,
       items: g.items.filter((i) =>
-        veItem(i, (a) => this.empresa.puede(a), this.empresa.esAdmin(), this.empresa.esDueno()),
+        veItem(i, (a) => this.empresa.puede(a), this.empresa.esAdmin(), this.empresa.esDueno(), marca),
       ),
     })).filter((g) => g.items.length > 0);
   });

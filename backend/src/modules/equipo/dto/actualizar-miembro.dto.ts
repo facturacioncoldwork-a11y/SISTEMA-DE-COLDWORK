@@ -21,4 +21,14 @@ export class ActualizarMiembroDto {
   @IsOptional()
   @IsBoolean()
   activo?: boolean;
+
+  @ApiPropertyOptional({ description: 'false = tercero (no marca asistencia, p. ej. el contador)' })
+  @IsOptional()
+  @IsBoolean()
+  marcaAsistencia?: boolean;
+
+  @ApiPropertyOptional({ description: 'true = trabaja en campo / viaja (puede marcar desde la obra)' })
+  @IsOptional()
+  @IsBoolean()
+  trabajoCampo?: boolean;
 }

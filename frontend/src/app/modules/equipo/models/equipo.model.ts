@@ -11,6 +11,10 @@ export interface Miembro {
   rol: Rol;
   areas: Area[];
   activo: boolean;
+  /** Marca asistencia (planilla). Un tercero, p. ej. el contador, va en false. */
+  marcaAsistencia: boolean;
+  /** Trabaja en campo / viaja: puede marcar desde la obra. */
+  trabajoCampo: boolean;
   desde: string;
 }
 
@@ -42,4 +46,6 @@ export interface ActualizarMiembro {
   rol?: RolAsignable;
   areas?: Area[];
   activo?: boolean;
+  marcaAsistencia?: boolean;
+  trabajoCampo?: boolean;
 }

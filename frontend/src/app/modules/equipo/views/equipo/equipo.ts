@@ -88,7 +88,14 @@ export class Equipo implements OnInit {
   protected abrirEditar(m: Miembro) {
     this.editando = m;
     this.modo.set('editar');
-    this.inicial.set({ correo: m.correo, nombre: m.nombre, rol: m.rol as RolAsignable, areas: m.areas });
+    this.inicial.set({
+      correo: m.correo,
+      nombre: m.nombre,
+      rol: m.rol as RolAsignable,
+      areas: m.areas,
+      marcaAsistencia: m.marcaAsistencia,
+      trabajoCampo: m.trabajoCampo,
+    });
     this.errorDialogo.set(null);
     this.dialogoVisible.set(true);
   }
@@ -98,7 +105,12 @@ export class Equipo implements OnInit {
     this.errorDialogo.set(null);
     try {
       if (this.editando) {
-        await this.api.actualizarMiembro(this.editando.usuarioId, { rol: d.rol, areas: d.areas });
+        await this.api.actualizarMiembro(this.editando.usuarioId, {
+          rol: d.rol,
+          areas: d.areas,
+          marcaAsistencia: d.marcaAsistencia,
+          trabajoCampo: d.trabajoCampo,
+        });
         this.avisos.add({ severity: 'success', summary: 'Acceso actualizado', life: 3000 });
       } else {
         await this.api.invitar({ correo: d.correo, nombre: d.nombre || undefined, rol: d.rol, areas: d.areas });
