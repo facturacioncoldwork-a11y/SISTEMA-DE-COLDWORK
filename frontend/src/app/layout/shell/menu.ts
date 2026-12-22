@@ -45,6 +45,16 @@ export const MENU: GrupoMenu[] = [
     items: [{ etiqueta: 'Inicio', icono: 'pi pi-home', ruta: '/' }],
   },
   {
+    // Lo que usa cualquier empleado, sin importar su área. (El filtro por "marca asistencia"
+    // —para que a un tercero, p. ej. el contador, no le aparezca— se agrega con el dato nuevo.)
+    titulo: 'Mi espacio',
+    items: [
+      { etiqueta: 'Marcar asistencia', icono: 'pi pi-mobile', ruta: '/personal/marcar' },
+      { etiqueta: 'Mis viáticos', icono: 'pi pi-wallet', ruta: '/rendiciones', exacta: true },
+      { etiqueta: 'Guías de remisión', icono: 'pi pi-truck', ruta: '/guias', sinArea: 'logistica' },
+    ],
+  },
+  {
     titulo: 'Ventas',
     items: [
       {
@@ -243,25 +253,21 @@ export const MENU: GrupoMenu[] = [
     ],
   },
   {
-    titulo: 'Operaciones',
+    titulo: 'Área técnica',
     items: [
-      { etiqueta: 'Área técnica', icono: 'pi pi-wrench', ruta: '/servicios', area: 'tecnica' },
-      {
-        etiqueta: 'Asistencia',
-        icono: 'pi pi-id-card',
-        ruta: '/personal',
-        area: 'personal',
-        exacta: true,
-      },
+      { etiqueta: 'Servicios y equipos', icono: 'pi pi-wrench', ruta: '/servicios', area: 'tecnica' },
+    ],
+  },
+  {
+    titulo: 'Personal (RR.HH.)',
+    items: [
+      { etiqueta: 'Asistencia', icono: 'pi pi-id-card', ruta: '/personal', area: 'personal', exacta: true },
       {
         etiqueta: 'Informe de asistencia',
         icono: 'pi pi-chart-bar',
         ruta: '/personal/informe',
         area: 'personal',
       },
-      { etiqueta: 'Marcar asistencia', icono: 'pi pi-mobile', ruta: '/personal/marcar' },
-      { etiqueta: 'Guías de remisión', icono: 'pi pi-truck', ruta: '/guias', sinArea: 'logistica' },
-      { etiqueta: 'Mis viáticos', icono: 'pi pi-wallet', ruta: '/rendiciones', exacta: true },
     ],
   },
   {
