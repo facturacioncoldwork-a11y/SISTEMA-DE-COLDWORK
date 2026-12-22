@@ -28,7 +28,8 @@ import type { DatosInformePdf } from './informe-pdf';
 
 // Paleta sobria de documento (sin barras de color tipo "IA"): azul marino apagado solo para
 // títulos y reglas, gris para datos secundarios, gris muy tenue para celdas de etiqueta.
-const AZUL = '1A2D6E';
+const AZUL = '1A2D6E'; // azul institucional: SOLO en encabezados de tabla
+const TINTA = '1A1A1A'; // negro de documento: títulos y texto
 const GRIS = '5A626E';
 const FONDO = 'F2F4F6';
 const LINEA = 'C8CED6';
@@ -74,11 +75,11 @@ async function imagen(url: string, maximo = 1000): Promise<{ bytes: Uint8Array; 
 const barra = (texto: string) =>
   new Paragraph({
     spacing: { before: 260, after: 90 },
-    children: [new TextRun({ text: texto.toUpperCase(), bold: true, color: AZUL, size: 21 })],
+    children: [new TextRun({ text: texto.toUpperCase(), bold: true, color: TINTA, size: 21 })],
   });
 
 const subtitulo = (texto: string) =>
-  new Paragraph({ spacing: { before: 120, after: 40 }, children: [new TextRun({ text: texto, bold: true, color: AZUL, size: 18 })] });
+  new Paragraph({ spacing: { before: 120, after: 40 }, children: [new TextRun({ text: texto, bold: true, color: TINTA, size: 18 })] });
 
 const parrafo = (texto: string) =>
   new Paragraph({ spacing: { after: 60 }, children: [new TextRun({ text: texto || '—', size: 18 })] });

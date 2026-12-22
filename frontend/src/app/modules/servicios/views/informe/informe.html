@@ -268,7 +268,15 @@
               </table>
             </div>
             @if (!cerrada()) {
-              <button type="button" class="lg-cta lg-cta--suave fila-mas no-imprimir" (click)="agregarFila(c.id)"><i class="pi pi-plus"></i> Fila</button>
+              <div class="cuadro__acciones no-imprimir">
+                <button type="button" class="lg-cta lg-cta--suave fila-mas" (click)="agregarFila(c.id)"><i class="pi pi-plus"></i> Fila</button>
+                @if (esCuadroEvaluable(c)) {
+                  <button type="button" class="lg-cta lg-cta--suave" (click)="evaluarRangos(c.id)"
+                          title="Compara el valor medido con el rango ideal y llena Observación (DENTRO / FUERA DE RANGO)">
+                    <i class="pi pi-calculator"></i> Evaluar rangos
+                  </button>
+                }
+              </div>
             }
           </div>
         }

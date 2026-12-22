@@ -77,7 +77,7 @@ export async function descargarInformePdf(d: DatosInformePdf): Promise<void> {
   doc.setFont('helvetica', 'normal').setFontSize(8);
   doc.text(`${d.empresa.razonSocial} · RUC ${d.empresa.ruc ?? DOCUMENTO_OC.ruc}`, W - M, 26, { align: 'right' });
   doc.text(`Fecha: ${fechaPe(i.fin ?? o.fecha)}`, W - M, 30.5, { align: 'right' });
-  doc.setDrawColor(...AZUL).setLineWidth(0.6).line(M, 34, W - M, 34);
+  doc.setDrawColor(...TINTA).setLineWidth(0.5).line(M, 34, W - M, 34);
 
   let y = 39;
   // El texto que va justo debajo de una barra de título necesita aire (las tablas no: empiezan por arriba)
@@ -93,7 +93,7 @@ export async function descargarInformePdf(d: DatosInformePdf): Promise<void> {
       y = 18;
     }
     y += 4;
-    doc.setFont('helvetica', 'bold').setFontSize(10.5).setTextColor(...AZUL).text(texto.toUpperCase(), M, y);
+    doc.setFont('helvetica', 'bold').setFontSize(10.5).setTextColor(...TINTA).text(texto.toUpperCase(), M, y);
     doc.setTextColor(...TINTA);
     y += 6;
     pegadoATitulo = true;
@@ -118,7 +118,7 @@ export async function descargarInformePdf(d: DatosInformePdf): Promise<void> {
       doc.addPage();
       y = 18;
     }
-    doc.setFont('helvetica', 'bold').setFontSize(8.8).setTextColor(...AZUL).text(texto, M + 2, y);
+    doc.setFont('helvetica', 'bold').setFontSize(8.8).setTextColor(...TINTA).text(texto, M + 2, y);
     doc.setTextColor(0, 0, 0);
     y += 5;
     pegadoATitulo = false;

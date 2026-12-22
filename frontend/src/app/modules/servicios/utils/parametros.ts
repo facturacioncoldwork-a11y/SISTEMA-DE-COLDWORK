@@ -61,3 +61,29 @@ export function calcularParametros(mediciones: Medicion[], patm = PATM_PSI): Par
 
   return out;
 }
+
+/** Quita etiquetas de fase (L1/L2/L3) para no confundir el "1/2/3" con un número del valor. */
+const sinFases = (txt: string): string => (txt || '').replace(/\bL\s*[123]\b\s*[:=]?/gi, ' ');
+
+/** Todos los números de un texto, admitiendo coma o punto decimal y signo. */
+const numeros = (txt: string): number[] => {
+  const m = sinFases(txt).match(/-?\d+(?:[.,]\d+)?/g);
+  return m ? m.map((s) => parseFloat(s.replace(',', '.'))).filter((n) => Number.isFinite(n)) : [];
+};
+
+/**
+ * Evalúa si el valor medido está dentro del rango ideal de fábrica.
+ * - Rango ideal con dos números ("180 PSI - 250 PSI", "4 k - 7 K") → dentro si el/los valor(es) caen entre el mínimo y el máximo.
+ * - Rango ideal con un solo número ("Corr. N 90A", "Corr. N 4.5A") → se toma como máximo nominal (dentro si el/los valor(es) ≤ nominal).
+ * - Valor con varias fases ("L1: 68A L2: 69A L3: 67A") → debe cumplir en TODAS las fases.
+ * - Si no hay números suficientes (p. ej. "Corr. N", "---", "--") devuelve '' y se deja en blanco para llenar a mano.
+ */
+export function evaluarRango(ideal: string, medido: string): '' | 'DENTRO DE RANGO' | 'FUERA DE RANGO' {
+  const ri = numeros(ideal);
+  const rv = numeros(medido);
+  if (ri.length === 0 || rv.length === 0) return '';
+  const min = Math.min(...ri);
+  const max = Math.max(...ri);
+  const dentro = ri.length >= 2 ? rv.every((v) => v >= min && v <= max) : rv.every((v) => v <= min);
+  return dentro ? 'DENTRO DE RANGO' : 'FUERA DE RANGO';
+}

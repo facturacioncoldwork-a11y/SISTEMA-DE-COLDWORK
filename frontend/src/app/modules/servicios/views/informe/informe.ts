@@ -13,7 +13,7 @@ import { FotosService } from '../../services/fotos.service';
 import type { DatosInformePdf } from '../../services/informe-pdf';
 import { IaApi } from '../../services/ia-api.service';
 import { aJpegBase64 } from '../../utils/imagen';
-import { calcularParametros } from '../../utils/parametros';
+import { calcularParametros, evaluarRango } from '../../utils/parametros';
 import { ExpedientesStore } from '../../services/expedientes-store.service';
 import { ServiciosStore } from '../../services/servicios-store.service';
 
@@ -225,6 +225,33 @@ export class InformeTecnico {
   }
   protected quitarCuadro(id: string) {
     this.cambiar({ cuadros: this.cuadros().filter((c) => c.id !== id) });
+  }
+
+  /** Índices de las columnas ideal/medido/observación de un cuadro, si las tiene (para auto-evaluar rangos). */
+  private columnasRango(c: CuadroTecnico): { ideal: number; medido: number; obs: number } | null {
+    const buscar = (claves: string[]) => c.columnas.findIndex((col) => claves.some((k) => col.toLowerCase().includes(k)));
+    const ideal = buscar(['ideal', 'fábrica', 'fabrica']);
+    const medido = buscar(['equipo', 'medid', 'prueba']);
+    const obs = buscar(['observ']);
+    return ideal >= 0 && medido >= 0 && obs >= 0 ? { ideal, medido, obs } : null;
+  }
+  /** ¿Este cuadro admite el botón de auto-evaluar DENTRO/FUERA DE RANGO? */
+  protected esCuadroEvaluable(c: CuadroTecnico): boolean {
+    return this.columnasRango(c) !== null;
+  }
+  /** Rellena la columna Observación comparando el valor medido con el rango ideal. Lo que no se pueda, se deja igual. */
+  protected evaluarRangos(id: string) {
+    this.mapCuadro(id, (c) => {
+      const idx = this.columnasRango(c);
+      if (!idx) return c;
+      return {
+        ...c,
+        filas: c.filas.map((f) => {
+          const r = evaluarRango(f[idx.ideal] ?? '', f[idx.medido] ?? '');
+          return r ? f.map((v, j) => (j === idx.obs ? r : v)) : f;
+        }),
+      };
+    });
   }
 
   protected readonly subiendo = signal(0);

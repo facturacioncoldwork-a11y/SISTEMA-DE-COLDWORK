@@ -706,6 +706,17 @@
   margin-top: 0.4rem;
 }
 
+.cuadro__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+
+  .fila-mas {
+    margin-top: 0;
+  }
+}
+
 // ─── Impresión: informe en formato de la empresa ─────────────────
 @media print {
   .impreso {
