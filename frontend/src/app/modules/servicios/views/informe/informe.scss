@@ -914,3 +914,17 @@
     resize: none;
   }
 }
+
+.revision-ia {
+  width: min(38rem, 92vw);
+  max-height: 85dvh;
+  padding: 1.25rem;
+  border: 1px solid var(--lg-line);
+  border-radius: var(--lg-radius);
+  color: var(--lg-ink);
+  &::backdrop { background: rgb(15 23 42 / 48%); }
+  section { border-top: 1px solid var(--lg-line); }
+  small { color: var(--lg-muted); }
+  p { white-space: pre-wrap; overflow-wrap: anywhere; margin: .25rem 0 1rem; }
+  div { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .5rem; }
+}

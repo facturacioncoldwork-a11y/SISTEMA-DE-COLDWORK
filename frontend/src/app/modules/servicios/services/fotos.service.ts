@@ -1,5 +1,7 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { EmpresaActualService } from '../../../core/empresa/services/empresa-actual.service';
+import { abrirFoto } from '../utils/imagen';
+import { validarPdf } from '../utils/pdf-imagenes';
 import { SupabaseService } from '../../../core/supabase/services/supabase.service';
 
 const BUCKET = 'ope-fotos';
@@ -33,23 +35,25 @@ export class FotosService {
   }
 
   /** Sube un anexo del informe (reporte Testo): PDF tal cual, o imagen comprimida. Devuelve ruta y tipo. */
-  async subirAnexo(ordenId: string, archivo: File): Promise<{ ruta: string; tipo: 'pdf' | 'imagen' }> {
+  async subirAnexo(ordenId: string, archivo: File, disponibles: number): Promise<{ ruta: string; tipo: 'pdf' | 'imagen'; paginas: number }> {
     const empresa = this.empresa.id();
     if (!empresa) throw new Error('Sin empresa');
+    if (!(disponibles >= 1)) throw new Error('Los anexos admiten hasta 30 páginas por informe.');
     const esPdf = archivo.type === 'application/pdf' || /\.pdf$/i.test(archivo.name);
     const sb = await this.supabase.cliente();
     if (esPdf) {
+      const paginas = await validarPdf(archivo, disponibles);
       const ruta = `${empresa}/${ordenId}/anexos/${crypto.randomUUID()}.pdf`;
       const { error } = await sb.storage.from(BUCKET).upload(ruta, archivo, { contentType: 'application/pdf', upsert: false });
       if (error) throw new Error('No se pudo subir el archivo');
-      return { ruta, tipo: 'pdf' };
+      return { ruta, tipo: 'pdf', paginas };
     }
     const blob = await comprimir(archivo);
     const ruta = `${empresa}/${ordenId}/anexos/${crypto.randomUUID()}.jpg`;
     const { error } = await sb.storage.from(BUCKET).upload(ruta, blob, { contentType: 'image/jpeg', upsert: false });
     if (error) throw new Error('No se pudo subir el archivo');
     this.enlaces.update((m) => ({ ...m, [ruta]: URL.createObjectURL(blob) }));
-    return { ruta, tipo: 'imagen' };
+    return { ruta, tipo: 'imagen', paginas: 1 };
   }
 
   /** Enlace para mostrar la foto (se pide una vez y se reutiliza). */
@@ -84,7 +88,7 @@ export class FotosService {
 
 /** Achica la foto en el celular (lado mayor 1600 px, JPEG 80 %): sube rápido con datos móviles. */
 export async function comprimir(archivo: File): Promise<Blob> {
-  const img = await createImageBitmap(archivo);
+  const img = await abrirFoto(archivo);
   const escala = Math.min(1, LADO_MAX / Math.max(img.width, img.height));
   const lienzo = document.createElement('canvas');
   lienzo.width = Math.round(img.width * escala);

@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -13,7 +13,9 @@ import { FotosService } from '../../services/fotos.service';
 import { construirDatosInforme } from '../../services/informe-datos';
 import type { DatosInformePdf } from '../../services/informe-pdf';
 import { IaApi, type Preferencia } from '../../services/ia-api.service';
+import { MAX_PAGINAS } from '../../utils/pdf-imagenes';
 import { aJpegBase64 } from '../../utils/imagen';
+import { compararInforme, proponerMediciones, vigente, type RevisionIa } from '../../utils/revision-ia';
 import { calcularParametros, evaluarRango } from '../../utils/parametros';
 import { ExpedientesStore } from '../../services/expedientes-store.service';
 import { ServiciosStore } from '../../services/servicios-store.service';
@@ -103,6 +105,38 @@ export class InformeTecnico {
     return MEDICIONES.find((m) => m.clave === clave)?.nombre ?? clave;
   }
 
+  private readonly dialogoIa = viewChild.required<ElementRef<HTMLDialogElement>>('dialogoIa');
+  protected readonly revision = signal<RevisionIa | null>(null);
+  protected readonly diferencias = computed(() => {
+    const revision = this.revision();
+    return revision ? compararInforme(revision) : [];
+  });
+
+  private revisar(propuesta: RevisionIa) {
+    if (this.revision() || !vigente(propuesta, this.orden())) {
+      this.avisos.add({ severity: 'warn', summary: 'El informe cambió. Vuelve a solicitar la lectura.' });
+      return;
+    }
+    if (!compararInforme(propuesta).length) {
+      this.avisos.add({ severity: 'info', summary: 'Sin cambios que aplicar' });
+      return;
+    }
+    this.revision.set(propuesta);
+    this.dialogoIa().nativeElement.showModal();
+  }
+
+  protected resolverRevision(aprobar: boolean) {
+    const revision = this.revision();
+    this.revision.set(null);
+    this.dialogoIa().nativeElement.close();
+    if (!aprobar || !revision) return;
+    if (!vigente(revision, this.orden())) {
+      this.avisos.add({ severity: 'warn', summary: 'El informe cambió. Revisa de nuevo los valores.' });
+      return;
+    }
+    this.cambiar(revision.cambios);
+  }
+
   protected cambiar(cambios: Partial<Informe>) {
     const o = this.orden();
     if (o && !this.cerrada()) this.sim.actualizarInforme(o.id, cambios);
@@ -144,11 +178,15 @@ export class InformeTecnico {
   /** Pasa a limpio las notas del área con IA (una acción por línea). */
   protected readonly ordenandoArea = signal<string | null>(null);
   protected async ordenarArea(a: AreaTrabajo) {
-    if (this.cerrada() || !a.detalle.trim()) return;
+    const orden = this.orden();
+    if (!orden || this.cerrada() || !a.detalle.trim()) return;
     this.ordenandoArea.set(a.id);
     try {
       const r = await this.ia.ordenarTexto(a.detalle);
-      if (r.texto.trim()) this.cambiarArea(a.id, { detalle: r.texto });
+      if (r.texto.trim()) {
+        const areas = (orden.informe.areas ?? []).map((area) => area.id === a.id ? { ...area, detalle: r.texto } : area);
+        this.revisar({ orden, cambios: { areas } });
+      }
     } catch (e) {
       this.avisos.add({ severity: 'error', summary: 'No se pudo ordenar con IA', detail: mensajeError(e) ?? 'Inténtalo de nuevo.', life: 5000 });
     } finally {
@@ -159,11 +197,15 @@ export class InformeTecnico {
   /** Mejora la redacción y corrige la ortografía del área con IA (sin cambiar los datos técnicos). */
   protected readonly mejorandoArea = signal<string | null>(null);
   protected async mejorarArea(a: AreaTrabajo) {
-    if (this.cerrada() || !a.detalle.trim()) return;
+    const orden = this.orden();
+    if (!orden || this.cerrada() || !a.detalle.trim()) return;
     this.mejorandoArea.set(a.id);
     try {
       const r = await this.ia.redactar(a.detalle);
-      if (r.texto.trim()) this.cambiarArea(a.id, { detalle: r.texto });
+      if (r.texto.trim()) {
+        const areas = (orden.informe.areas ?? []).map((area) => area.id === a.id ? { ...area, detalle: r.texto } : area);
+        this.revisar({ orden, cambios: { areas } });
+      }
     } catch (e) {
       this.avisos.add({ severity: 'error', summary: 'No se pudo mejorar con IA', detail: mensajeError(e) ?? 'Inténtalo de nuevo.', life: 5000 });
     } finally {
@@ -177,15 +219,18 @@ export class InformeTecnico {
     const input = ev.target as HTMLInputElement;
     const archivos = Array.from(input.files ?? []).filter((f) => f.type.startsWith('image/')).slice(0, 3);
     input.value = '';
-    if (this.cerrada() || !this.orden() || !archivos.length) return;
+    const orden = this.orden();
+    if (this.cerrada() || !orden || !archivos.length) return;
     this.rellenandoFoto.set(true);
     try {
       const imagenes = await Promise.all(archivos.map((f) => aJpegBase64(f)));
       const r = await this.ia.leerAvance(imagenes, '', 'image/jpeg');
       const nuevasAreas = r.areas.map((a) => ({ id: crypto.randomUUID(), nombre: a.nombre.slice(0, 80), detalle: a.detalle.slice(0, 4000) }));
       const nuevosCuadros = r.cuadros.map((c) => ({ id: crypto.randomUUID(), titulo: c.titulo.slice(0, 80), columnas: c.columnas, filas: c.filas }));
-      this.cambiar({ areas: [...this.areas(), ...nuevasAreas], cuadros: [...this.cuadros(), ...nuevosCuadros] });
-      this.avisos.add({ severity: 'success', summary: 'La IA rellenó el informe', detail: 'Revisa y corrige lo que haga falta antes de firmar.', life: 6000 });
+      this.revisar({ orden, cambios: {
+        areas: [...(orden.informe.areas ?? []), ...nuevasAreas],
+        cuadros: [...(orden.informe.cuadros ?? []), ...nuevosCuadros],
+      } });
     } catch (e) {
       this.avisos.add({ severity: 'error', summary: 'No se pudo leer la foto', detail: mensajeError(e) ?? 'Prueba con otra foto más clara o conéctala en Configuración → Conexión con IA.', life: 6000 });
     } finally {
@@ -216,7 +261,7 @@ export class InformeTecnico {
     }
   }
 
-  /** Envía la instrucción al asistente, aplica los cambios al informe y guarda lo aprendido. */
+  /** Envía la instrucción al asistente y presenta los cambios para aprobación. */
   protected async preguntarAsistente() {
     const o = this.orden();
     const instruccion = this.instruccion.trim();
@@ -242,8 +287,8 @@ export class InformeTecnico {
       if (r.cambios.recomendaciones !== undefined) cambios.recomendaciones = r.cambios.recomendaciones;
       if (r.cambios.areas !== undefined) cambios.areas = r.cambios.areas.map((a) => ({ id: crypto.randomUUID(), nombre: a.nombre.slice(0, 80), detalle: a.detalle.slice(0, 4000) }));
       if (r.cambios.cuadros !== undefined) cambios.cuadros = r.cambios.cuadros.map((c) => ({ id: crypto.randomUUID(), titulo: c.titulo.slice(0, 80), columnas: c.columnas, filas: c.filas }));
-      this.cambiar(cambios);
-      this.conversacion.update((c) => [...c, { rol: 'ia' as const, texto: r.mensaje }]);
+      if (Object.keys(cambios).length) this.revisar({ orden: o, cambios });
+      this.conversacion.update((c) => [...c, { rol: 'ia' as const, texto: Object.keys(cambios).length ? 'Propuesta lista para revisar.' : r.mensaje }]);
       if (r.aprendido) {
         this.avisos.add({ severity: 'success', summary: 'Aprendí una preferencia', detail: r.aprendido, life: 5000 });
         void this.cargarPreferencias();
@@ -284,7 +329,7 @@ export class InformeTecnico {
     const archivo = input.files?.[0];
     input.value = '';
     const o = this.orden();
-    if (!archivo || !o || this.cerrada()) return;
+    if (!archivo || !o || this.cerrada() || this.subiendoAnexo()) return;
     const esPdf = archivo.type === 'application/pdf' || /\.pdf$/i.test(archivo.name);
     const esImg = archivo.type.startsWith('image/');
     if (!esPdf && !esImg) {
@@ -293,23 +338,23 @@ export class InformeTecnico {
     }
     this.subiendoAnexo.set(true);
     try {
-      const { ruta, tipo } = await this.fotos.subirAnexo(o.id, archivo);
-      this.cambiar({ anexos: [...this.anexos(), { id: crypto.randomUUID(), nombre: archivo.name.slice(0, 120), tipo, ruta }] });
+      // Los anexos antiguos se vuelven a contar al exportar con las páginas reales.
+      const usadas = this.anexos().reduce((n, a) => n + (a.paginas ?? 1), 0);
+      const { ruta, tipo, paginas } = await this.fotos.subirAnexo(o.id, archivo, MAX_PAGINAS - usadas);
+      if (this.orden()?.id !== o.id || this.cerrada()) return;
+      const anexoId = crypto.randomUUID();
+      this.cambiar({ anexos: [...this.anexos(), { id: anexoId, nombre: archivo.name.slice(0, 120), tipo, ruta, paginas }] });
       try {
         const base64 = esPdf ? await this.archivoABase64(archivo) : await aJpegBase64(archivo);
         const r = await this.ia.leerTesto(base64, esPdf ? 'application/pdf' : 'image/jpeg');
         const cambios: Partial<Informe> = {};
         if (r.cuadros?.length) {
-          cambios.cuadros = [...this.cuadros(), ...r.cuadros.map((c) => ({ id: crypto.randomUUID(), titulo: (c.titulo || 'Reporte Testo').slice(0, 80), columnas: c.columnas, filas: c.filas }))];
+          cambios.cuadros = [...(o.informe.cuadros ?? []), ...r.cuadros.map((c) => ({ id: crypto.randomUUID(), titulo: (c.titulo || 'Reporte Testo').slice(0, 80), columnas: c.columnas, filas: c.filas }))];
         }
         if (r.mediciones?.length) {
-          cambios.mediciones = this.inf()!.mediciones.map((m) => {
-            const f = r.mediciones.find((x) => x.clave === m.clave);
-            return f ? { ...m, valor: f.valor } : m;
-          });
+          cambios.mediciones = proponerMediciones(o.informe.mediciones, r.mediciones);
         }
-        if (Object.keys(cambios).length) this.cambiar(cambios);
-        this.avisos.add({ severity: 'success', summary: 'La IA leyó el reporte', detail: 'Revisa los valores que agregó antes de firmar.', life: 6000 });
+        this.revisar({ orden: o, cambios, anexoId });
       } catch {
         this.avisos.add({ severity: 'info', summary: 'Reporte adjuntado', detail: 'Quedó adjunto al informe; no se pudieron extraer datos automáticamente.', life: 6000 });
       }

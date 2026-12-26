@@ -21,6 +21,7 @@ import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, Matches, MaxLength, 
 import { datosOError, Empresa, RequiereEmpresa, Rol, Usuario, type EmpresaActual, type UsuarioActual } from '../../common/index.js';
 import type { Env } from '../../config/env.js';
 import { SupabaseService } from '../../database/supabase/supabase.service.js';
+import { validarArchivoIa } from './validar-archivo.js';
 import { cifrar, descifrar } from '../sunat/cifrado.js';
 import { asistenteInforme, ErrorIa, leerAvance, leerPlaca, leerTesto, ordenarPasos, redactar, type InformeEditable } from './gemini.js';
 
@@ -149,7 +150,12 @@ export class IaService {
 
   /** Clave descifrada en memoria (nunca se devuelve al navegador). */
   private async credenciales(u: UsuarioActual, e: EmpresaActual): Promise<{ modelo: string; clave: string }> {
-    const c = (await this.rpc(u, 'ia_credenciales', { p_empresa: e.id })) as { modelo: string; clave: string };
+    const token = this.config.get('IA_TOKEN_SERVIDOR', { infer: true });
+    if (!token) throw new ServiceUnavailableException('Falta configurar el acceso del servidor a la IA.');
+    const c = (await this.rpc(u, 'ia_credenciales_servidor', {
+      p_empresa: e.id,
+      p_token: token,
+    })) as { modelo: string; clave: string };
     let clave: string;
     try {
       clave = descifrar(c.clave, this.claveServidor(), e.id);
@@ -162,7 +168,7 @@ export class IaService {
 
   async ocrPlaca(u: UsuarioActual, e: EmpresaActual, dto: OcrPlacaDto) {
     const imagen = dto.imagen.replace(/^data:[^;]+;base64,/, '');
-    if (!/^[A-Za-z0-9+/]+=*$/.test(imagen)) throw new BadRequestException('La imagen no es válida.');
+    await validarArchivoIa(imagen, dto.mimeType ?? 'image/jpeg');
     const { modelo, clave } = await this.credenciales(u, e);
     try {
       return await leerPlaca(modelo, clave, imagen, dto.mimeType ?? 'image/jpeg');
@@ -196,7 +202,7 @@ export class IaService {
     const mime = dto.mimeType ?? 'image/jpeg';
     const imagenes = dto.imagenes.map((img) => img.replace(/^data:[^;]+;base64,/, ''));
     if (!imagenes.length) throw new BadRequestException('Sube al menos una foto.');
-    if (imagenes.some((img) => !/^[A-Za-z0-9+/]+=*$/.test(img))) throw new BadRequestException('Una imagen no es válida.');
+    for (const imagen of imagenes) await validarArchivoIa(imagen, mime);
     const { modelo, clave } = await this.credenciales(u, e);
     try {
       return await leerAvance(modelo, clave, imagenes.map((data) => ({ data, mime })), dto.nota ?? '');
@@ -266,7 +272,7 @@ export class IaService {
 
   async leerTesto(u: UsuarioActual, e: EmpresaActual, dto: LeerTestoDto) {
     const archivo = dto.archivo.replace(/^data:[^;]+;base64,/, '');
-    if (!/^[A-Za-z0-9+/]+=*$/.test(archivo)) throw new BadRequestException('El archivo no es válido.');
+    await validarArchivoIa(archivo, dto.mimeType);
     const { modelo, clave } = await this.credenciales(u, e);
     try {
       return await leerTesto(modelo, clave, { data: archivo, mime: dto.mimeType });
