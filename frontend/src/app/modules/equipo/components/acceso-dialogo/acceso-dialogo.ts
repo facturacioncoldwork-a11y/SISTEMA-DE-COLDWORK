@@ -19,6 +19,8 @@ export interface DatosAcceso {
   marcaAsistencia: boolean;
   /** Trabaja en campo / viaja: puede marcar desde la obra. */
   trabajoCampo: boolean;
+  /** Código del vendedor para numerar sus cotizaciones (p. ej. YCG). */
+  codCotizacion: string;
 }
 
 /**
@@ -49,6 +51,7 @@ export class AccesoDialogo {
   protected seleccion: Area[] = [];
   protected marcaAsistencia = true;
   protected trabajoCampo = false;
+  protected codCotizacion = '';
   protected readonly errorLocal = signal<string | null>(null);
 
   protected readonly opcionesRol = computed(() => [
@@ -67,6 +70,7 @@ export class AccesoDialogo {
       this.seleccion = [...(i?.areas ?? [])];
       this.marcaAsistencia = i?.marcaAsistencia ?? true;
       this.trabajoCampo = i?.trabajoCampo ?? false;
+      this.codCotizacion = i?.codCotizacion ?? '';
       this.errorLocal.set(null);
     });
   }
@@ -79,6 +83,11 @@ export class AccesoDialogo {
     if (this.rol() === 'trabajador' && this.seleccion.length === 0) {
       return this.errorLocal.set('Marca al menos un área.');
     }
+    const cod = this.codCotizacion.trim().toUpperCase();
+    if (cod && !/^[A-Z0-9]{1,8}$/.test(cod)) {
+      return this.errorLocal.set('El código solo admite de 1 a 8 letras o números.');
+    }
+    this.codCotizacion = cod;
     this.errorLocal.set(null);
     this.guardar.emit({
       correo,
@@ -87,6 +96,7 @@ export class AccesoDialogo {
       areas: this.seleccion,
       marcaAsistencia: this.marcaAsistencia,
       trabajoCampo: this.trabajoCampo,
+      codCotizacion: cod,
     });
   }
 }

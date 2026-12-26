@@ -24,5 +24,6 @@ export interface FilaEquipo {
   activo: boolean;
   marca_asistencia: boolean;
   trabajo_campo: boolean;
+  cod_cotizacion: string | null;
   creado_en: string;
 }

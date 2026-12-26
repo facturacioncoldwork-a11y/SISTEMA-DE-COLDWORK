@@ -17,6 +17,20 @@ export interface PersonaDirectorio {
   trabajoCampo: boolean;
 }
 
+/** Una fila del registro de cotizaciones por vendedor. */
+export interface RegistroVendedor {
+  usuarioId: string;
+  nombre: string;
+  codCotizacion: string | null;
+  borradores: number;
+  enviadas: number;
+  aprobadas: number;
+  rechazadas: number;
+  total: number;
+  aprobadoPen: number;
+  aprobadoUsd: number;
+}
+
 export interface Guardado {
   version: number;
   numero?: string;
@@ -46,6 +60,14 @@ export class OperacionesApi {
   }
   aprobarCotizacion(id: string, ordenCliente: string, expedienteId: string, expediente: unknown) {
     return this.api.post<{ expedienteId: string }>(`/operaciones/cotizaciones/${id}/aprobar`, { ordenCliente, expedienteId, expediente });
+  }
+  /** Registro por vendedor (dueño/ventas). Rango AAAA-MM-DD opcional; sin rango = histórico. */
+  registroCotizaciones(desde?: string, hasta?: string) {
+    const q = new URLSearchParams();
+    if (desde) q.set('desde', desde);
+    if (hasta) q.set('hasta', hasta);
+    const cola = q.toString();
+    return this.api.get<RegistroVendedor[]>(`/operaciones/registro-cotizaciones${cola ? '?' + cola : ''}`);
   }
 
   // Servicios (expedientes)

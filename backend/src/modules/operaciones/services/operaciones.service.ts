@@ -120,6 +120,23 @@ export class OperacionesService {
   async cotizaciones(u: UsuarioActual, e: EmpresaActual) {
     return (await this.repo.cotizaciones(u.token, e.id, desdeHace(DIAS_HISTORIA))).map(aCotizacion);
   }
+
+  /** Registro por vendedor (dueño/ventas): cuántas hizo, aprobadas, al aire, rechazadas. Rango opcional. */
+  async registroCotizaciones(u: UsuarioActual, e: EmpresaActual, desde?: string, hasta?: string) {
+    const filas = await this.repo.registroCotizaciones(u.token, e.id, desde ?? null, hasta ?? null);
+    return filas.map((f) => ({
+      usuarioId: f['usuario_id'],
+      nombre: f['nombre'],
+      codCotizacion: f['cod_cotizacion'] ?? null,
+      borradores: Number(f['borradores'] ?? 0),
+      enviadas: Number(f['enviadas'] ?? 0),
+      aprobadas: Number(f['aprobadas'] ?? 0),
+      rechazadas: Number(f['rechazadas'] ?? 0),
+      total: Number(f['total'] ?? 0),
+      aprobadoPen: Number(f['aprobado_pen'] ?? 0),
+      aprobadoUsd: Number(f['aprobado_usd'] ?? 0),
+    }));
+  }
   guardarCotizacion(u: UsuarioActual, e: EmpresaActual, id: string, dto: GuardarDocumentoDto) {
     return this.repo.rpc(u.token, 'ope_guardar_cotizacion', { p_empresa: e.id, p_id: id, p_datos: dto.datos, p_version: dto.version });
   }

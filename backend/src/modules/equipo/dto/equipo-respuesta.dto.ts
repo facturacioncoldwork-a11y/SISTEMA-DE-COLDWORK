@@ -14,6 +14,8 @@ export class MiembroDto {
   marcaAsistencia!: boolean;
   @ApiProperty({ description: 'Trabaja en campo / viaja: puede marcar desde la obra.' })
   trabajoCampo!: boolean;
+  @ApiPropertyOptional({ nullable: true, type: String, description: 'Código del vendedor en el número de cotización (p. ej. YCG).' })
+  codCotizacion!: string | null;
   @ApiProperty() desde!: string;
 
   static desde(f: FilaEquipo): MiembroDto {
@@ -26,6 +28,7 @@ export class MiembroDto {
       activo: f.activo,
       marcaAsistencia: f.marca_asistencia ?? true,
       trabajoCampo: f.trabajo_campo ?? false,
+      codCotizacion: f.cod_cotizacion ?? null,
       desde: f.creado_en,
     };
   }

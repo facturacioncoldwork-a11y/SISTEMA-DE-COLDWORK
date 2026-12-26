@@ -1,0 +1,132 @@
+<section class="filtros">
+  <p-selectbutton
+    [options]="alcance"
+    optionLabel="label"
+    optionValue="value"
+    [allowEmpty]="false"
+    [ngModel]="historico()"
+    (ngModelChange)="historico.set($event); cambiar()"
+    ariaLabelledBy="Alcance"
+  />
+  @if (!historico()) {
+    <p-select
+      [options]="anios"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="anio()"
+      (ngModelChange)="anio.set($event); cambiar()"
+      ariaLabel="Año"
+      styleClass="sel"
+    />
+    <p-select
+      [options]="meses"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="mes()"
+      (ngModelChange)="mes.set($event); cambiar()"
+      ariaLabel="Mes"
+      styleClass="sel"
+    />
+  }
+  <span class="periodo">{{ etiquetaPeriodo() }}</span>
+</section>
+
+<p-table
+  [value]="filas()"
+  [loading]="cargando()"
+  dataKey="usuarioId"
+  styleClass="tabla"
+  [tableStyle]="{ 'min-width': '52rem' }"
+>
+  <ng-template #header>
+    <tr>
+      <th>Vendedor</th>
+      <th class="num">Hechas</th>
+      <th class="num">Borradores</th>
+      <th class="num">Al aire</th>
+      <th class="num">Aprobadas</th>
+      <th class="num">Rechazadas</th>
+      <th class="num">Tasa</th>
+      <th class="der">Valor aprobado</th>
+    </tr>
+  </ng-template>
+  <ng-template #body let-r>
+    <tr>
+      <td>
+        <strong>{{ r.nombre }}</strong>
+        @if (r.codCotizacion) {
+          <span class="cod">{{ r.codCotizacion }}</span>
+        }
+      </td>
+      <td class="num">{{ r.total }}</td>
+      <td class="num apagado">{{ r.borradores }}</td>
+      <td class="num">{{ r.enviadas }}</td>
+      <td class="num bien">{{ r.aprobadas }}</td>
+      <td class="num mal">{{ r.rechazadas }}</td>
+      <td class="num">
+        @if (tasa(r) !== null) {
+          {{ tasa(r) }}%
+        } @else {
+          <span class="apagado">—</span>
+        }
+      </td>
+      <td class="der">
+        @if (r.aprobadoPen) {
+          <div>{{ dinero(r.aprobadoPen, 'PEN') }}</div>
+        }
+        @if (r.aprobadoUsd) {
+          <div>{{ dinero(r.aprobadoUsd, 'USD') }}</div>
+        }
+        @if (!r.aprobadoPen && !r.aprobadoUsd) {
+          <span class="apagado">—</span>
+        }
+      </td>
+    </tr>
+  </ng-template>
+  <ng-template #footer>
+    @if (filas().length > 1) {
+      @let t = totales();
+      <tr class="pie">
+        <td><strong>Total</strong></td>
+        <td class="num"><strong>{{ t.total }}</strong></td>
+        <td class="num apagado">{{ t.borradores }}</td>
+        <td class="num">{{ t.enviadas }}</td>
+        <td class="num bien">{{ t.aprobadas }}</td>
+        <td class="num mal">{{ t.rechazadas }}</td>
+        <td class="num">
+          @if (t.tasa !== null) {
+            {{ t.tasa }}%
+          } @else {
+            <span class="apagado">—</span>
+          }
+        </td>
+        <td class="der">
+          @if (t.pen) {
+            <div><strong>{{ dinero(t.pen, 'PEN') }}</strong></div>
+          }
+          @if (t.usd) {
+            <div><strong>{{ dinero(t.usd, 'USD') }}</strong></div>
+          }
+          @if (!t.pen && !t.usd) {
+            <span class="apagado">—</span>
+          }
+        </td>
+      </tr>
+    }
+  </ng-template>
+  <ng-template #emptymessage>
+    <tr>
+      <td colspan="8" class="vacio">
+        @if (!cargando()) {
+          No hay cotizaciones en {{ etiquetaPeriodo().toLowerCase() }}.
+        }
+      </td>
+    </tr>
+  </ng-template>
+</p-table>
+
+<p class="nota">
+  <i class="pi pi-info-circle"></i>
+  <span>“Al aire” son las enviadas que siguen sin respuesta. La tasa de cierre es aprobadas entre
+  aprobadas más rechazadas. El valor aprobado suma el valor de venta (sin IGV) de las cotizaciones aprobadas.</span>
+</p>

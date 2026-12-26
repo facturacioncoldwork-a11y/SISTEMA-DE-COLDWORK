@@ -96,6 +96,12 @@ export const MENU: GrupoMenu[] = [
         ruta: '/ventas/mejores-clientes',
         area: 'ventas',
       },
+      {
+        etiqueta: 'Registro de cotizaciones',
+        icono: 'pi pi-chart-bar',
+        ruta: '/ventas/registro-cotizaciones',
+        area: 'ventas',
+      },
     ],
   },
   {

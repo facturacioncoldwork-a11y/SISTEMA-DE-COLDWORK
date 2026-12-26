@@ -54,6 +54,16 @@ export const VENTAS_ROUTES: Routes = [
         loadComponent: () => import('../finanzas/views/terceros/terceros').then((m) => m.Terceros),
       },
       {
+        path: 'registro-cotizaciones',
+        canActivate: [conArea('ventas')],
+        data: {
+          titulo: 'Registro de cotizaciones',
+          sub: 'Cuántas cotizó cada vendedor, cuántas se aprobaron, cuántas al aire y cuántas rechazadas.',
+        },
+        loadComponent: () =>
+          import('./views/registro/registro').then((m) => m.RegistroCotizaciones),
+      },
+      {
         path: 'mejores-clientes',
         canActivate: [conArea('ventas')],
         data: {

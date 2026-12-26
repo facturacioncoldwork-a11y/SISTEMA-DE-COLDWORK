@@ -11,5 +11,7 @@ export class MiembroEntity {
   marca_asistencia!: boolean;
   /** Trabaja en campo / viaja: puede marcar desde la obra. No depende del área. */
   trabajo_campo!: boolean;
+  /** Código corto del vendedor para numerar sus cotizaciones (p. ej. YCG). */
+  cod_cotizacion!: string | null;
   creado_en!: string;
 }

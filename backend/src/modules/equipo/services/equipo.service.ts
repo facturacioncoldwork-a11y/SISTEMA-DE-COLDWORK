@@ -84,6 +84,10 @@ export class EquipoService {
     if (dto.activo !== undefined) cambios.activo = dto.activo;
     if (dto.marcaAsistencia !== undefined) cambios.marca_asistencia = dto.marcaAsistencia;
     if (dto.trabajoCampo !== undefined) cambios.trabajo_campo = dto.trabajoCampo;
+    if (dto.codCotizacion !== undefined) {
+      await this.verificarCodigoLibre(u, e, usuarioId, dto.codCotizacion);
+      cambios.cod_cotizacion = dto.codCotizacion;
+    }
     if (Object.keys(cambios).length === 0) throw new BadRequestException('No hay cambios');
 
     const filas = datosOError(
@@ -114,6 +118,20 @@ export class EquipoService {
     ) as { usuario_id: string }[] | null;
     if (!filas?.length) throw new ForbiddenException('No puedes quitar a esa persona');
     MEMBRESIAS.olvidar(`${usuarioId}:`);
+  }
+
+  /** El código del vendedor debe ser único en la empresa (lo usa el número de cotización). */
+  private async verificarCodigoLibre(u: UsuarioActual, e: EmpresaActual, usuarioId: string, codigo: string): Promise<void> {
+    const filas = datosOError(
+      await this.supabase
+        .paraUsuario(u.token)
+        .from('miembros')
+        .select('usuario_id')
+        .eq('empresa_id', e.id)
+        .eq('cod_cotizacion', codigo)
+        .neq('usuario_id', usuarioId),
+    ) as { usuario_id: string }[] | null;
+    if (filas?.length) throw new ConflictException(`El código ${codigo} ya lo usa otro vendedor`);
   }
 
   private soloDuenoDaAdmin(e: EmpresaActual, rol: Rol) {

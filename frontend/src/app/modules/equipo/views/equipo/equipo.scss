@@ -7,6 +7,16 @@
   h1 { margin: 0; font-size: 1.6rem; }
 }
 .sub { color: var(--p-text-muted-color); margin: 0.35rem 0 0; max-width: 40rem; }
+.cod-cot {
+  display: inline-block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 0.15rem 0.5rem;
+  border-radius: 6px;
+  background: var(--p-surface-100);
+  border: 1px solid var(--p-surface-200);
+}
 h2 { font-size: 1.1rem; margin: 2rem 0 0.75rem; }
 .pasos {
   display: grid;

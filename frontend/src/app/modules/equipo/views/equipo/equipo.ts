@@ -95,6 +95,7 @@ export class Equipo implements OnInit {
       areas: m.areas,
       marcaAsistencia: m.marcaAsistencia,
       trabajoCampo: m.trabajoCampo,
+      codCotizacion: m.codCotizacion ?? '',
     });
     this.errorDialogo.set(null);
     this.dialogoVisible.set(true);
@@ -110,6 +111,7 @@ export class Equipo implements OnInit {
           areas: d.areas,
           marcaAsistencia: d.marcaAsistencia,
           trabajoCampo: d.trabajoCampo,
+          codCotizacion: d.codCotizacion || undefined,
         });
         this.avisos.add({ severity: 'success', summary: 'Acceso actualizado', life: 3000 });
       } else {

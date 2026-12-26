@@ -1,0 +1,72 @@
+.filtros {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+
+  .sel {
+    min-width: 9rem;
+  }
+  .periodo {
+    margin-left: auto;
+    color: var(--p-text-muted-color);
+    font-size: 0.85rem;
+  }
+}
+
+.tabla {
+  .num {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .der {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .apagado {
+    color: var(--p-text-muted-color);
+  }
+  .bien {
+    color: var(--p-green-600, #16a34a);
+    font-weight: 600;
+  }
+  .mal {
+    color: var(--p-red-600, #dc2626);
+  }
+  .cod {
+    display: inline-block;
+    margin-left: 0.5rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-weight: 600;
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    padding: 0.1rem 0.4rem;
+    border-radius: 5px;
+    background: var(--p-surface-100);
+    border: 1px solid var(--p-surface-200);
+  }
+  tr.pie td {
+    border-top: 2px solid var(--p-surface-300);
+    background: var(--p-surface-50);
+  }
+  .vacio {
+    text-align: center;
+    color: var(--p-text-muted-color);
+    padding: 2rem 0;
+  }
+}
+
+.nota {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  margin-top: 1rem;
+  color: var(--p-text-muted-color);
+  font-size: 0.82rem;
+  line-height: 1.4;
+
+  i {
+    margin-top: 0.1rem;
+  }
+}

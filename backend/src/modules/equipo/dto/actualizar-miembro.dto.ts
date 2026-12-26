@@ -1,5 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { ArrayUnique, IsArray, IsBoolean, IsEnum, IsIn, IsOptional } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { ArrayUnique, IsArray, IsBoolean, IsEnum, IsIn, IsOptional, IsString, Length, Matches } from 'class-validator';
 import { Area } from '../../../common/index.js';
 import { ROLES_ASIGNABLES, type RolAsignable } from './invitar.dto.js';
 
@@ -31,4 +32,12 @@ export class ActualizarMiembroDto {
   @IsOptional()
   @IsBoolean()
   trabajoCampo?: boolean;
+
+  @ApiPropertyOptional({ description: 'Código del vendedor para numerar sus cotizaciones (1-8, letras/números). Se guarda en mayúsculas.' })
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() : value))
+  @IsString()
+  @Length(1, 8, { message: 'El código debe tener entre 1 y 8 caracteres' })
+  @Matches(/^[A-Z0-9]+$/, { message: 'El código solo admite letras y números' })
+  codCotizacion?: string;
 }

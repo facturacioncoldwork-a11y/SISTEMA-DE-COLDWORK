@@ -1,5 +1,5 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
-import { ApiBearerAuth, ApiHeader, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
+import { ApiBearerAuth, ApiHeader, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Empresa, RequiereEmpresa, Usuario, type EmpresaActual, type UsuarioActual } from '../../../common/index.js';
 import { AprobarCotizacionDto, EstadoCotizacionDto, GuardarDocumentoDto, GuardarEquipoDto, MensajeDto, PrecioVentaDto, UltimoInformeDto } from '../dto/operaciones.dto.js';
 import { OperacionesService } from '../services/operaciones.service.js';
@@ -26,6 +26,15 @@ export class OperacionesController {
   @Get('cotizaciones')
   cotizaciones(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual) {
     return this.ope.cotizaciones(u, e);
+  }
+
+  /** Registro por vendedor (dueño/ventas): cuántas hizo, aprobadas, al aire, rechazadas. Rango AAAA-MM-DD opcional. */
+  @Get('registro-cotizaciones')
+  @ApiQuery({ name: 'desde', required: false, example: '2026-01-01' })
+  @ApiQuery({ name: 'hasta', required: false, example: '2026-12-31' })
+  registroCotizaciones(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual, @Query('desde') desde?: string, @Query('hasta') hasta?: string) {
+    const fecha = (v?: string) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined);
+    return this.ope.registroCotizaciones(u, e, fecha(desde), fecha(hasta));
   }
 
   @Put('cotizaciones/:id')

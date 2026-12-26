@@ -27,6 +27,14 @@ export class OperacionesRepository {
     return (await this.rpc<Fila[] | null>(token, 'empresa_directorio', { p_empresa: empresaId })) ?? [];
   }
 
+  async registroCotizaciones(token: string, empresaId: string, desde: string | null, hasta: string | null): Promise<Fila[]> {
+    return (await this.rpc<Fila[] | null>(token, 'ven_registro_cotizaciones', {
+      p_empresa: empresaId,
+      p_desde: desde,
+      p_hasta: hasta,
+    })) ?? [];
+  }
+
   async cotizaciones(token: string, empresaId: string, desde: string): Promise<Fila[]> {
     const r = await this.db(token)
       .from('ope_cotizaciones')

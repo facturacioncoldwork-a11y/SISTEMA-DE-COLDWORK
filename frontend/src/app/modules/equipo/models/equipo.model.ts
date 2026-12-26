@@ -15,6 +15,8 @@ export interface Miembro {
   marcaAsistencia: boolean;
   /** Trabaja en campo / viaja: puede marcar desde la obra. */
   trabajoCampo: boolean;
+  /** Código del vendedor en el número de cotización (p. ej. YCG). */
+  codCotizacion: string | null;
   desde: string;
 }
 
@@ -48,4 +50,5 @@ export interface ActualizarMiembro {
   activo?: boolean;
   marcaAsistencia?: boolean;
   trabajoCampo?: boolean;
+  codCotizacion?: string;
 }

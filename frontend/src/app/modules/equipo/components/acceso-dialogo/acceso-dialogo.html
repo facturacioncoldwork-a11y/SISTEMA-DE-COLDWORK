@@ -66,6 +66,18 @@
           <small>Puede marcar su asistencia desde la obra o de viaje, no solo en la oficina.</small>
         </span>
       </label>
+
+      <label class="etiqueta" for="cod-cotizacion">Código para cotizaciones <span class="opcional">(opcional)</span></label>
+      <input
+        pInputText
+        id="cod-cotizacion"
+        name="codCotizacion"
+        placeholder="Ej. YCG"
+        maxlength="8"
+        style="text-transform: uppercase"
+        [(ngModel)]="codCotizacion"
+      />
+      <small class="ayuda">Identifica al vendedor en el número de la cotización: COT-{{ codCotizacion || '[código]' }}-SERV-2026-00001. Si lo dejas vacío, se usan sus iniciales.</small>
     }
 
     @if (errorLocal() || error(); as msg) {
