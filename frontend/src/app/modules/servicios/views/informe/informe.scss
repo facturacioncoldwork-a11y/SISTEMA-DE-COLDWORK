@@ -717,6 +717,143 @@
   }
 }
 
+// ─── Asistente IA conversacional ─────────────────────────────────
+.asistente {
+  margin-bottom: 1rem;
+  padding: 0;
+  overflow: hidden;
+
+  .asis-head {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    padding: 0.8rem 1rem;
+    border: 0;
+    background: linear-gradient(90deg, rgba(10, 64, 140, 0.06), transparent);
+    cursor: pointer;
+    text-align: left;
+    font: inherit;
+
+    .asis-tit {
+      font-weight: 700;
+      color: var(--lg-primario, #0a408c);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .asis-sub {
+      flex: 1;
+      color: var(--lg-muted);
+      font-size: 0.82rem;
+    }
+    @media (max-width: 640px) {
+      .asis-sub { display: none; }
+    }
+  }
+
+  .asis-cuerpo {
+    padding: 0.4rem 1rem 1rem;
+    border-top: 1px solid var(--lg-line);
+  }
+
+  .asis-chat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-height: 15rem;
+    overflow-y: auto;
+    padding: 0.6rem 0;
+  }
+
+  .asis-ejemplos {
+    color: var(--lg-muted);
+    font-size: 0.85rem;
+    font-style: italic;
+    margin: 0.2rem 0;
+  }
+
+  .asis-msg {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    max-width: 85%;
+    padding: 0.5rem 0.7rem;
+    border-radius: 0.7rem;
+    font-size: 0.88rem;
+
+    strong { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.03em; opacity: 0.7; }
+
+    &.tu {
+      align-self: flex-end;
+      background: var(--lg-primario, #0a408c);
+      color: #fff;
+      strong { color: #fff; }
+    }
+    &.ia {
+      align-self: flex-start;
+      background: #f1f5f9;
+      color: var(--lg-ink);
+    }
+    &.pensando { opacity: 0.8; }
+  }
+
+  .asis-input {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.6rem;
+
+    input {
+      flex: 1;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid var(--lg-line);
+      border-radius: 0.6rem;
+      font: inherit;
+      font-size: 0.9rem;
+    }
+    .lg-cta { padding: 0 0.9rem; }
+  }
+
+  .asis-prefs {
+    margin-top: 0.8rem;
+
+    small { color: var(--lg-muted); font-size: 0.78rem; }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.35rem;
+    }
+
+    .pref {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.25rem 0.55rem;
+      border: 1px solid var(--lg-line);
+      border-radius: 999px;
+      font-size: 0.78rem;
+      background: #fff;
+
+      &.empresa { border-color: var(--lg-primario, #0a408c); }
+      i { font-size: 0.7rem; color: var(--lg-primario, #0a408c); }
+
+      button {
+        border: 0;
+        background: transparent;
+        color: var(--lg-muted);
+        cursor: pointer;
+        font-size: 1rem;
+        line-height: 1;
+        padding: 0;
+
+        &:hover { color: #b91c1c; }
+      }
+    }
+  }
+}
+
 // ─── Impresión: informe en formato de la empresa ─────────────────
 @media print {
   .impreso {

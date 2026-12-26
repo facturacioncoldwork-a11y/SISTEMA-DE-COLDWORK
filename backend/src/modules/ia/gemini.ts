@@ -215,3 +215,116 @@ export async function leerAvance(
   }
   return { areas, cuadros };
 }
+
+// ─── Asistente conversacional del informe ───────────────────────────
+export interface InformeEditable {
+  diagnostico?: string;
+  trabajos?: string;
+  recomendaciones?: string;
+  areas?: AvanceArea[];
+  cuadros?: AvanceCuadro[];
+}
+
+export interface EntradaAsistente {
+  informe: InformeEditable;
+  contexto?: { equipo?: string; tipo?: string };
+  instruccion: string;
+  preferencias: string[];
+}
+
+export interface SalidaAsistente {
+  cambios: InformeEditable;
+  mensaje: string;
+  preferenciaAprendida: string;
+}
+
+function limpiarAreas(v: unknown): AvanceArea[] {
+  return (Array.isArray(v) ? v : [])
+    .slice(0, 12)
+    .map((a) => {
+      const o = (a ?? {}) as Record<string, unknown>;
+      return { nombre: t(o['nombre'], 80), detalle: t(o['detalle'], 4000) };
+    })
+    .filter((a) => a.nombre || a.detalle);
+}
+
+function limpiarCuadros(v: unknown): AvanceCuadro[] {
+  return (Array.isArray(v) ? v : [])
+    .slice(0, 8)
+    .map((c) => {
+      const o = (c ?? {}) as Record<string, unknown>;
+      const columnas = (Array.isArray(o['columnas']) ? o['columnas'] : []).slice(0, 8).map((x) => t(x, 40));
+      const filas = (Array.isArray(o['filas']) ? o['filas'] : [])
+        .slice(0, 50)
+        .map((f) => (Array.isArray(f) ? f.slice(0, columnas.length || 8).map((x) => t(x, 60)) : []))
+        .filter((f) => f.length);
+      return { titulo: t(o['titulo'], 80), columnas, filas };
+    })
+    .filter((c) => c.columnas.length);
+}
+
+/**
+ * Asistente conversacional del informe. Recibe el informe actual, una instrucción en lenguaje natural
+ * y las preferencias aprendidas (de la empresa y del técnico), y devuelve SOLO los campos que cambia,
+ * un mensaje corto de qué hizo y, si detecta un gusto duradero, la preferencia a recordar.
+ * Nunca inventa datos técnicos (números, marcas, mediciones, fechas): solo reescribe y reorganiza.
+ */
+export async function asistenteInforme(modelo: string, clave: string, datos: EntradaAsistente): Promise<SalidaAsistente> {
+  const prefs = datos.preferencias.filter((p) => p && p.trim()).slice(0, 40);
+  const prompt =
+    'Eres un ingeniero de refrigeración industrial que ayuda a redactar y ordenar el INFORME TÉCNICO de servicio ' +
+    'de COLD WORK (español de Perú). Recibes el informe actual (JSON), una instrucción del usuario y una lista de ' +
+    'preferencias de estilo que debes respetar siempre.\n' +
+    'Reglas:\n' +
+    '- Aplica SOLO lo que pide la instrucción y las preferencias. Devuelve ÚNICAMENTE los campos que cambies.\n' +
+    '- Redacta en español formal, claro y profesional de refrigeración. NO uses viñetas ni numeración salvo que la ' +
+    'instrucción o una preferencia lo pidan.\n' +
+    '- NUNCA inventes ni alteres datos técnicos: números, mediciones, amperajes, presiones, marcas, modelos, series, ' +
+    'fechas y los valores de las filas de los cuadros se conservan tal cual. Solo puedes reordenar, reagrupar o ' +
+    'mejorar la redacción de los textos.\n' +
+    '- "areas" es una lista { nombre, detalle } (detalle: una acción por línea). "cuadros" es { titulo, columnas, filas }.\n' +
+    '- Si la instrucción revela un gusto duradero del usuario (p. ej. tono siempre formal, no usar viñetas, ordenar ' +
+    'trabajos por área), ponlo en "preferenciaAprendida" como una frase corta en imperativo; si es algo puntual, deja "".\n' +
+    'Devuelve SOLO un JSON con esta forma exacta:\n' +
+    '{ "cambios": { "diagnostico": "", "trabajos": "", "recomendaciones": "", "areas": [ { "nombre": "", "detalle": "" } ], ' +
+    '"cuadros": [ { "titulo": "", "columnas": [""], "filas": [[""]] } ] }, "mensaje": "", "preferenciaAprendida": "" }\n' +
+    'Incluye dentro de "cambios" solo las claves que realmente modificas. "mensaje": una frase de qué hiciste.';
+
+  const entrada = {
+    contexto: { equipo: t(datos.contexto?.equipo, 160), tipo: t(datos.contexto?.tipo, 80) },
+    preferencias: prefs,
+    instruccion: t(datos.instruccion, 500),
+    informe_actual: {
+      diagnostico: t(datos.informe.diagnostico, 4000),
+      trabajos: t(datos.informe.trabajos, 4000),
+      recomendaciones: t(datos.informe.recomendaciones, 4000),
+      areas: limpiarAreas(datos.informe.areas),
+      cuadros: limpiarCuadros(datos.informe.cuadros),
+    },
+  };
+
+  const crudo = await generar(modelo, clave, [{ text: prompt }, { text: JSON.stringify(entrada) }], true);
+  let obj: { cambios?: unknown; mensaje?: unknown; preferenciaAprendida?: unknown };
+  try {
+    obj = JSON.parse(crudo) as typeof obj;
+  } catch {
+    throw new ErrorIa('La IA no devolvió un resultado válido. Vuelve a intentarlo o reformula la instrucción.');
+  }
+
+  const c = (obj.cambios ?? {}) as Record<string, unknown>;
+  const cambios: InformeEditable = {};
+  if (typeof c['diagnostico'] === 'string') cambios.diagnostico = t(c['diagnostico'], 4000);
+  if (typeof c['trabajos'] === 'string') cambios.trabajos = t(c['trabajos'], 4000);
+  if (typeof c['recomendaciones'] === 'string') cambios.recomendaciones = t(c['recomendaciones'], 4000);
+  if (c['areas'] !== undefined) cambios.areas = limpiarAreas(c['areas']);
+  if (c['cuadros'] !== undefined) cambios.cuadros = limpiarCuadros(c['cuadros']);
+
+  if (!Object.keys(cambios).length) {
+    throw new ErrorIa('La IA no propuso cambios. Prueba a reformular la instrucción.');
+  }
+  return {
+    cambios,
+    mensaje: t(obj.mensaje, 300) || 'Listo, apliqué los cambios al informe.',
+    preferenciaAprendida: t(obj.preferenciaAprendida, 300),
+  };
+}

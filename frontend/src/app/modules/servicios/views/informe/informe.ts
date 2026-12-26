@@ -12,7 +12,7 @@ import type { AreaTrabajo, CuadroTecnico, Foto, Informe, SeccionInforme } from '
 import { FotosService } from '../../services/fotos.service';
 import { construirDatosInforme } from '../../services/informe-datos';
 import type { DatosInformePdf } from '../../services/informe-pdf';
-import { IaApi } from '../../services/ia-api.service';
+import { IaApi, type Preferencia } from '../../services/ia-api.service';
 import { aJpegBase64 } from '../../utils/imagen';
 import { calcularParametros, evaluarRango } from '../../utils/parametros';
 import { ExpedientesStore } from '../../services/expedientes-store.service';
@@ -190,6 +190,78 @@ export class InformeTecnico {
       this.avisos.add({ severity: 'error', summary: 'No se pudo leer la foto', detail: mensajeError(e) ?? 'Prueba con otra foto más clara o conéctala en Configuración → Conexión con IA.', life: 6000 });
     } finally {
       this.rellenandoFoto.set(false);
+    }
+  }
+
+  // ── Asistente IA conversacional del informe ──
+  protected mostrarAsistente = signal(false);
+  protected instruccion = '';
+  protected readonly enviandoAsistente = signal(false);
+  protected readonly conversacion = signal<{ rol: 'tu' | 'ia'; texto: string }[]>([]);
+  protected readonly preferencias = signal<Preferencia[]>([]);
+  private prefsCargadas = false;
+
+  protected abrirAsistente() {
+    const abrir = !this.mostrarAsistente();
+    this.mostrarAsistente.set(abrir);
+    if (abrir && !this.prefsCargadas) void this.cargarPreferencias();
+  }
+
+  private async cargarPreferencias() {
+    try {
+      this.preferencias.set((await this.ia.preferencias()) ?? []);
+      this.prefsCargadas = true;
+    } catch {
+      // La lista de preferencias es secundaria: si falla, no estorba al asistente.
+    }
+  }
+
+  /** Envía la instrucción al asistente, aplica los cambios al informe y guarda lo aprendido. */
+  protected async preguntarAsistente() {
+    const o = this.orden();
+    const instruccion = this.instruccion.trim();
+    const i = this.inf();
+    if (!o || this.cerrada() || !instruccion || !i || this.enviandoAsistente()) return;
+    const eq = this.equipo();
+    const informe = {
+      diagnostico: i.diagnostico,
+      trabajos: i.trabajos,
+      recomendaciones: i.recomendaciones,
+      areas: (i.areas ?? []).map((a) => ({ nombre: a.nombre, detalle: a.detalle })),
+      cuadros: (i.cuadros ?? []).map((c) => ({ titulo: c.titulo, columnas: c.columnas, filas: c.filas })),
+      contexto: { equipo: [eq?.tipo, eq?.marca, eq?.modelo].filter(Boolean).join(' '), tipo: this.tipos[o.tipo].nombre },
+    };
+    this.conversacion.update((c) => [...c, { rol: 'tu' as const, texto: instruccion }]);
+    this.instruccion = '';
+    this.enviandoAsistente.set(true);
+    try {
+      const r = await this.ia.asistenteInforme(informe, instruccion);
+      const cambios: Partial<Informe> = {};
+      if (r.cambios.diagnostico !== undefined) cambios.diagnostico = r.cambios.diagnostico;
+      if (r.cambios.trabajos !== undefined) cambios.trabajos = r.cambios.trabajos;
+      if (r.cambios.recomendaciones !== undefined) cambios.recomendaciones = r.cambios.recomendaciones;
+      if (r.cambios.areas !== undefined) cambios.areas = r.cambios.areas.map((a) => ({ id: crypto.randomUUID(), nombre: a.nombre.slice(0, 80), detalle: a.detalle.slice(0, 4000) }));
+      if (r.cambios.cuadros !== undefined) cambios.cuadros = r.cambios.cuadros.map((c) => ({ id: crypto.randomUUID(), titulo: c.titulo.slice(0, 80), columnas: c.columnas, filas: c.filas }));
+      this.cambiar(cambios);
+      this.conversacion.update((c) => [...c, { rol: 'ia' as const, texto: r.mensaje }]);
+      if (r.aprendido) {
+        this.avisos.add({ severity: 'success', summary: 'Aprendí una preferencia', detail: r.aprendido, life: 5000 });
+        void this.cargarPreferencias();
+      }
+    } catch (e) {
+      this.conversacion.update((c) => [...c, { rol: 'ia' as const, texto: 'No pude aplicar el cambio.' }]);
+      this.avisos.add({ severity: 'error', summary: 'No se pudo usar el asistente', detail: mensajeError(e) ?? 'Inténtalo de nuevo o conéctala en Configuración → Conexión con IA.', life: 6000 });
+    } finally {
+      this.enviandoAsistente.set(false);
+    }
+  }
+
+  protected async borrarPreferencia(id: string) {
+    try {
+      await this.ia.quitarPreferencia(id);
+      this.preferencias.update((l) => l.filter((p) => p.id !== id));
+    } catch (e) {
+      this.avisos.add({ severity: 'error', summary: 'No se pudo olvidar la preferencia', detail: mensajeError(e) ?? 'Inténtalo de nuevo.', life: 5000 });
     }
   }
 

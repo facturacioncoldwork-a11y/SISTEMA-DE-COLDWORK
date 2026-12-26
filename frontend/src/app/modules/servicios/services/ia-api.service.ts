@@ -26,6 +26,33 @@ export interface AvanceIa {
   cuadros: { titulo: string; columnas: string[]; filas: string[][] }[];
 }
 
+/** Campos del informe que el asistente puede reescribir o reorganizar. */
+export interface CambiosInforme {
+  diagnostico?: string;
+  trabajos?: string;
+  recomendaciones?: string;
+  areas?: { nombre: string; detalle: string }[];
+  cuadros?: { titulo: string; columnas: string[]; filas: string[][] }[];
+}
+
+/** Respuesta del asistente conversacional del informe. */
+export interface RespuestaAsistente {
+  cambios: CambiosInforme;
+  mensaje: string;
+  /** Preferencia que la IA aprendió en esta interacción (vacío si no aprendió nada). */
+  aprendido: string;
+}
+
+/** Preferencia de estilo que la IA recuerda (empresa o técnico). */
+export interface Preferencia {
+  id: string;
+  empresa_id: string;
+  tecnico_id: string | null;
+  texto: string;
+  origen: string;
+  creado_en: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class IaApi {
   private readonly api = inject(ApiService);
@@ -53,5 +80,21 @@ export class IaApi {
   /** Lee la(s) foto(s) del avance y devuelve áreas y cuadros para el informe. Imágenes en base64. */
   leerAvance(imagenes: string[], nota: string, mimeType = 'image/jpeg') {
     return this.api.post<AvanceIa>('/ia/informe-foto', { imagenes, nota, mimeType });
+  }
+
+  /** Asistente conversacional: aplica una instrucción al informe respetando las preferencias aprendidas. */
+  asistenteInforme(informe: unknown, instruccion: string) {
+    return this.api.post<RespuestaAsistente>('/ia/asistente-informe', { informe: JSON.stringify(informe), instruccion });
+  }
+
+  /** Preferencias de estilo que la IA recuerda (de la empresa y del técnico actual). */
+  preferencias() {
+    return this.api.get<Preferencia[]>('/ia/preferencias');
+  }
+  agregarPreferencia(texto: string, ambito: 'empresa' | 'tecnico' = 'tecnico') {
+    return this.api.post<Preferencia[]>('/ia/preferencias', { texto, ambito });
+  }
+  quitarPreferencia(id: string) {
+    return this.api.delete<void>(`/ia/preferencias/${id}`);
   }
 }

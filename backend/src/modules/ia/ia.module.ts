@@ -7,6 +7,8 @@ import {
   HttpCode,
   Injectable,
   Module,
+  Param,
+  ParseUUIDPipe,
   Post,
   Put,
   ServiceUnavailableException,
@@ -20,7 +22,7 @@ import { datosOError, Empresa, RequiereEmpresa, Rol, Usuario, type EmpresaActual
 import type { Env } from '../../config/env.js';
 import { SupabaseService } from '../../database/supabase/supabase.service.js';
 import { cifrar, descifrar } from '../sunat/cifrado.js';
-import { ErrorIa, leerAvance, leerPlaca, ordenarPasos, redactar } from './gemini.js';
+import { asistenteInforme, ErrorIa, leerAvance, leerPlaca, ordenarPasos, redactar, type InformeEditable } from './gemini.js';
 
 const recortar = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 type Fila = Record<string, unknown>;
@@ -73,6 +75,25 @@ export class AvanceFotoDto {
   @MaxLength(2000)
   @Transform(recortar)
   nota?: string;
+}
+
+export class AsistenteInformeDto {
+  @ApiProperty({ description: 'Instrucción en lenguaje natural para el informe' })
+  @IsString()
+  @MinLength(2)
+  @MaxLength(500)
+  @Transform(recortar)
+  instruccion!: string;
+
+  @ApiProperty({ description: 'Informe editable (diagnostico, trabajos, recomendaciones, areas, cuadros, contexto) en JSON' })
+  @IsString()
+  @MaxLength(20000, { message: 'El informe es demasiado extenso para el asistente.' })
+  informe!: string;
+}
+
+export class PreferenciaDto {
+  @ApiProperty() @IsString() @MinLength(2) @MaxLength(300) @Transform(recortar) texto!: string;
+  @ApiPropertyOptional({ enum: ['empresa', 'tecnico'] }) @IsOptional() @IsIn(['empresa', 'tecnico']) ambito?: 'empresa' | 'tecnico';
 }
 
 @Injectable()
@@ -173,6 +194,64 @@ export class IaService {
       throw err;
     }
   }
+
+  /** Asistente conversacional del informe: aplica la instrucción respetando las preferencias aprendidas. */
+  async asistenteInforme(u: UsuarioActual, e: EmpresaActual, dto: AsistenteInformeDto) {
+    const { modelo, clave } = await this.credenciales(u, e);
+    let parsed: (InformeEditable & { contexto?: { equipo?: string; tipo?: string } }) | null = null;
+    try {
+      parsed = JSON.parse(dto.informe) as InformeEditable & { contexto?: { equipo?: string; tipo?: string } };
+    } catch {
+      throw new BadRequestException('No se pudo leer el informe.');
+    }
+    if (!parsed || typeof parsed !== 'object') throw new BadRequestException('No se pudo leer el informe.');
+
+    const filas = (await this.rpc(u, 'ia_prefs_listar', { p_empresa: e.id })) as { texto?: string }[];
+    const preferencias = Array.isArray(filas) ? filas.map((f) => f?.texto ?? '').filter((p) => p.trim()) : [];
+
+    let salida;
+    try {
+      salida = await asistenteInforme(modelo, clave, {
+        informe: {
+          diagnostico: parsed.diagnostico,
+          trabajos: parsed.trabajos,
+          recomendaciones: parsed.recomendaciones,
+          areas: parsed.areas,
+          cuadros: parsed.cuadros,
+        },
+        contexto: parsed.contexto,
+        instruccion: dto.instruccion,
+        preferencias,
+      });
+    } catch (err) {
+      if (err instanceof ErrorIa) throw new UnprocessableEntityException(err.message);
+      throw err;
+    }
+
+    let aprendido = '';
+    if (salida.preferenciaAprendida) {
+      try {
+        await this.rpc(u, 'ia_prefs_agregar', { p_empresa: e.id, p_texto: salida.preferenciaAprendida, p_ambito: 'tecnico', p_origen: 'ia' });
+        aprendido = salida.preferenciaAprendida;
+      } catch {
+        // Si falla guardar la preferencia (p. ej. duplicada), no se bloquea el cambio del informe.
+      }
+    }
+    return { cambios: salida.cambios, mensaje: salida.mensaje, aprendido };
+  }
+
+  listarPreferencias(u: UsuarioActual, e: EmpresaActual) {
+    return this.rpc(u, 'ia_prefs_listar', { p_empresa: e.id });
+  }
+
+  async agregarPreferencia(u: UsuarioActual, e: EmpresaActual, dto: PreferenciaDto) {
+    await this.rpc(u, 'ia_prefs_agregar', { p_empresa: e.id, p_texto: dto.texto, p_ambito: dto.ambito ?? 'tecnico', p_origen: 'manual' });
+    return this.listarPreferencias(u, e);
+  }
+
+  async quitarPreferencia(u: UsuarioActual, id: string) {
+    await this.rpc(u, 'ia_prefs_quitar', { p_id: id });
+  }
 }
 
 @ApiTags('IA')
@@ -223,6 +302,29 @@ export class IaController {
   @HttpCode(200)
   informeFoto(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual, @Body() dto: AvanceFotoDto) {
     return this.s.leerAvance(u, e, dto);
+  }
+
+  @Post('asistente-informe')
+  @HttpCode(200)
+  asistenteInforme(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual, @Body() dto: AsistenteInformeDto) {
+    return this.s.asistenteInforme(u, e, dto);
+  }
+
+  @Get('preferencias')
+  preferencias(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual) {
+    return this.s.listarPreferencias(u, e);
+  }
+
+  @Post('preferencias')
+  @HttpCode(200)
+  agregarPreferencia(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual, @Body() dto: PreferenciaDto) {
+    return this.s.agregarPreferencia(u, e, dto);
+  }
+
+  @Delete('preferencias/:id')
+  @HttpCode(204)
+  quitarPreferencia(@Usuario() u: UsuarioActual, @Param('id', ParseUUIDPipe) id: string) {
+    return this.s.quitarPreferencia(u, id);
   }
 }
 

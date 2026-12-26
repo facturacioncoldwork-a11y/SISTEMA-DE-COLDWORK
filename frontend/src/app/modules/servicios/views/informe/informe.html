@@ -61,6 +61,67 @@
     </div>
   </section>
 
+  <!-- Asistente IA: edita el informe conversando (redacta, ordena, mejora) -->
+  @if (!cerrada()) {
+    <section class="lg-card asistente no-imprimir">
+      <button type="button" class="asis-head" (click)="abrirAsistente()" [attr.aria-expanded]="mostrarAsistente()">
+        <span class="asis-tit"><i class="pi pi-sparkles"></i> Asistente IA</span>
+        <span class="asis-sub">Pídele que redacte, ordene o mejore el informe; aprende tus preferencias</span>
+        <i class="pi" [class.pi-chevron-down]="!mostrarAsistente()" [class.pi-chevron-up]="mostrarAsistente()"></i>
+      </button>
+
+      @if (mostrarAsistente()) {
+        <div class="asis-cuerpo">
+          <div class="asis-chat">
+            @for (m of conversacion(); track $index) {
+              <div class="asis-msg" [class.tu]="m.rol === 'tu'" [class.ia]="m.rol === 'ia'">
+                <strong>{{ m.rol === 'tu' ? 'Tú' : 'IA' }}</strong>
+                <span>{{ m.texto }}</span>
+              </div>
+            } @empty {
+              <p class="asis-ejemplos">
+                Ejemplos: «Redacta el diagnóstico más formal», «Ordena los trabajos por área»,
+                «Mejora la ortografía de todo el informe», «Resume las recomendaciones en 3 puntos».
+              </p>
+            }
+            @if (enviandoAsistente()) {
+              <div class="asis-msg ia pensando"><strong>IA</strong><span><i class="pi pi-spin pi-spinner"></i> Pensando…</span></div>
+            }
+          </div>
+
+          <form class="asis-input" (ngSubmit)="preguntarAsistente()">
+            <input
+              type="text"
+              name="instruccion"
+              [(ngModel)]="instruccion"
+              placeholder="Escribe qué quieres que haga la IA con el informe…"
+              [disabled]="enviandoAsistente()"
+              aria-label="Instrucción para el asistente de IA"
+            />
+            <button type="submit" class="lg-cta" [disabled]="enviandoAsistente() || !instruccion.trim()" aria-label="Enviar al asistente">
+              <i [class]="enviandoAsistente() ? 'pi pi-spin pi-spinner' : 'pi pi-send'"></i>
+            </button>
+          </form>
+
+          @if (preferencias().length) {
+            <div class="asis-prefs">
+              <small>Preferencias que la IA recuerda:</small>
+              <div class="chips">
+                @for (p of preferencias(); track p.id) {
+                  <span class="pref" [class.empresa]="!p.tecnico_id" [title]="p.tecnico_id ? 'Preferencia tuya' : 'Preferencia de la empresa'">
+                    @if (!p.tecnico_id) { <i class="pi pi-building"></i> }
+                    {{ p.texto }}
+                    <button type="button" (click)="borrarPreferencia(p.id)" aria-label="Olvidar esta preferencia">×</button>
+                  </span>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  }
+
   <div class="secciones">
     <!-- 1. Seguridad -->
     <section class="lg-card">
