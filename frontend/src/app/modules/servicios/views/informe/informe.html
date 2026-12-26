@@ -396,6 +396,38 @@
       </div>
     </section>
 
+    <!-- Anexos: reportes de instrumentos (Testo) -->
+    <section class="lg-card">
+      <div class="lg-card__head">
+        <div>
+          <h3>Anexos · Reportes de instrumentos (Testo)</h3>
+          <p>Sube el reporte del instrumento (PDF o foto): se adjunta al final del informe y la IA extrae sus valores a un cuadro.</p>
+        </div>
+        @if (!cerrada()) {
+          <label class="subir no-imprimir ia-foto" [class.ocupado]="subiendoAnexo()" title="Sube el reporte Testo en PDF o foto">
+            <i [class]="subiendoAnexo() ? 'pi pi-spin pi-spinner' : 'pi pi-upload'"></i> {{ subiendoAnexo() ? 'Procesando…' : 'Subir reporte' }}
+            <input type="file" accept=".pdf,image/*" (change)="subirAnexo($event)" [disabled]="subiendoAnexo()" hidden />
+          </label>
+        }
+      </div>
+      @if (anexos().length) {
+        <ul class="anexos">
+          @for (a of anexos(); track a.id) {
+            <li>
+              <i [class]="a.tipo === 'pdf' ? 'pi pi-file-pdf' : 'pi pi-image'"></i>
+              <span class="nom">{{ a.nombre }}</span>
+              <span class="tipo">{{ a.tipo === 'pdf' ? 'PDF' : 'Imagen' }}</span>
+              @if (!cerrada()) {
+                <button type="button" class="quitar no-imprimir" (click)="quitarAnexo(a.id)" aria-label="Quitar anexo">×</button>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="vacio-anexos">Aún no hay anexos. Sube el reporte del instrumento y quedará dentro del PDF y el Word del informe.</p>
+      }
+    </section>
+
     <!-- 5. Conformidad -->
     <section class="lg-card">
       <div class="lg-card__head">

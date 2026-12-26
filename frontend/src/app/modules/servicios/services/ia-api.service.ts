@@ -43,6 +43,12 @@ export interface RespuestaAsistente {
   aprendido: string;
 }
 
+/** Lo que la IA extrae de un reporte de instrumento (Testo): un cuadro y, si reconoce, mediciones. */
+export interface LecturaTesto {
+  cuadros: { titulo: string; columnas: string[]; filas: string[][] }[];
+  mediciones: { clave: string; valor: number | null }[];
+}
+
 /** Preferencia de estilo que la IA recuerda (empresa o técnico). */
 export interface Preferencia {
   id: string;
@@ -96,5 +102,10 @@ export class IaApi {
   }
   quitarPreferencia(id: string) {
     return this.api.delete<void>(`/ia/preferencias/${id}`);
+  }
+
+  /** Lee un reporte de instrumento (Testo), PDF o imagen en base64, y extrae un cuadro y mediciones. */
+  leerTesto(archivoBase64: string, mimeType: string) {
+    return this.api.post<LecturaTesto>('/ia/leer-testo', { archivo: archivoBase64, mimeType });
   }
 }

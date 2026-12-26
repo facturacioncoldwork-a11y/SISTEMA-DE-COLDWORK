@@ -854,6 +854,45 @@
   }
 }
 
+// ─── Anexos (reportes Testo) ─────────────────────────────────────
+.anexos {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.7rem;
+    border: 1px solid var(--lg-line);
+    border-radius: 0.6rem;
+
+    i { color: var(--lg-primario, #0a408c); }
+    .nom { flex: 1; font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tipo { font-size: 0.72rem; color: var(--lg-muted); border: 1px solid var(--lg-line); border-radius: 999px; padding: 0.1rem 0.45rem; }
+    .quitar {
+      border: 0;
+      background: transparent;
+      color: var(--lg-muted);
+      cursor: pointer;
+      font-size: 1.1rem;
+      line-height: 1;
+      &:hover { color: #b91c1c; }
+    }
+  }
+}
+
+.vacio-anexos {
+  color: var(--lg-muted);
+  font-size: 0.85rem;
+  font-style: italic;
+  margin: 0.4rem 0 0;
+}
+
 // ─── Impresión: informe en formato de la empresa ─────────────────
 @media print {
   .impreso {

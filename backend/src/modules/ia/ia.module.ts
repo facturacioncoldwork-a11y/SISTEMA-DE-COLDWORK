@@ -22,7 +22,7 @@ import { datosOError, Empresa, RequiereEmpresa, Rol, Usuario, type EmpresaActual
 import type { Env } from '../../config/env.js';
 import { SupabaseService } from '../../database/supabase/supabase.service.js';
 import { cifrar, descifrar } from '../sunat/cifrado.js';
-import { asistenteInforme, ErrorIa, leerAvance, leerPlaca, ordenarPasos, redactar, type InformeEditable } from './gemini.js';
+import { asistenteInforme, ErrorIa, leerAvance, leerPlaca, leerTesto, ordenarPasos, redactar, type InformeEditable } from './gemini.js';
 
 const recortar = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 type Fila = Record<string, unknown>;
@@ -94,6 +94,17 @@ export class AsistenteInformeDto {
 export class PreferenciaDto {
   @ApiProperty() @IsString() @MinLength(2) @MaxLength(300) @Transform(recortar) texto!: string;
   @ApiPropertyOptional({ enum: ['empresa', 'tecnico'] }) @IsOptional() @IsIn(['empresa', 'tecnico']) ambito?: 'empresa' | 'tecnico';
+}
+
+export class LeerTestoDto {
+  @ApiProperty({ description: 'Reporte del instrumento (PDF o imagen) en base64 (sin encabezado data:)' })
+  @IsString()
+  @MaxLength(2_800_000, { message: 'El archivo es demasiado grande; súbelo más liviano.' })
+  archivo!: string;
+
+  @ApiProperty({ enum: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'] })
+  @IsIn(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
+  mimeType!: 'application/pdf' | 'image/jpeg' | 'image/png' | 'image/webp';
 }
 
 @Injectable()
@@ -252,6 +263,18 @@ export class IaService {
   async quitarPreferencia(u: UsuarioActual, id: string) {
     await this.rpc(u, 'ia_prefs_quitar', { p_id: id });
   }
+
+  async leerTesto(u: UsuarioActual, e: EmpresaActual, dto: LeerTestoDto) {
+    const archivo = dto.archivo.replace(/^data:[^;]+;base64,/, '');
+    if (!/^[A-Za-z0-9+/]+=*$/.test(archivo)) throw new BadRequestException('El archivo no es válido.');
+    const { modelo, clave } = await this.credenciales(u, e);
+    try {
+      return await leerTesto(modelo, clave, { data: archivo, mime: dto.mimeType });
+    } catch (err) {
+      if (err instanceof ErrorIa) throw new UnprocessableEntityException(err.message);
+      throw err;
+    }
+  }
 }
 
 @ApiTags('IA')
@@ -325,6 +348,12 @@ export class IaController {
   @HttpCode(204)
   quitarPreferencia(@Usuario() u: UsuarioActual, @Param('id', ParseUUIDPipe) id: string) {
     return this.s.quitarPreferencia(u, id);
+  }
+
+  @Post('leer-testo')
+  @HttpCode(200)
+  leerTesto(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual, @Body() dto: LeerTestoDto) {
+    return this.s.leerTesto(u, e, dto);
   }
 }
 

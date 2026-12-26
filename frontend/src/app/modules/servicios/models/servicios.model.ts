@@ -72,6 +72,14 @@ export interface CuadroTecnico {
   filas: string[][];
 }
 
+/** Anexo del informe: reporte de instrumento (Testo), PDF o imagen, que se adjunta al final. */
+export interface Anexo {
+  id: string;
+  nombre: string;
+  tipo: 'pdf' | 'imagen';
+  ruta: string;
+}
+
 export interface Informe {
   /** Análisis de Trabajo Seguro antes de empezar (Ley 29783 de Seguridad y Salud en el Trabajo). */
   ats: Record<string, boolean>;
@@ -88,6 +96,8 @@ export interface Informe {
   gasCargadoKg: number | null;
   gasRecuperadoKg: number | null;
   fotos: Foto[];
+  /** Anexos adjuntos (reportes de instrumentos Testo, PDF o imagen). */
+  anexos?: Anexo[];
   recomendaciones: string;
   equipoOperativo: boolean | null;
   inicio?: string;

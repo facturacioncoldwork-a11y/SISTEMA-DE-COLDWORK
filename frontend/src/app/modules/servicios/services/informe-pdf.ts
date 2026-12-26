@@ -27,6 +27,8 @@ export interface DatosInformePdf {
   empresa: { razonSocial: string; ruc: string | null };
   /** Servicio (expediente) del que salió la orden: proyecto y orden de servicio / OC del cliente. */
   expediente?: { titulo: string; ordenCliente?: { numero: string } };
+  /** Anexos (reportes Testo) ya rasterizados a páginas JPEG (dataURL) para incrustarlos al final. */
+  anexos?: { nombre: string; paginas: string[] }[];
 }
 
 const fechaPe = (iso?: string) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '—');
@@ -447,6 +449,29 @@ export async function descargarInformePdf(d: DatosInformePdf): Promise<void> {
   doc.text(`Conformidad del cliente${i.firmaDni ? ` · DNI ${i.firmaDni}` : ''}`, M + mitad * 1.5, y + 8, { align: 'center' });
 
   // ── Marca de agua y pie de página ─────────────────────────────
+  // ── Anexos (reportes Testo): cada página como imagen a tamaño de hoja ──
+  for (const anexo of d.anexos ?? []) {
+    anexo.paginas.forEach((img, p) => {
+      doc.addPage();
+      const m = 10;
+      let top = m;
+      if (p === 0) {
+        doc.setFont('helvetica', 'bold').setFontSize(10).setTextColor(...AZUL);
+        doc.text(`ANEXO · ${anexo.nombre}`.slice(0, 90), M, 14);
+        top = 20;
+      }
+      try {
+        const props = doc.getImageProperties(img);
+        const escala = Math.min((W - 2 * m) / props.width, (H - top - m) / props.height);
+        const w = props.width * escala;
+        const h = props.height * escala;
+        doc.addImage(img, 'JPEG', (W - w) / 2, top, w, h, undefined, 'FAST');
+      } catch {
+        /* si una página del anexo no se puede incrustar, se omite */
+      }
+    });
+  }
+
   const paginas = doc.getNumberOfPages();
   const marca = logo ? encajar(logo, 120, 65) : null;
   for (let p = 2; p <= paginas; p++) {

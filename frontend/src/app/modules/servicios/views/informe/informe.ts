@@ -8,7 +8,7 @@ import { mensajeError } from '../../../../core/api/errores';
 import { EmpresaActualService } from '../../../../core/empresa/services/empresa-actual.service';
 import { Firma } from '../../components/firma/firma';
 import { AREAS_SUGERIDAS, ATS, CUADROS_PRESET, ESTADOS_ORDEN, MEDICIONES, PRIORIDADES, TIPOS_SERVICIO } from '../../data/catalogos';
-import type { AreaTrabajo, CuadroTecnico, Foto, Informe, SeccionInforme } from '../../models/servicios.model';
+import type { Anexo, AreaTrabajo, CuadroTecnico, Foto, Informe, SeccionInforme } from '../../models/servicios.model';
 import { FotosService } from '../../services/fotos.service';
 import { construirDatosInforme } from '../../services/informe-datos';
 import type { DatosInformePdf } from '../../services/informe-pdf';
@@ -263,6 +263,65 @@ export class InformeTecnico {
     } catch (e) {
       this.avisos.add({ severity: 'error', summary: 'No se pudo olvidar la preferencia', detail: mensajeError(e) ?? 'Inténtalo de nuevo.', life: 5000 });
     }
+  }
+
+  // ── Anexos: reportes de instrumentos (Testo) ──
+  protected readonly anexos = computed<Anexo[]>(() => this.inf()?.anexos ?? []);
+  protected readonly subiendoAnexo = signal(false);
+
+  private archivoABase64(f: File): Promise<string> {
+    return new Promise((ok, mal) => {
+      const r = new FileReader();
+      r.onload = () => ok(String(r.result).split(',')[1] ?? '');
+      r.onerror = () => mal(new Error('No se pudo leer el archivo'));
+      r.readAsDataURL(f);
+    });
+  }
+
+  /** Sube un reporte Testo (PDF o foto): lo adjunta al informe y deja que la IA extraiga sus valores. */
+  protected async subirAnexo(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const archivo = input.files?.[0];
+    input.value = '';
+    const o = this.orden();
+    if (!archivo || !o || this.cerrada()) return;
+    const esPdf = archivo.type === 'application/pdf' || /\.pdf$/i.test(archivo.name);
+    const esImg = archivo.type.startsWith('image/');
+    if (!esPdf && !esImg) {
+      this.avisos.add({ severity: 'warn', summary: 'Formato no válido', detail: 'Sube el reporte en PDF o una foto.', life: 4000 });
+      return;
+    }
+    this.subiendoAnexo.set(true);
+    try {
+      const { ruta, tipo } = await this.fotos.subirAnexo(o.id, archivo);
+      this.cambiar({ anexos: [...this.anexos(), { id: crypto.randomUUID(), nombre: archivo.name.slice(0, 120), tipo, ruta }] });
+      try {
+        const base64 = esPdf ? await this.archivoABase64(archivo) : await aJpegBase64(archivo);
+        const r = await this.ia.leerTesto(base64, esPdf ? 'application/pdf' : 'image/jpeg');
+        const cambios: Partial<Informe> = {};
+        if (r.cuadros?.length) {
+          cambios.cuadros = [...this.cuadros(), ...r.cuadros.map((c) => ({ id: crypto.randomUUID(), titulo: (c.titulo || 'Reporte Testo').slice(0, 80), columnas: c.columnas, filas: c.filas }))];
+        }
+        if (r.mediciones?.length) {
+          cambios.mediciones = this.inf()!.mediciones.map((m) => {
+            const f = r.mediciones.find((x) => x.clave === m.clave);
+            return f ? { ...m, valor: f.valor } : m;
+          });
+        }
+        if (Object.keys(cambios).length) this.cambiar(cambios);
+        this.avisos.add({ severity: 'success', summary: 'La IA leyó el reporte', detail: 'Revisa los valores que agregó antes de firmar.', life: 6000 });
+      } catch {
+        this.avisos.add({ severity: 'info', summary: 'Reporte adjuntado', detail: 'Quedó adjunto al informe; no se pudieron extraer datos automáticamente.', life: 6000 });
+      }
+    } catch (e) {
+      this.avisos.add({ severity: 'error', summary: 'No se pudo adjuntar el reporte', detail: mensajeError(e) ?? 'Inténtalo de nuevo.', life: 5000 });
+    } finally {
+      this.subiendoAnexo.set(false);
+    }
+  }
+
+  protected quitarAnexo(id: string) {
+    this.cambiar({ anexos: this.anexos().filter((a) => a.id !== id) });
   }
 
   // ── Cuadros técnicos (megado/aislamiento, resistencias, amperaje, voltaje) ──

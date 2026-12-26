@@ -32,6 +32,26 @@ export class FotosService {
     return ruta;
   }
 
+  /** Sube un anexo del informe (reporte Testo): PDF tal cual, o imagen comprimida. Devuelve ruta y tipo. */
+  async subirAnexo(ordenId: string, archivo: File): Promise<{ ruta: string; tipo: 'pdf' | 'imagen' }> {
+    const empresa = this.empresa.id();
+    if (!empresa) throw new Error('Sin empresa');
+    const esPdf = archivo.type === 'application/pdf' || /\.pdf$/i.test(archivo.name);
+    const sb = await this.supabase.cliente();
+    if (esPdf) {
+      const ruta = `${empresa}/${ordenId}/anexos/${crypto.randomUUID()}.pdf`;
+      const { error } = await sb.storage.from(BUCKET).upload(ruta, archivo, { contentType: 'application/pdf', upsert: false });
+      if (error) throw new Error('No se pudo subir el archivo');
+      return { ruta, tipo: 'pdf' };
+    }
+    const blob = await comprimir(archivo);
+    const ruta = `${empresa}/${ordenId}/anexos/${crypto.randomUUID()}.jpg`;
+    const { error } = await sb.storage.from(BUCKET).upload(ruta, blob, { contentType: 'image/jpeg', upsert: false });
+    if (error) throw new Error('No se pudo subir el archivo');
+    this.enlaces.update((m) => ({ ...m, [ruta]: URL.createObjectURL(blob) }));
+    return { ruta, tipo: 'imagen' };
+  }
+
   /** Enlace para mostrar la foto (se pide una vez y se reutiliza). */
   url(ruta: string): string {
     if (!ruta || ruta.startsWith('blob:') || ruta.startsWith('data:')) return ruta;

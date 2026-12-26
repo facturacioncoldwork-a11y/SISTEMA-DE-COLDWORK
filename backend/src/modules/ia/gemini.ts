@@ -328,3 +328,54 @@ export async function asistenteInforme(modelo: string, clave: string, datos: Ent
     preferenciaAprendida: t(obj.preferenciaAprendida, 300),
   };
 }
+
+// ─── Lectura de reportes de instrumentos (Testo) ─────────────────────
+export interface LecturaTesto {
+  cuadros: AvanceCuadro[];
+  mediciones: { clave: string; valor: number | null }[];
+}
+
+const CLAVES_MEDICION = ['presionAlta', 'presionBaja', 'tempCamara', 'tempAmbiente'] as const;
+const aNumero = (v: unknown): number | null => {
+  if (typeof v === 'number' && Number.isFinite(v)) return v;
+  if (typeof v === 'string') {
+    const n = Number(v.replace(',', '.').replace(/[^0-9.\-]/g, ''));
+    if (v.trim() && Number.isFinite(n)) return n;
+  }
+  return null;
+};
+
+/**
+ * Lee el reporte de un instrumento Testo (PDF o imagen) y extrae sus valores a un cuadro técnico,
+ * y a las mediciones estándar cuando se reconocen. NO inventa valores: copia lo que aparece en el reporte.
+ */
+export async function leerTesto(modelo: string, clave: string, archivo: { data: string; mime: string }): Promise<LecturaTesto> {
+  const prompt =
+    'Eres un ingeniero de refrigeración industrial. El archivo adjunto es un REPORTE de un instrumento de ' +
+    'medición (marca Testo u otro): manómetro/analizador con presiones, temperaturas, recalentamiento ' +
+    '(superheat), subenfriamiento (subcooling), vacío, etc. Extrae EXACTAMENTE los valores que aparecen; ' +
+    'NO inventes ni estimes nada. Devuelve SOLO un JSON con esta forma:\n' +
+    '{ "cuadro": { "titulo": "Reporte Testo", "columnas": ["Parámetro", "Valor", "Unidad"], "filas": [["", "", ""]] }, ' +
+    '"mediciones": { "presionAlta": null, "presionBaja": null, "tempCamara": null, "tempAmbiente": null } }\n' +
+    '- "cuadro.filas": una fila por cada parámetro medido que aparezca (parámetro, valor, unidad), como texto.\n' +
+    '- "mediciones": solo si se reconocen: presionAlta (presión de alta/descarga), presionBaja (presión de baja/succión), ' +
+    'tempCamara (temperatura de cámara/evaporación), tempAmbiente (temperatura ambiente). Usa número o null; no inventes.\n' +
+    'Devuelve solo el JSON, sin explicación.';
+
+  const crudo = await generar(modelo, clave, [{ text: prompt }, { inline_data: { mime_type: archivo.mime, data: archivo.data } }], true);
+  let obj: { cuadro?: unknown; mediciones?: unknown };
+  try {
+    obj = JSON.parse(crudo) as typeof obj;
+  } catch {
+    throw new ErrorIa('La IA no pudo leer el reporte. Prueba con un PDF o una foto más clara.');
+  }
+
+  const cuadros = limpiarCuadros(obj.cuadro ? [obj.cuadro] : []);
+  const med = (obj.mediciones ?? {}) as Record<string, unknown>;
+  const mediciones = CLAVES_MEDICION.map((clave) => ({ clave, valor: aNumero(med[clave]) })).filter((m) => m.valor !== null);
+
+  if (!cuadros.length && !mediciones.length) {
+    throw new ErrorIa('No se reconocieron valores en el reporte. Revisa que sea el reporte del instrumento.');
+  }
+  return { cuadros, mediciones };
+}

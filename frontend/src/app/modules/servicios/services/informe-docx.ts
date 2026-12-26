@@ -41,6 +41,18 @@ const bordesTabla = { top: borde, bottom: borde, left: borde, right: borde, insi
 const SIN_BORDE: IBorderOptions = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
 const sinBordes = { top: SIN_BORDE, bottom: SIN_BORDE, left: SIN_BORDE, right: SIN_BORDE, insideHorizontal: SIN_BORDE, insideVertical: SIN_BORDE };
 
+/** Medidas (px) de una imagen dataURL, para escalar los anexos en el Word. */
+async function medidasImg(dataUrl: string): Promise<{ w: number; h: number }> {
+  try {
+    const img = new Image();
+    img.src = dataUrl;
+    await img.decode();
+    return { w: img.naturalWidth || 620, h: img.naturalHeight || 877 };
+  } catch {
+    return { w: 620, h: 877 };
+  }
+}
+
 /** data URL → bytes para incrustar la imagen en el Word. */
 function aBytes(dataUrl: string): Uint8Array {
   const b64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
@@ -491,6 +503,22 @@ export async function descargarInformeDocx(d: DatosInformePdf): Promise<void> {
 
   // ── Portada (página 1, imagen a sangre) ───────────────────────
   const portadaUrl = await portadaPng(d, logo?.data ?? null, fotosEnOrden(i.fotos).map((f) => f.url), 1240, 1754);
+  // ── Anexos (reportes Testo): cada página como imagen a lo ancho ──
+  for (const anexo of d.anexos ?? []) {
+    hijos.push(barra(`ANEXO · ${anexo.nombre}`.toUpperCase().slice(0, 90)));
+    for (const pagina of anexo.paginas) {
+      const dim = await medidasImg(pagina);
+      const escala = Math.min(1, 620 / dim.w);
+      hijos.push(
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          spacing: { before: 80, after: 80 },
+          children: [new ImageRun({ type: 'jpg', data: aBytes(pagina), transformation: { width: Math.round(dim.w * escala), height: Math.round(dim.h * escala) } })],
+        }),
+      );
+    }
+  }
+
   const portada = new Paragraph({
     spacing: { before: 0, after: 0 },
     children: [new ImageRun({ type: 'png', data: aBytes(portadaUrl), transformation: { width: 794, height: 1122 } })],
