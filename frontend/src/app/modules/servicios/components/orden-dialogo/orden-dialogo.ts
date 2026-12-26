@@ -19,7 +19,7 @@ import { ServiciosStore } from '../../services/servicios-store.service';
         <div>
           <label for="ot-cli">Cliente</label>
           <p-select inputId="ot-cli" name="cli" [options]="sim.clientes()" optionLabel="razonSocial" optionValue="id" [filter]="true" appendTo="body"
-            placeholder="Elige el cliente" [ngModel]="clienteId()" (ngModelChange)="clienteId.set($event); equipoId = null" />
+            placeholder="Elige el cliente" [ngModel]="clienteId()" (ngModelChange)="elegirCliente($event)" />
         </div>
         <div>
           <label for="ot-eq">Equipo</label>
@@ -112,9 +112,18 @@ export class OrdenDialogo {
       this.clienteId.set(null);
       this.equipoId = null;
       this.descripcion = '';
-      this.asignados.set(new Set());
+      // Autorrelleno: si solo hay un técnico disponible (SCTR vigente), se asigna solo.
+      const libres = this.sim.tecnicos().filter((t) => !t.sctrHasta || t.sctrHasta >= this.hoyStr);
+      this.asignados.set(libres.length === 1 ? new Set([libres[0].id]) : new Set());
       this.error.set(null);
     });
+  }
+
+  /** Elige el cliente y autorrellena el equipo cuando ese cliente tiene uno solo. */
+  protected elegirCliente(id: string | null) {
+    this.clienteId.set(id);
+    const eqs = this.equipos();
+    this.equipoId = eqs.length === 1 ? eqs[0].id : null;
   }
 
   protected alternar(id: string) {
