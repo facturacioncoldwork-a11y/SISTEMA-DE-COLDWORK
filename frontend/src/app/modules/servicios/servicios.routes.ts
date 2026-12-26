@@ -18,6 +18,11 @@ export const SERVICIOS_ROUTES: Routes = [
         loadComponent: () => import('./views/tablero/tablero').then((m) => m.Tablero),
       },
       {
+        path: 'informes',
+        data: { titulo: 'Informes técnicos', sub: 'Todos los informes de servicio: búscalos y descárgalos en PDF o Word.' },
+        loadComponent: () => import('./views/informes/informes').then((m) => m.Informes),
+      },
+      {
         path: 'ordenes/:id',
         data: { titulo: 'Informe técnico', sub: 'Diagnóstico, trabajos realizados, fotos y conformidad del cliente.' },
         loadComponent: () => import('./views/informe/informe').then((m) => m.InformeTecnico),

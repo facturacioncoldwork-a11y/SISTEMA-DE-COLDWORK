@@ -10,6 +10,7 @@ import { Firma } from '../../components/firma/firma';
 import { AREAS_SUGERIDAS, ATS, CUADROS_PRESET, ESTADOS_ORDEN, MEDICIONES, PRIORIDADES, TIPOS_SERVICIO } from '../../data/catalogos';
 import type { AreaTrabajo, CuadroTecnico, Foto, Informe, SeccionInforme } from '../../models/servicios.model';
 import { FotosService } from '../../services/fotos.service';
+import { construirDatosInforme } from '../../services/informe-datos';
 import type { DatosInformePdf } from '../../services/informe-pdf';
 import { IaApi } from '../../services/ia-api.service';
 import { aJpegBase64 } from '../../utils/imagen';
@@ -345,17 +346,7 @@ export class InformeTecnico {
   private async datosInforme(): Promise<DatosInformePdf | null> {
     const o = this.orden();
     if (!o) return null;
-    const e = this.empresa.actual();
-    const enlaces = await this.fotos.urls(o.informe.fotos.map((f) => f.url));
-    const ex = o.expedienteId ? this.expedientes.expediente(o.expedienteId) : undefined;
-    return {
-      expediente: ex ? { titulo: ex.titulo, ordenCliente: ex.ordenCliente } : undefined,
-      orden: { ...o, informe: { ...o.informe, fotos: o.informe.fotos.map((f) => ({ ...f, url: enlaces[f.url] ?? f.url })) } },
-      cliente: this.cliente(),
-      equipo: this.equipo(),
-      tecnicos: o.tecnicos.flatMap((t) => this.sim.tecnico(t) ?? []),
-      empresa: { razonSocial: e?.razonSocial ?? 'COLD WORK S.A.C.', ruc: e?.ruc ?? null },
-    };
+    return construirDatosInforme(o, { sim: this.sim, empresa: this.empresa, fotos: this.fotos, expedientes: this.expedientes });
   }
 
   /** PDF formal con fotos y firma, listo para enviar al cliente. */

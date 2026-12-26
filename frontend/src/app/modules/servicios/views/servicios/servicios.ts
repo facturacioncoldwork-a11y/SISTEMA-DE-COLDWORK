@@ -19,6 +19,7 @@ import { filter, map, startWith } from 'rxjs';
         </div>
         <nav class="lg-nav no-imprimir" aria-label="Servicios técnicos">
           <a routerLink="/servicios" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }"><i class="pi pi-th-large"></i> Órdenes de trabajo</a>
+          <a routerLink="/servicios/informes" routerLinkActive="activo"><i class="pi pi-file-check"></i> Informes</a>
           <a routerLink="/servicios/equipos" routerLinkActive="activo"><i class="pi pi-server"></i> Equipos de clientes</a>
         </nav>
       </header>
