@@ -78,6 +78,7 @@ export interface Anexo {
   nombre: string;
   tipo: 'pdf' | 'imagen';
   ruta: string;
+  paginas?: number;
 }
 
 export interface Informe {

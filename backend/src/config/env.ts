@@ -38,6 +38,8 @@ export const esquemaEnv = z.object({
   // Clave con la que la API cifra las credenciales de SUNAT de cada empresa (mín. 32 caracteres
   // aleatorios). Si cambia, cada empresa debe volver a ingresar sus credenciales.
   SUNAT_CLAVE_CIFRADO: z.string().min(32).optional(),
+  // Secreto exclusivo de la RPC de IA. Nunca se entrega al frontend.
+  IA_TOKEN_SERVIDOR: z.preprocess((v) => v === '' ? undefined : v, z.string().trim().min(32).max(256).optional()),
 
   // Orígenes permitidos para CORS (separados por coma). Ej: https://erp.coldwork.pe
   CORS_ORIGINS: lista,

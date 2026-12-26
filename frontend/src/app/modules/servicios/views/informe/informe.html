@@ -1,3 +1,20 @@
+<dialog #dialogoIa class="revision-ia no-imprimir" aria-labelledby="titulo-revision" (cancel)="resolverRevision(false)">
+  <h3 id="titulo-revision">Revisar cambios de la IA</h3>
+  @for (fila of diferencias(); track $index) {
+    <section>
+      <h4>{{ fila.campo }}</h4>
+      <small>Actual</small>
+      <p>{{ fila.antes }}</p>
+      <small>Propuesta</small>
+      <p>{{ fila.despues }}</p>
+    </section>
+  }
+  <div>
+    <button type="button" class="lg-cta lg-cta--suave" (click)="resolverRevision(false)">Descartar</button>
+    <button type="button" class="lg-cta" (click)="resolverRevision(true)">Aplicar cambios</button>
+  </div>
+</dialog>
+
 @if (orden(); as o) {
   @let i = o.informe;
   @let eq = equipo();
@@ -401,7 +418,7 @@
       <div class="lg-card__head">
         <div>
           <h3>Anexos · Reportes de instrumentos (Testo)</h3>
-          <p>Sube el reporte del instrumento (PDF o foto): se adjunta al final del informe y la IA extrae sus valores a un cuadro.</p>
+          <p>Adjunta una foto o un PDF de hasta 2 MiB. Se admiten hasta 30 páginas de anexos por informe. Revisa los valores que propone la IA antes de aplicarlos.</p>
         </div>
         @if (!cerrada()) {
           <label class="subir no-imprimir ia-foto" [class.ocupado]="subiendoAnexo()" title="Sube el reporte Testo en PDF o foto">

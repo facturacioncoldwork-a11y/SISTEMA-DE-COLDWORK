@@ -1,6 +1,6 @@
 import { EmpresaActualService } from '../../../core/empresa/services/empresa-actual.service';
 import type { Anexo, OrdenTrabajo } from '../models/servicios.model';
-import { pdfAImagenes } from '../utils/pdf-imagenes';
+import { comprobarPagina, MAX_PAGINAS, pdfAImagenes } from '../utils/pdf-imagenes';
 import { ExpedientesStore } from './expedientes-store.service';
 import { FotosService } from './fotos.service';
 import type { DatosInformePdf } from './informe-pdf';
@@ -40,6 +40,7 @@ async function imagenADataUrl(url: string): Promise<string | null> {
     img.crossOrigin = 'anonymous';
     img.src = url;
     await img.decode();
+    comprobarPagina(img.naturalWidth, img.naturalHeight);
     const canvas = document.createElement('canvas');
     canvas.width = img.naturalWidth;
     canvas.height = img.naturalHeight;
@@ -57,24 +58,24 @@ async function imagenADataUrl(url: string): Promise<string | null> {
 /** Resuelve los anexos a páginas JPEG (dataURL): los PDF se rasterizan y las imágenes se convierten. */
 async function resolverAnexos(anexos: Anexo[], fotos: FotosService): Promise<{ nombre: string; paginas: string[] }[] | undefined> {
   if (!anexos.length) return undefined;
+  if (anexos.length > MAX_PAGINAS) throw new Error('Los anexos superan las 30 páginas por informe.');
   const mapa = await fotos.urls(anexos.map((a) => a.ruta));
   const salida: { nombre: string; paginas: string[] }[] = [];
+  let disponibles = MAX_PAGINAS;
   for (const a of anexos) {
-    const url = mapa[a.ruta] ?? fotos.url(a.ruta);
-    if (!url) continue;
-    try {
-      if (a.tipo === 'pdf') {
-        const buf = await (await fetch(url)).arrayBuffer();
-        const paginas = (await pdfAImagenes(buf)).slice(0, 30);
-        if (paginas.length) salida.push({ nombre: a.nombre, paginas });
-      } else {
-        const img = await imagenADataUrl(url);
-        if (img) salida.push({ nombre: a.nombre, paginas: [img] });
-      }
-    } catch (e) {
-      // Si un anexo falla al resolverse, se omite y el resto del informe se genera igual.
-      console.error('[anexo] fallo al resolver', a.nombre, a.tipo, e);
+    if (!disponibles) throw new Error('Los anexos superan las 30 páginas por informe.');
+    const url = mapa[a.ruta];
+    if (!url) throw new Error('No se pudo abrir un anexo privado.');
+    let paginas: string[];
+    if (a.tipo === 'pdf') {
+      paginas = await pdfAImagenes(url, disponibles);
+    } else {
+      const img = await imagenADataUrl(url);
+      if (!img) throw new Error('No se pudo leer la imagen del anexo.');
+      paginas = [img];
     }
+    disponibles -= paginas.length;
+    salida.push({ nombre: a.nombre, paginas });
   }
-  return salida.length ? salida : undefined;
+  return salida;
 }

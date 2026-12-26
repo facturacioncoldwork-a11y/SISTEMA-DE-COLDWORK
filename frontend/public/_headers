@@ -23,10 +23,7 @@
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   # Aisla la pestana de otras (evita fugas entre ventanas)
   Cross-Origin-Opener-Policy: same-origin
-  # Reglas CSP seguras que NO afectan las funciones: bloquean secuestro de la pagina
-  # (base), complementos/plugins (object), enmarcado (frame-ancestors) y envio de
-  # formularios a sitios ajenos (form-action). No se limita script/estilos/conexiones
-  # para no romper Angular, PrimeNG, Supabase, la API ni los iconos.
-  Content-Security-Policy: base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'
+  # El generador sincroniza connect-src con los orígenes del entorno.
+  Content-Security-Policy: base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; script-src-attr 'none'; worker-src 'self'; connect-src 'self' blob: https://coldwork-api.onrender.com https://xlkajikflheljiozbwej.supabase.co wss://xlkajikflheljiozbwej.supabase.co
   # Apaga funciones del navegador que la app no usa (deja camara/GPS para marcar asistencia)
   Permissions-Policy: camera=(self), geolocation=(self), microphone=(), payment=(), usb=(), magnetometer=(), accelerometer=(), gyroscope=(), interest-cohort=()
