@@ -1,110 +1,21 @@
 /**
- * Llamada a Google Gemini (plan gratuito con la clave de la empresa). La clave viaja en la
- * cabecera x-goog-api-key (nunca en la URL, para que no quede en logs). Devuelve el texto del modelo.
- * No se guarda ni registra la clave ni la imagen.
+ * Funciones de IA del informe (lectura de placa, avance, reportes Testo, redacción y asistente).
+ * No dependen de un proveedor concreto: arman el prompt y las partes, y delegan la llamada en la
+ * capa de proveedores (`proveedores.ts`), que despacha a Gemini, a un servicio compatible con
+ * OpenAI o a Claude según lo que la empresa haya configurado. No se guarda ni registra la clave.
  */
 
-const BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
+import { ErrorIa, generar, type Conexion, type Parte } from './proveedores.js';
 
-export class ErrorIa extends Error {}
-
-interface ParteTexto {
-  text: string;
-}
-interface ParteImagen {
-  inline_data: { mime_type: string; data: string };
-}
-type Parte = ParteTexto | ParteImagen;
-
-/**
- * Modelos de respaldo (gratuitos de Google). Si el modelo configurado está saturado o no existe,
- * se prueba con estos en orden para que la IA siga funcionando. `gemini-flash-latest` es un alias
- * que Google mantiene apuntando al modelo flash vigente, así que casi siempre responde.
- */
-const MODELOS_RESPALDO = [
-  'gemini-flash-latest', // alias al flash vigente de Google
-  'gemini-3.8-flash', // flash más nuevo (gratuito)
-  'gemini-2.5-flash-lite', // lite: cuota gratis aparte y suele estar menos saturado
-  'gemini-2.5-flash',
-  'gemini-2.0-flash-lite',
-  'gemini-2.0-flash',
-];
-
-async function generar(modelo: string, clave: string, partes: Parte[], jsonOut: boolean): Promise<string> {
-  const cuerpo = JSON.stringify({
-    contents: [{ parts: partes }],
-    generationConfig: { temperature: 0, ...(jsonOut ? { responseMimeType: 'application/json' } : {}) },
-  });
-  // Probamos el modelo configurado y, si está saturado (503/500) o no existe (404), pasamos a los
-  // de respaldo. Cada modelo se reintenta un par de veces con una pausa corta antes de pasar al siguiente.
-  const modelos = [modelo, ...MODELOS_RESPALDO.filter((m) => m !== modelo)];
-  let huboSaturacion = false;
-  let huboRed = false;
-  let ultimoEstado = 0;
-  // Con varios modelos de respaldo, 2 intentos por modelo bastan: así, si toda la cuota gratuita de
-  // Google está saturada, el usuario recibe el aviso en pocos segundos en vez de esperar un minuto.
-  const INTENTOS = 2;
-  for (const m of modelos) {
-    for (let intento = 0; intento < INTENTOS; intento++) {
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 25_000);
-      let res: Response;
-      try {
-        res = await fetch(`${BASE}/${encodeURIComponent(m)}:generateContent`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-goog-api-key': clave },
-          body: cuerpo,
-          signal: ctrl.signal,
-        });
-      } catch {
-        // Corte de red o tiempo agotado (el modelo se colgó): probamos el siguiente de respaldo.
-        clearTimeout(t);
-        huboRed = true;
-        break;
-      }
-      clearTimeout(t);
-      // Clave inválida/sin permiso o límite de cuota: probar otros modelos no ayuda.
-      if (res.status === 400 || res.status === 403) throw new ErrorIa('La clave de IA no es válida o no tiene permiso. Revísala en Configuración → Conexión con IA.');
-      if (res.status === 429) throw new ErrorIa('Se alcanzó el límite gratuito de la IA por ahora. Inténtalo en unos minutos.');
-      // Saturado o error pasajero: reintenta el mismo modelo y, si sigue, pasa al siguiente de respaldo.
-      if (res.status === 503 || res.status === 500) {
-        huboSaturacion = true;
-        ultimoEstado = res.status;
-        if (intento < INTENTOS - 1) {
-          await new Promise((r) => setTimeout(r, 1200));
-          continue;
-        }
-        break;
-      }
-      // Modelo inexistente: pasa directamente al siguiente de respaldo.
-      if (res.status === 404) {
-        ultimoEstado = 404;
-        break;
-      }
-      if (!res.ok) {
-        ultimoEstado = res.status;
-        break;
-      }
-      const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-      const texto = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
-      if (texto.trim()) return texto;
-      ultimoEstado = 0; // respuesta vacía: probamos el siguiente modelo
-      break;
-    }
-  }
-  if (huboSaturacion) throw new ErrorIa('La IA de Google está saturada en este momento. Espera unos segundos e inténtalo de nuevo.');
-  if (huboRed) throw new ErrorIa('La IA de Google no respondió a tiempo (suele ser por mucha demanda). Espera unos segundos e inténtalo de nuevo.');
-  if (ultimoEstado === 404) throw new ErrorIa('El modelo de IA configurado no existe. Cambia el nombre del modelo en Configuración → Conexión con IA.');
-  throw new ErrorIa('La IA no devolvió resultado. Inténtalo de nuevo o prueba con otra foto más clara.');
-}
+export { ErrorIa, type Conexion } from './proveedores.js';
 
 /** Lee la placa (nameplate) de un equipo de refrigeración y devuelve los campos. */
-export async function leerPlaca(modelo: string, clave: string, imagenBase64: string, mimeType: string) {
+export async function leerPlaca(cx: Conexion, imagenBase64: string, mimeType: string) {
   const prompt =
     'Eres un asistente que lee la PLACA (nameplate) de un equipo de refrigeración industrial en la imagen. ' +
     'Devuelve SOLO un JSON con estas claves de texto: marca, modelo, serie, voltaje, refrigerante, capacidad, tipo. ' +
     'Usa string vacío si el dato no aparece. No inventes datos ni agregues explicación.';
-  const texto = await generar(modelo, clave, [{ text: prompt }, { inline_data: { mime_type: mimeType, data: imagenBase64 } }], true);
+  const texto = await generar(cx, [{ text: prompt }, { inline_data: { mime_type: mimeType, data: imagenBase64 } }], true);
   let obj: Record<string, unknown>;
   try {
     obj = JSON.parse(texto) as Record<string, unknown>;
@@ -116,22 +27,22 @@ export async function leerPlaca(modelo: string, clave: string, imagenBase64: str
 }
 
 /** Pasa a limpio notas del técnico en pasos (una acción por línea). */
-export async function ordenarPasos(modelo: string, clave: string, texto: string): Promise<string> {
+export async function ordenarPasos(cx: Conexion, texto: string): Promise<string> {
   const prompt =
     'Ordena estas notas de un técnico de refrigeración en pasos claros, una acción por línea, en español, ' +
     'sin numeración ni viñetas, respetando lo que hizo sin inventar. Devuelve solo el texto:\n\n' + texto;
-  const r = await generar(modelo, clave, [{ text: prompt }], false);
+  const r = await generar(cx, [{ text: prompt }], false);
   return r.trim().slice(0, 4000);
 }
 
 /** Corrige ortografía y mejora la redacción sin inventar ni cambiar los datos técnicos. */
-export async function redactar(modelo: string, clave: string, texto: string): Promise<string> {
+export async function redactar(cx: Conexion, texto: string): Promise<string> {
   const prompt =
     'Corrige la ortografía y redacta de forma profesional y clara las siguientes notas de un técnico de ' +
     'refrigeración industrial, en español. No inventes ni agregues información y conserva tal cual los datos ' +
     'técnicos (marcas, modelos, números, mediciones). Mantén una línea por acción si ya venían así. ' +
     'Devuelve solo el texto corregido:\n\n' + texto;
-  const r = await generar(modelo, clave, [{ text: prompt }], false);
+  const r = await generar(cx, [{ text: prompt }], false);
   return r.trim().slice(0, 4000);
 }
 
@@ -156,8 +67,7 @@ const t = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0
  * informe COLD WORK. No inventa datos; lo que arme el técnico lo revisa y corrige a mano después.
  */
 export async function leerAvance(
-  modelo: string,
-  clave: string,
+  cx: Conexion,
   imagenes: { data: string; mime: string }[],
   nota: string,
 ): Promise<Avance> {
@@ -181,7 +91,7 @@ export async function leerAvance(
   if (nota.trim()) partes.push({ text: 'Nota del técnico: ' + nota.trim().slice(0, 2000) });
   for (const im of imagenes) partes.push({ inline_data: { mime_type: im.mime, data: im.data } });
 
-  const crudo = await generar(modelo, clave, partes, true);
+  const crudo = await generar(cx, partes, true);
   let obj: { areas?: unknown; cuadros?: unknown };
   try {
     obj = JSON.parse(crudo) as { areas?: unknown; cuadros?: unknown };
@@ -269,7 +179,7 @@ function limpiarCuadros(v: unknown): AvanceCuadro[] {
  * un mensaje corto de qué hizo y, si detecta un gusto duradero, la preferencia a recordar.
  * Nunca inventa datos técnicos (números, marcas, mediciones, fechas): solo reescribe y reorganiza.
  */
-export async function asistenteInforme(modelo: string, clave: string, datos: EntradaAsistente): Promise<SalidaAsistente> {
+export async function asistenteInforme(cx: Conexion, datos: EntradaAsistente): Promise<SalidaAsistente> {
   const prefs = datos.preferencias.filter((p) => p && p.trim()).slice(0, 40);
   const prompt =
     'Eres un ingeniero de refrigeración industrial que ayuda a redactar y ordenar el INFORME TÉCNICO de servicio ' +
@@ -303,7 +213,7 @@ export async function asistenteInforme(modelo: string, clave: string, datos: Ent
     },
   };
 
-  const crudo = await generar(modelo, clave, [{ text: prompt }, { text: JSON.stringify(entrada) }], true);
+  const crudo = await generar(cx, [{ text: prompt }, { text: JSON.stringify(entrada) }], true);
   let obj: { cambios?: unknown; mensaje?: unknown; preferenciaAprendida?: unknown };
   try {
     obj = JSON.parse(crudo) as typeof obj;
@@ -349,7 +259,7 @@ const aNumero = (v: unknown): number | null => {
  * Lee el reporte de un instrumento Testo (PDF o imagen) y extrae sus valores a un cuadro técnico,
  * y a las mediciones estándar cuando se reconocen. NO inventa valores: copia lo que aparece en el reporte.
  */
-export async function leerTesto(modelo: string, clave: string, archivo: { data: string; mime: string }): Promise<LecturaTesto> {
+export async function leerTesto(cx: Conexion, archivo: { data: string; mime: string }): Promise<LecturaTesto> {
   const prompt =
     'Eres un ingeniero de refrigeración industrial. El archivo adjunto es un REPORTE de un instrumento de ' +
     'medición (marca Testo u otro): manómetro/analizador con presiones, temperaturas, recalentamiento ' +
@@ -362,7 +272,7 @@ export async function leerTesto(modelo: string, clave: string, archivo: { data: 
     'tempCamara (temperatura de cámara/evaporación), tempAmbiente (temperatura ambiente). Usa número o null; no inventes.\n' +
     'Devuelve solo el JSON, sin explicación.';
 
-  const crudo = await generar(modelo, clave, [{ text: prompt }, { inline_data: { mime_type: archivo.mime, data: archivo.data } }], true);
+  const crudo = await generar(cx, [{ text: prompt }, { inline_data: { mime_type: archivo.mime, data: archivo.data } }], true);
   let obj: { cuadro?: unknown; mediciones?: unknown };
   try {
     obj = JSON.parse(crudo) as typeof obj;

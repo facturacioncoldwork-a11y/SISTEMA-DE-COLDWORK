@@ -7,6 +7,7 @@ export interface EstadoIa {
   configurado: boolean;
   proveedor?: string;
   modelo?: string;
+  url?: string | null;
   actualizadoEn?: string;
 }
 
@@ -66,7 +67,7 @@ export class IaApi {
   conexion() {
     return this.api.get<EstadoIa>('/ia/conexion');
   }
-  guardarConexion(d: { apiKey: string; proveedor?: string; modelo?: string }) {
+  guardarConexion(d: { apiKey: string; proveedor?: string; modelo?: string; url?: string }) {
     return this.api.put<EstadoIa>('/ia/conexion', d);
   }
   quitarConexion() {

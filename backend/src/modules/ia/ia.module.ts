@@ -22,18 +22,22 @@ import { datosOError, Empresa, RequiereEmpresa, Rol, Usuario, type EmpresaActual
 import type { Env } from '../../config/env.js';
 import { SupabaseService } from '../../database/supabase/supabase.service.js';
 import { cifrar, descifrar } from '../sunat/cifrado.js';
-import { asistenteInforme, ErrorIa, leerAvance, leerPlaca, leerTesto, ordenarPasos, redactar, type InformeEditable } from './gemini.js';
+import { asistenteInforme, ErrorIa, leerAvance, leerPlaca, leerTesto, ordenarPasos, redactar, type Conexion, type InformeEditable } from './gemini.js';
 
 const recortar = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 type Fila = Record<string, unknown>;
 
-const MODELO_POR_DEFECTO = 'gemini-3.6-flash';
+/** Proveedores soportados: Gemini, cualquiera compatible con OpenAI, o Claude (Anthropic). */
+const PROVEEDORES = ['gemini', 'openai', 'claude'] as const;
 
 // ─── DTOs ───────────────────────────────────────────────────────────
 export class ConexionIaDto {
-  @ApiPropertyOptional({ enum: ['gemini'] }) @IsOptional() @IsIn(['gemini']) proveedor?: 'gemini';
-  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(80) @Matches(/^[A-Za-z0-9.\-:]*$/, { message: 'Revisa el nombre del modelo' }) @Transform(recortar) modelo?: string;
-  @ApiProperty() @IsString() @MinLength(10) @MaxLength(200) @Transform(recortar) apiKey!: string;
+  @ApiPropertyOptional({ enum: PROVEEDORES }) @IsOptional() @IsIn(PROVEEDORES) proveedor?: (typeof PROVEEDORES)[number];
+  @ApiPropertyOptional({ description: 'Nombre del modelo (p. ej. gemini-flash-latest, gpt-4o-mini, claude-3-5-haiku-latest)' })
+  @IsOptional() @IsString() @MaxLength(80) @Matches(/^[A-Za-z0-9._\-:/]*$/, { message: 'Revisa el nombre del modelo' }) @Transform(recortar) modelo?: string;
+  @ApiPropertyOptional({ description: 'URL base del proveedor (solo para servicios compatibles con OpenAI). Vacío = la oficial.' })
+  @IsOptional() @IsString() @MaxLength(200) @Matches(/^https:\/\/\S+$/, { message: 'La URL debe empezar por https://' }) @Transform(recortar) url?: string;
+  @ApiProperty() @IsString() @MinLength(10) @MaxLength(300) @Transform(recortar) apiKey!: string;
 }
 
 export class OcrPlacaDto {
@@ -136,7 +140,8 @@ export class IaService {
       p_empresa: e.id,
       p_datos: {
         proveedor: dto.proveedor ?? 'gemini',
-        modelo: dto.modelo || MODELO_POR_DEFECTO,
+        modelo: dto.modelo || '',
+        url: dto.url || null,
         clave: cifrar(dto.apiKey, clave, e.id),
       },
     });
@@ -147,9 +152,9 @@ export class IaService {
     await this.rpc(u, 'ia_quitar', { p_empresa: e.id });
   }
 
-  /** Clave descifrada en memoria (nunca se devuelve al navegador). */
-  private async credenciales(u: UsuarioActual, e: EmpresaActual): Promise<{ modelo: string; clave: string }> {
-    const c = (await this.rpc(u, 'ia_credenciales', { p_empresa: e.id })) as { modelo: string; clave: string };
+  /** Conexión con la clave descifrada en memoria (nunca se devuelve al navegador). */
+  private async credenciales(u: UsuarioActual, e: EmpresaActual): Promise<Conexion> {
+    const c = (await this.rpc(u, 'ia_credenciales', { p_empresa: e.id })) as { proveedor?: string; modelo?: string; url?: string | null; clave: string };
     let clave: string;
     try {
       clave = descifrar(c.clave, this.claveServidor(), e.id);
@@ -157,15 +162,15 @@ export class IaService {
       if (err instanceof ServiceUnavailableException) throw err;
       throw new UnprocessableEntityException('No se pudo leer la clave de IA guardada. Vuelve a ingresarla en Configuración → Conexión con IA.');
     }
-    return { modelo: c.modelo || MODELO_POR_DEFECTO, clave };
+    return { proveedor: c.proveedor || 'gemini', modelo: c.modelo || '', url: c.url ?? null, clave };
   }
 
   async ocrPlaca(u: UsuarioActual, e: EmpresaActual, dto: OcrPlacaDto) {
     const imagen = dto.imagen.replace(/^data:[^;]+;base64,/, '');
     if (!/^[A-Za-z0-9+/]+=*$/.test(imagen)) throw new BadRequestException('La imagen no es válida.');
-    const { modelo, clave } = await this.credenciales(u, e);
+    const cx = await this.credenciales(u, e);
     try {
-      return await leerPlaca(modelo, clave, imagen, dto.mimeType ?? 'image/jpeg');
+      return await leerPlaca(cx, imagen, dto.mimeType ?? 'image/jpeg');
     } catch (err) {
       if (err instanceof ErrorIa) throw new UnprocessableEntityException(err.message);
       throw err;
@@ -173,9 +178,9 @@ export class IaService {
   }
 
   async ordenarTexto(u: UsuarioActual, e: EmpresaActual, dto: OrdenarTextoDto) {
-    const { modelo, clave } = await this.credenciales(u, e);
+    const cx = await this.credenciales(u, e);
     try {
-      return { texto: await ordenarPasos(modelo, clave, dto.texto) };
+      return { texto: await ordenarPasos(cx, dto.texto) };
     } catch (err) {
       if (err instanceof ErrorIa) throw new UnprocessableEntityException(err.message);
       throw err;
@@ -183,9 +188,9 @@ export class IaService {
   }
 
   async redactar(u: UsuarioActual, e: EmpresaActual, dto: RedactarDto) {
-    const { modelo, clave } = await this.credenciales(u, e);
+    const cx = await this.credenciales(u, e);
     try {
-      return { texto: await redactar(modelo, clave, dto.texto) };
+      return { texto: await redactar(cx, dto.texto) };
     } catch (err) {
       if (err instanceof ErrorIa) throw new UnprocessableEntityException(err.message);
       throw err;
@@ -197,9 +202,9 @@ export class IaService {
     const imagenes = dto.imagenes.map((img) => img.replace(/^data:[^;]+;base64,/, ''));
     if (!imagenes.length) throw new BadRequestException('Sube al menos una foto.');
     if (imagenes.some((img) => !/^[A-Za-z0-9+/]+=*$/.test(img))) throw new BadRequestException('Una imagen no es válida.');
-    const { modelo, clave } = await this.credenciales(u, e);
+    const cx = await this.credenciales(u, e);
     try {
-      return await leerAvance(modelo, clave, imagenes.map((data) => ({ data, mime })), dto.nota ?? '');
+      return await leerAvance(cx, imagenes.map((data) => ({ data, mime })), dto.nota ?? '');
     } catch (err) {
       if (err instanceof ErrorIa) throw new UnprocessableEntityException(err.message);
       throw err;
@@ -208,7 +213,7 @@ export class IaService {
 
   /** Asistente conversacional del informe: aplica la instrucción respetando las preferencias aprendidas. */
   async asistenteInforme(u: UsuarioActual, e: EmpresaActual, dto: AsistenteInformeDto) {
-    const { modelo, clave } = await this.credenciales(u, e);
+    const cx = await this.credenciales(u, e);
     let parsed: (InformeEditable & { contexto?: { equipo?: string; tipo?: string } }) | null = null;
     try {
       parsed = JSON.parse(dto.informe) as InformeEditable & { contexto?: { equipo?: string; tipo?: string } };
@@ -222,7 +227,7 @@ export class IaService {
 
     let salida;
     try {
-      salida = await asistenteInforme(modelo, clave, {
+      salida = await asistenteInforme(cx, {
         informe: {
           diagnostico: parsed.diagnostico,
           trabajos: parsed.trabajos,
@@ -267,9 +272,9 @@ export class IaService {
   async leerTesto(u: UsuarioActual, e: EmpresaActual, dto: LeerTestoDto) {
     const archivo = dto.archivo.replace(/^data:[^;]+;base64,/, '');
     if (!/^[A-Za-z0-9+/]+=*$/.test(archivo)) throw new BadRequestException('El archivo no es válido.');
-    const { modelo, clave } = await this.credenciales(u, e);
+    const cx = await this.credenciales(u, e);
     try {
-      return await leerTesto(modelo, clave, { data: archivo, mime: dto.mimeType });
+      return await leerTesto(cx, { data: archivo, mime: dto.mimeType });
     } catch (err) {
       if (err instanceof ErrorIa) throw new UnprocessableEntityException(err.message);
       throw err;
