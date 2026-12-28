@@ -70,21 +70,26 @@ export class LogisticaStore {
     if (!this.cargado) await this.recargar();
   }
 
+  /** Pide los catálogos de nuevo sin avisar en pantalla; si falla, lanza el error. */
+  async traer(): Promise<void> {
+    const [p, a, v, aj] = await Promise.all([
+      this.productosApi.listar(),
+      this.almacenesApi.listar(),
+      this.proveedoresApi.listar(),
+      // Si falla (p. ej. falta la migración), se sigue con el límite por defecto
+      this.productosApi.ajustes().catch(() => null),
+    ]);
+    if (aj) this.aplicarAjustes(aj);
+    this.productos.set(p);
+    this.almacenes.set(a);
+    this.proveedores.set(v);
+    this.cargado = true;
+  }
+
   async recargar(): Promise<void> {
     this.cargando.set(true);
     try {
-      const [p, a, v, aj] = await Promise.all([
-        this.productosApi.listar(),
-        this.almacenesApi.listar(),
-        this.proveedoresApi.listar(),
-        // Si falla (p. ej. falta la migración), se sigue con el límite por defecto
-        this.productosApi.ajustes().catch(() => null),
-      ]);
-      if (aj) this.aplicarAjustes(aj);
-      this.productos.set(p);
-      this.almacenes.set(a);
-      this.proveedores.set(v);
-      this.cargado = true;
+      await this.traer();
     } catch (e) {
       this.error('No se pudo cargar logística', e);
     } finally {

@@ -1,0 +1,279 @@
+@let o = ordenes();
+@let s = stock();
+<div class="tablero">
+  @if (vivo.incompleto()) {
+    <p class="falta" role="status">
+      No se pudo cargar todo: algunos números pueden estar incompletos.
+      <button type="button" class="vl-enlace" (click)="vivo.recargar()">Reintentar</button>
+    </p>
+  }
+
+  <section class="vl-panel resumen">
+    <header>
+      <h2>Resumen</h2>
+      <div class="acciones">
+        <span class="con-menu">
+          <button type="button" class="vl-boton" [attr.aria-expanded]="menu() === 'mas'" (click)="alternarMenu('mas', $event)">
+            Más
+          </button>
+          @if (menu() === 'mas') {
+            <div class="menu">
+              <a routerLink="/logistica/ordenes-compra" [queryParams]="{ nuevo: 1 }">Nueva orden de compra</a>
+              <a routerLink="/logistica/ordenes-compra" [queryParams]="{ importar: 1 }">Importar cotización</a>
+              <a routerLink="/logistica/inventario" [queryParams]="{ nuevo: 1 }">Nuevo producto</a>
+            </div>
+          }
+        </span>
+        <a class="vl-boton" routerLink="/logistica/salidas" [queryParams]="{ nuevo: 1 }">Registrar salida</a>
+        <span class="con-menu">
+          <button
+            type="button"
+            class="vl-boton vl-boton--principal"
+            [attr.aria-expanded]="menu() === 'llegada'"
+            (click)="alternarMenu('llegada', $event)"
+          >
+            Registrar llegada
+          </button>
+          @if (menu() === 'llegada') {
+            <div class="menu">
+              @for (x of porLlegar(); track x.o.id) {
+                <a routerLink="/logistica/llegadas" [queryParams]="{ oc: x.o.id }">
+                  {{ x.o.proveedor.razonSocial }}<small>{{ x.o.codigo }}, {{ x.texto }}</small>
+                </a>
+              }
+              <a routerLink="/logistica/llegadas" [queryParams]="{ nuevo: 1 }">
+                Sin orden de compra<small>Compra directa o devolución</small>
+              </a>
+            </div>
+          }
+        </span>
+      </div>
+    </header>
+    <div class="cuadros" [class.cargando]="!listo()">
+      <a class="vl-cuadro" routerLink="/logistica/inventario">
+        <span class="vl-icono"><i class="pi pi-box"></i></span>
+        <span>
+          <b>{{ store.productosActivos().length }}</b><span>Productos</span>
+          <small>{{ valor() | dinero: '1.0-0' }} en almacén</small>
+        </span>
+      </a>
+      <a class="vl-cuadro" routerLink="/logistica/ordenes-compra">
+        <span class="vl-icono"><i class="pi pi-shopping-cart"></i></span>
+        <span>
+          <b>{{ o.abiertas }}</b><span>Órdenes abiertas</span>
+          <small>{{ o.borradores ? o.borradores + ' sin enviar' : 'Todas enviadas' }}</small>
+        </span>
+      </a>
+      <a class="vl-cuadro" routerLink="/logistica/ordenes-compra">
+        <span class="vl-icono"><i class="pi pi-truck"></i></span>
+        <span>
+          <b>{{ o.enCamino }}</b><span>Compras por llegar</span>
+          <small [class.rojo]="o.atrasadas">{{
+            o.atrasadas ? o.atrasadas + (o.atrasadas === 1 ? ' atrasada' : ' atrasadas') : 'Todas a tiempo'
+          }}</small>
+        </span>
+      </a>
+      <a
+        class="vl-cuadro"
+        [class.vl-cuadro--mal]="s.agotado"
+        routerLink="/logistica/inventario"
+        [queryParams]="{ nivel: s.agotado ? 'agotado' : 'reponer' }"
+      >
+        <span class="vl-icono"><i class="pi pi-exclamation-triangle"></i></span>
+        <span>
+          <b>{{ s.agotado }}</b><span>{{ s.agotado === 1 ? 'Producto agotado' : 'Productos agotados' }}</span>
+          <small>{{ s.porAgotarse ? s.porAgotarse + ' más por agotarse' : 'El resto está bien' }}</small>
+        </span>
+      </a>
+    </div>
+  </section>
+
+  <section class="vl-panel asistencia">
+    <header><h2>Asistencia</h2></header>
+    <div class="cuerpo">
+      <div class="ahora">
+        <span class="vl-icono"><i class="pi pi-clock"></i></span>
+        <div>
+          <b>{{ jornada().grande }}</b>
+          <p>{{ jornada().texto }}</p>
+        </div>
+      </div>
+      <app-marcar-hoy [compacto]="true" [ahora]="ahora()" />
+    </div>
+    <a class="viaticos" routerLink="/rendiciones">
+      <span>Viáticos por rendir</span><b>S/ {{ porRendir().toLocaleString('es-PE', { maximumFractionDigits: 0 }) }}</b>
+    </a>
+  </section>
+
+  <section class="vl-panel estado">
+    <header><h2>Estado del stock</h2></header>
+    @let d = dona();
+    <div class="cuerpo">
+      <div class="dona">
+        <svg viewBox="0 0 150 150" role="img" [attr.aria-label]="'Normal ' + s.normal + ', por agotarse ' + s.porAgotarse + ', agotado ' + s.agotado">
+          @if (!d.total) {
+            <circle class="vacia" cx="75" cy="75" [attr.r]="radio" />
+          }
+          @for (p of d.partes; track p.clase) {
+            @if (p.n) {
+              <circle [class]="p.clase" cx="75" cy="75" [attr.r]="radio" [attr.stroke-dasharray]="p.trazo" [attr.stroke-dashoffset]="p.desfase" />
+            }
+          }
+        </svg>
+        <p><b>{{ d.porcentaje }} %</b><small>en orden</small></p>
+      </div>
+      <ul>
+        @for (p of d.partes; track p.clase) {
+          <li>
+            <a routerLink="/logistica/inventario" [queryParams]="{ nivel: p.nivel }">
+              <i [class]="p.clase"></i><span>{{ p.nombre }}</span><b>{{ p.n }}</b>
+            </a>
+          </li>
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="vl-panel salen">
+    <header>
+      <h2>Productos que más salen</h2>
+      <small>Valor en 90 días</small>
+    </header>
+    @if (masSalen().length) {
+      <ol>
+        @for (p of masSalen(); track p.id) {
+          <li>
+            <a routerLink="/logistica/inventario" [queryParams]="{ buscar: p.nombre }">
+              <span>{{ p.nombre }}</span>
+              <span class="barra"><i [style.width.%]="p.ancho"></i></span>
+              <b>{{ p.valor | dinero: '1.0-0' }}</b>
+            </a>
+          </li>
+        }
+      </ol>
+    } @else {
+      <p class="vacio">{{ listo() ? 'No hubo salidas en los últimos 90 días.' : 'Cargando…' }}</p>
+    }
+  </section>
+
+  <section class="vl-panel meses">
+    <header>
+      <h2>Entradas y salidas</h2>
+      <small>{{ meses().length === 1 ? 'Este mes' : 'Últimos ' + meses().length + ' meses' }}</small>
+    </header>
+    @if (meses().length) {
+      <app-grafico-meses [datos]="meses()" />
+    }
+  </section>
+
+  <div class="columnas">
+    <div>
+      <section class="vl-panel">
+        <header>
+          <h2>Compras que debes recibir</h2>
+          <a class="vl-enlace" routerLink="/logistica/ordenes-compra">Ver órdenes</a>
+        </header>
+        <ul class="filas">
+          @for (x of porLlegar(); track x.o.id) {
+            <li>
+              <a routerLink="/logistica/ordenes-compra" [queryParams]="{ ver: x.o.id }">
+                <b>{{ x.o.proveedor.razonSocial }}</b>
+                <small>{{ x.o.codigo }}{{ x.o.cliente ? ', para ' + x.o.cliente : '' }}</small>
+              </a>
+              <span class="cuando" [class.rojo]="x.atrasada">{{ x.texto }}</span>
+              <a class="vl-boton vl-boton--chico" routerLink="/logistica/llegadas" [queryParams]="{ oc: x.o.id }">Registrar llegada</a>
+            </li>
+          } @empty {
+            <li class="vacio">No hay compras en camino.</li>
+          }
+        </ul>
+      </section>
+
+      <section class="vl-panel">
+        <header>
+          <h2>Productos que debes reponer</h2>
+          <a class="vl-enlace" routerLink="/logistica/inventario" [queryParams]="{ nivel: 'reponer' }">Ver en inventario</a>
+        </header>
+        <ul class="filas">
+          @for (x of porReponer(); track x.p.id) {
+            <li>
+              <a routerLink="/logistica/inventario" [queryParams]="{ buscar: x.p.sku }">
+                <b>{{ x.p.nombre }}</b>
+                <small>
+                  <span [class.rojo]="x.p.stockTotal <= 0">Hay {{ x.p.stockTotal }} {{ x.p.unidad }}</span>, el mínimo es {{ x.p.stockMinimo }}
+                </small>
+              </a>
+              <span class="cuando">{{ x.compra }}</span>
+              @if (x.orden; as orden) {
+                <a class="vl-boton vl-boton--chico" routerLink="/logistica/ordenes-compra" [queryParams]="{ ver: orden.id }">Ver orden</a>
+              } @else {
+                <a class="vl-boton vl-boton--chico" routerLink="/logistica/ordenes-compra" [queryParams]="{ producto: x.p.id }">Pedir</a>
+              }
+            </li>
+          } @empty {
+            <li class="vacio">Ningún producto está por debajo de su mínimo.</li>
+          }
+        </ul>
+      </section>
+    </div>
+
+    <div>
+      <section class="vl-panel">
+        <header>
+          <h2>Vende esto primero</h2>
+          <a class="vl-enlace" routerLink="/logistica/inventario" [queryParams]="{ nivel: 'antiguos' }">{{ valorAntiguo() | dinero: '1.0-0' }} parados</a>
+        </header>
+        <ul class="filas dos">
+          @for (x of antiguos(); track x.producto.id) {
+            <li>
+              <a routerLink="/logistica/inventario" [queryParams]="{ buscar: x.producto.sku }">
+                <b>{{ x.producto.nombre }}</b>
+                <small>{{ x.producto.stockTotal }} {{ x.producto.unidad }}, {{ x.antiguedad.valorAntiguo | dinero: '1.0-0' }}</small>
+              </a>
+              <span class="cuando">{{ x.antiguedad.desde ? textoAntiguedad(x.antiguedad.desde) : '' }}</span>
+            </li>
+          } @empty {
+            <li class="vacio">Nada lleva {{ store.mesesAntiguedad() }} meses o más.</li>
+          }
+        </ul>
+      </section>
+
+      <section class="vl-panel">
+        <header>
+          <h2>Dónde está el dinero</h2>
+          <div class="cambio" role="group" aria-label="Agrupar por">
+            <button type="button" [attr.aria-pressed]="agrupar() === 'tipo'" (click)="agrupar.set('tipo')">Tipo</button>
+            <button type="button" [attr.aria-pressed]="agrupar() === 'almacen'" (click)="agrupar.set('almacen')">Almacén</button>
+          </div>
+        </header>
+        <ul class="filas dos">
+          @for (f of dinero(); track f.nombre) {
+            <li>
+              <span>{{ f.nombre }}@if (f.nota) { <small class="junto">{{ f.nota }}</small> }</span>
+              <span class="cuando">{{ f.valor | dinero: '1.0-0' }} <small class="junto">{{ f.parte }} %</small></span>
+            </li>
+          } @empty {
+            <li class="vacio">Aún no hay stock con valor.</li>
+          }
+        </ul>
+      </section>
+
+      <section class="vl-panel">
+        <header><h2>Actividad reciente</h2></header>
+        <ul class="filas dos">
+          @for (a of actividad(); track a.id) {
+            <li>
+              <span>
+                <b>{{ a.titulo }}</b>
+                <small>{{ a.codigo }}, {{ a.detalle }}, {{ a.fecha | date: 'd MMM' }}</small>
+              </span>
+              <span class="cuando" [class.verde]="a.entra">{{ a.entra ? '+' : '−' }}{{ a.total | dinero: '1.0-0' }}</span>
+            </li>
+          } @empty {
+            <li class="vacio">Aún no hay movimientos.</li>
+          }
+        </ul>
+      </section>
+    </div>
+  </div>
+</div>

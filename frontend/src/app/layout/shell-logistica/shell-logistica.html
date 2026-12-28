@@ -1,0 +1,72 @@
+<div class="marco" [class.abierto]="abierto()">
+  <header class="movil no-imprimir">
+    <a routerLink="/" aria-label="Inicio"><img src="/logo-claro.svg" alt="COLDWORK" /></a>
+    <button type="button" aria-label="Abrir el menú" [attr.aria-expanded]="abierto()" (click)="abierto.set(true)">
+      <i class="pi pi-bars"></i>
+    </button>
+  </header>
+
+  <aside class="lado no-imprimir">
+    <a class="logo" routerLink="/" aria-label="Inicio"><img src="/logo-claro.svg" alt="COLDWORK" /></a>
+    <nav aria-label="Menú principal">
+      @for (g of menu(); track g.titulo) {
+        @if (g.titulo !== 'General') {
+          <button
+            type="button"
+            class="grupo"
+            [attr.aria-expanded]="!cerrados().has(g.titulo)"
+            (click)="alternarGrupo(g.titulo)"
+          >
+            {{ g.titulo }} <i class="pi pi-chevron-down"></i>
+          </button>
+        }
+        @if (!cerrados().has(g.titulo)) {
+          @for (i of g.items; track i.ruta) {
+            <a
+              [routerLink]="i.ruta"
+              routerLinkActive="activo"
+              ariaCurrentWhenActive="page"
+              [routerLinkActiveOptions]="{ exact: i.ruta === '/' }"
+              (click)="abierto.set(false)"
+            >
+              <i [class]="i.icono"></i><span>{{ i.etiqueta }}</span>
+            </a>
+          }
+        }
+      }
+    </nav>
+    <div class="quien">
+      <b>{{ nombre() }}</b>
+      <small>{{ empresa.actual()?.razonSocial }}</small>
+      @if (variasEmpresas()) {
+        <a routerLink="/elegir-empresa"><i class="pi pi-building"></i> Cambiar de empresa</a>
+      }
+      <button type="button" (click)="salir()"><i class="pi pi-power-off"></i> Cerrar sesión</button>
+    </div>
+  </aside>
+  <button type="button" class="velo" aria-label="Cerrar el menú" (click)="abierto.set(false)"></button>
+
+  <div class="principal">
+    <header class="alto no-imprimir">
+      @if (enInicio()) {
+        <h1>{{ saludo() }}</h1>
+      } @else {
+        <span class="seccion">{{ seccion() }}</span>
+      }
+      @if (entorno !== 'prod') {
+        <span class="entorno">{{ entorno }}</span>
+      }
+      <app-buscador-logistica (ir)="ir($event)" />
+      <div class="tema" role="group" aria-label="Color de la pantalla">
+        <button type="button" aria-label="Claro" [attr.aria-pressed]="!vista.oscuro()" (click)="vista.fijarTema(false)">
+          <i class="pi pi-sun"></i>
+        </button>
+        <button type="button" aria-label="Oscuro" [attr.aria-pressed]="vista.oscuro()" (click)="vista.fijarTema(true)">
+          <i class="pi pi-moon"></i>
+        </button>
+      </div>
+      <app-campana-logistica (ir)="ir($event)" />
+    </header>
+    <main class="contenido"><router-outlet /></main>
+  </div>
+</div>

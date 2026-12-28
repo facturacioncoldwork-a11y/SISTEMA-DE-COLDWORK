@@ -1,0 +1,416 @@
+// =====================================================================
+// Ajustes de la vista de Logística sobre los estilos propios de cada
+// pantalla, que traen fondos claros fijos. La clase va repetida para ganarle
+// a los estilos encapsulados de Angular sin usar !important; solo queda en
+// los colores que las pantallas ponen en línea.
+// =====================================================================
+
+html.vista-log.vista-log.vista-log {
+  // ─── Colores de estado que llegan en línea (--c) ────────────────
+  [style*='--c:'] {
+    --c: var(--vl-suave) !important;
+  }
+
+  :is([style*='#0ea5e9'], [style*='#6366f1'], [style*='#3b82f6'], [style*='#2563eb']) {
+    --c: var(--vl-acento) !important;
+  }
+
+  :is([style*='#10b981'], [style*='#059669'], [style*='#16a34a']) {
+    --c: var(--vl-verde) !important;
+  }
+
+  :is([style*='#f59e0b'], [style*='#ea580c'], [style*='#b45309'], [style*='#d97706']) {
+    --c: var(--vl-ambar) !important;
+  }
+
+  :is([style*='#ef4444'], [style*='#dc2626'], [style*='#b91c1c']) {
+    --c: var(--vl-rojo) !important;
+  }
+
+  // El tipo de producto es una etiqueta, no una alerta
+  app-inventario .lg-chip.sin-punto[style*='--c:']:not(.edad) {
+    --c: var(--vl-suave) !important;
+  }
+
+  // ─── Campos ─────────────────────────────────────────────────────
+  .lg-cuerpo,
+  .p-dialog,
+  .p-drawer {
+    input:not([type='checkbox'], [type='radio'], [type='file']),
+    select,
+    textarea {
+      border-color: var(--vl-linea-fuerte);
+      background-color: var(--vl-panel);
+      color: var(--vl-texto);
+
+      &::placeholder {
+        color: var(--vl-suave);
+        opacity: 1;
+      }
+    }
+  }
+
+  .dni input {
+    padding: 0.5rem 0.7rem;
+    border-width: 1px;
+    border-style: solid;
+    border-radius: 0.65rem;
+  }
+
+  .lg-form label.lg-cta {
+    display: inline-flex;
+    align-items: center;
+    margin: 0;
+    color: var(--vl-texto);
+  }
+
+  .lg-oc .items .lg-eta {
+    margin-left: 0.4rem;
+  }
+
+  app-precios .buscar {
+    border-color: var(--vl-linea-fuerte);
+    border-radius: 0.65rem;
+    background: var(--vl-panel);
+
+    input {
+      background: none;
+    }
+  }
+
+  .lg-opciones button i {
+    color: var(--vl-acento) !important;
+  }
+
+  .p-togglebutton {
+    border-color: var(--vl-panel2);
+    background: var(--vl-panel2);
+    color: var(--vl-suave);
+
+    &-checked {
+      color: var(--vl-texto);
+
+      .p-togglebutton-content {
+        background: var(--vl-panel);
+      }
+    }
+  }
+
+  .p-toast-message {
+    background: var(--vl-panel);
+    backdrop-filter: none;
+  }
+
+  .detalle td small {
+    margin-left: 0.4rem;
+  }
+
+  // ─── Fondos claros fijos ────────────────────────────────────────
+  .dato,
+  .mini-oc,
+  .almacenes button,
+  .rapidos button,
+  .tarjeta-resumen,
+  .tabla-edit .agregar {
+    border-color: var(--vl-relieve-borde);
+    background: var(--vl-panel);
+    color: var(--vl-texto);
+  }
+
+  .mini-oc:hover {
+    box-shadow: var(--vl-sombra);
+  }
+
+  .rapidos button.on {
+    border-color: transparent;
+    background: var(--vl-boton);
+    color: var(--vl-boton-texto);
+  }
+
+  .almacenes button.on {
+    border-color: var(--vl-acento);
+    box-shadow: 0 0 0 1px var(--vl-acento);
+  }
+
+  .doc .cab:hover,
+  .lt .fila:hover,
+  .sel td {
+    background: var(--vl-panel2);
+  }
+
+  .avance,
+  .barra,
+  .pago-det .barra {
+    background: var(--vl-relieve);
+
+    span {
+      background: var(--vl-serie1);
+    }
+  }
+
+  .ico,
+  .punto,
+  .cuadro .sello,
+  .seguimiento .paso > i {
+    border: 1px solid var(--vl-relieve-borde);
+    background: var(--vl-relieve) !important;
+    color: var(--vl-acento);
+    box-shadow: none;
+  }
+
+  .alm .franja {
+    content: none;
+    display: none;
+  }
+
+  .alertas .alerta,
+  .atraso {
+    border: 1px solid color-mix(in srgb, var(--c, var(--vl-rojo)) 60%, transparent);
+    border-radius: 0.5rem;
+    background: none;
+    color: var(--c, var(--vl-rojo));
+    font-weight: 500;
+  }
+
+  .aviso-edad,
+  .pago-det {
+    border-color: color-mix(in srgb, var(--c) 45%, transparent);
+    background: color-mix(in srgb, var(--c) 8%, var(--vl-panel));
+  }
+
+  .pago-det {
+    li {
+      background: var(--vl-panel);
+
+      .n {
+        color: var(--vl-texto);
+      }
+    }
+
+    header small,
+    .forma {
+      color: var(--vl-suave);
+    }
+
+    .ir {
+      color: var(--vl-acento);
+    }
+  }
+
+  .calculo {
+    border-color: var(--vl-relieve-borde);
+    background: var(--vl-relieve);
+  }
+
+  .zona {
+    border-color: var(--vl-linea-fuerte);
+    background: none;
+
+    &:hover,
+    &.encima {
+      border-color: var(--vl-acento);
+      background: var(--vl-panel2);
+    }
+  }
+
+  // Avisos: éxito, atención y problema
+  .leido,
+  .sunat.ok {
+    background: color-mix(in srgb, var(--vl-verde) 12%, var(--vl-panel));
+    color: var(--vl-verde);
+  }
+
+  .aviso-lectura,
+  .lg-cuerpo .aviso {
+    border-color: color-mix(in srgb, var(--vl-ambar) 45%, transparent);
+    background: color-mix(in srgb, var(--vl-ambar) 10%, var(--vl-panel));
+    color: var(--vl-ambar);
+  }
+
+  .sunat {
+    background: var(--vl-relieve);
+  }
+
+  .sunat.mal {
+    background: var(--vl-mal-fondo);
+    color: var(--vl-rojo);
+  }
+
+  .vender,
+  .borrar:hover,
+  .tabla-edit .quitar:hover,
+  .op span.cero {
+    color: var(--vl-rojo) !important;
+  }
+
+  .borrar:hover,
+  .borrar:focus-visible,
+  .tabla-edit .quitar:hover {
+    background: var(--vl-mal-fondo);
+  }
+
+  .op span:not(.cero),
+  .catalogo .match,
+  .sub.ok {
+    color: var(--vl-verde);
+  }
+
+  .lotes .nota {
+    color: var(--vl-ambar) !important;
+  }
+
+  // Línea de estados de la orden
+  .linea-estados li:not(.on) {
+    span,
+    &::before {
+      background: var(--vl-relieve-borde);
+    }
+  }
+
+  // Línea de tiempo de las órdenes
+  .lt {
+    .guia {
+      background: var(--vl-linea);
+    }
+
+    .ventana {
+      background: var(--c);
+      color: var(--vl-panel);
+      box-shadow: none;
+    }
+  }
+
+  // La hoja del PDF sigue blanca; solo cambia la mesa donde se apoya
+  .hoja {
+    background: var(--vl-fondo);
+  }
+
+  // Estas pantallas ya tienen su propio botón de registrar
+  app-logistica:has(app-llegadas, app-salidas) .lg-hero .lg-cta {
+    display: none;
+  }
+
+  .rubro {
+    --c: var(--vl-acento);
+  }
+
+  app-proveedores .grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr));
+  }
+
+  .prov {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+
+  // ─── Tablet y celular ───────────────────────────────────────────
+  // Se ocultan las columnas secundarias para que stock, saldo y estado
+  // entren sin deslizar; el detalle completo se abre al tocar la fila.
+  @media (max-width: 1000px) {
+    .lg-kpis {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    app-inventario .lg-tabla :is(th, td):is(:nth-child(4), :nth-child(6)),
+    app-rendiciones .lg-tabla :is(th, td):nth-child(2) {
+      display: none;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .lg-cuerpo {
+      padding: 1rem 1rem 1.5rem;
+    }
+
+    .lg-hero {
+      padding: 1.25rem 1rem 0;
+    }
+
+    .lg-hero .lg-cta {
+      flex: 1;
+      justify-content: center;
+      padding-inline: 0.5rem;
+      white-space: nowrap;
+    }
+
+    .lg-kpis {
+      gap: 0.6rem;
+    }
+
+    .lg-kpi {
+      padding: 0.8rem;
+
+      .icono {
+        display: none;
+      }
+
+      strong {
+        font-size: 1.3rem;
+      }
+    }
+
+    .lg-tabla :is(th, td) {
+      padding-inline: 0.45rem;
+    }
+
+    app-inventario .lg-tabla :is(th, td):is(:nth-child(2), :nth-child(5), :nth-child(7), :nth-child(8)),
+    app-rendiciones .lg-tabla :is(th, td):is(:nth-child(1), :nth-child(4), :nth-child(5), :nth-child(6)),
+    app-guias .lg-scroll .lg-tabla :is(th, td):is(:nth-child(2), :nth-child(4), :nth-child(5)) {
+      display: none;
+    }
+
+    .detalle {
+      overflow-x: auto;
+    }
+
+    .caja .num {
+      flex-wrap: wrap;
+    }
+
+    fieldset {
+      min-width: 0;
+    }
+
+    .docs,
+    .caja,
+    .lg-form {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    // Orden por recibir: código y avance arriba, proveedor y barra debajo
+    .oc-op {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: none;
+      row-gap: 0.35rem;
+
+      > * {
+        grid-row: auto;
+        grid-column: 1 / -1;
+      }
+
+      > .lg-mono {
+        grid-row: 1;
+        grid-column: 1;
+      }
+
+      > :last-child {
+        grid-row: 1;
+        grid-column: 2;
+      }
+
+      > .avance {
+        width: 100%;
+      }
+    }
+
+    app-inventario .lg-tabla app-medidor-stock {
+      min-width: 7.5rem;
+    }
+
+    app-guias .buscar,
+    app-precios .buscar {
+      flex: 1 1 100%;
+      max-width: none;
+    }
+  }
+}

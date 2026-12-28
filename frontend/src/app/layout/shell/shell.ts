@@ -8,16 +8,20 @@ import { DatosEmpresa } from '../../modules/servicios/services/datos-empresa.ser
 import { getConfig } from '../../core/config/runtime-config';
 import { Logo } from '../../shared/components/logo/logo';
 import { MenuCuenta } from '../../shared/components/menu-cuenta/menu-cuenta';
+import { VistaLogistica } from '../../core/vista/vista-logistica.service';
+import { ShellLogistica } from '../shell-logistica/shell-logistica';
 import { MENU, veItem } from './menu';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ButtonModule, Logo, MenuCuenta],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ButtonModule, Logo, MenuCuenta, ShellLogistica],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
 })
 export class Shell implements OnInit {
   protected readonly empresa = inject(EmpresaActualService);
+  /** Quien solo trabaja en Logística usa la vista nueva; el resto sigue con la de siempre. */
+  protected readonly vista = inject(VistaLogistica);
   private readonly datos = inject(DatosEmpresa);
   private readonly router = inject(Router);
   private readonly avisos = inject(MessageService);

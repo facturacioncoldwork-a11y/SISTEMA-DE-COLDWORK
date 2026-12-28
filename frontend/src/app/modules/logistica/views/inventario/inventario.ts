@@ -164,6 +164,8 @@ export class Inventario implements OnInit {
       this.nivel.set('antiguos');
       this.orden.set('antiguedad');
     }
+    const buscar = q.get('buscar');
+    if (buscar) this.texto.set(buscar);
     if (q.get('nuevo')) this.nuevo();
   }
 

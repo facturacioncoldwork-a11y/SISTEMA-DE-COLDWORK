@@ -61,6 +61,11 @@ export function sumar(base: string, n: number, unidad: UnidadPlazo): string {
   return aISO(d);
 }
 
+/** Día en este equipo de una fecha con hora (la base guarda UTC: a las 7 p. m. ya es mañana). */
+export function diaLocal(fecha: string): string {
+  return fecha.includes('T') ? aISO(new Date(fecha)) : fecha.slice(0, 10);
+}
+
 /** Días entre dos fechas (b - a). */
 export function diasEntre(a: string, b: string): number {
   return Math.round((deISO(b).getTime() - deISO(a).getTime()) / 86_400_000);

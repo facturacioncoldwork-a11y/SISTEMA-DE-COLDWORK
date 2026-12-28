@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import {
   AjustesController,
   PagosController,
+  AvisosLeidosController,
   AlmacenesController,
   MovimientosController,
   OrdenesCompraController,
@@ -11,6 +12,7 @@ import {
 import {
   AjustesRepository,
   PagosRepository,
+  AvisosLeidosRepository,
   AlmacenesRepository,
   MovimientosRepository,
   OrdenesCompraRepository,
@@ -20,6 +22,7 @@ import {
 import {
   AjustesService,
   PagosService,
+  AvisosLeidosService,
   AlmacenesService,
   MovimientosService,
   OrdenesCompraService,
@@ -40,6 +43,7 @@ import {
     MovimientosController,
     AjustesController,
     PagosController,
+    AvisosLeidosController,
   ],
   providers: [
     ProductosService,
@@ -49,6 +53,7 @@ import {
     MovimientosService,
     AjustesService,
     PagosService,
+    AvisosLeidosService,
     ProductosRepository,
     AlmacenesRepository,
     ProveedoresRepository,
@@ -56,6 +61,7 @@ import {
     MovimientosRepository,
     AjustesRepository,
     PagosRepository,
+    AvisosLeidosRepository,
   ],
 })
 export class LogisticaModule {}

@@ -40,7 +40,9 @@ export class Proveedores implements OnInit {
 
   async ngOnInit() {
     await this.store.asegurar();
-    if (this.ruta.snapshot.queryParamMap.get('nuevo')) this.abrir(null);
+    const q = this.ruta.snapshot.queryParamMap;
+    this.texto.set(q.get('buscar') ?? '');
+    if (q.get('nuevo')) this.abrir(null);
   }
 
   protected abrir(p: Proveedor | null) {

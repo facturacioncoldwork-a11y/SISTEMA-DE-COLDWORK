@@ -1,0 +1,74 @@
+@let h = sim.horario();
+<div class="dias">
+  <section class="vl-panel hoy">
+    <header>
+      <h2>Hoy</h2>
+      <small>{{ fecha() }}</small>
+    </header>
+    <div>
+      <p class="reloj">{{ hora() }}</p>
+      <p class="suave">
+        @if (trabajadoHoy(); as t) {
+          Trabajaste <b>{{ t }}</b>, sin contar el refrigerio
+        } @else {
+          Tu jornada es de {{ h.entrada }} a {{ h.salida }}
+        }
+      </p>
+      <app-marcar-hoy [ahora]="ahora()" />
+      <p class="pie">
+        La hora la pone el sistema y después no se puede cambiar. Si te olvidaste de marcar, avisa a tu
+        supervisor.
+      </p>
+    </div>
+  </section>
+
+  <section class="vl-panel">
+    <header>
+      <h2>Este mes</h2>
+    </header>
+    <div class="cifras">
+      <div class="vl-cuadro">
+        <span class="vl-icono"><i class="pi pi-calendar"></i></span>
+        <span><b>{{ mes().dias }}</b><span>Días trabajados</span><small>Con marca</small></span>
+      </div>
+      <div class="vl-cuadro">
+        <span class="vl-icono"><i class="pi pi-clock"></i></span>
+        <span><b>{{ mes().horas }}</b><span>Horas</span><small>Sin contar refrigerio</small></span>
+      </div>
+      <div class="vl-cuadro">
+        <span class="vl-icono"><i class="pi pi-exclamation-circle"></i></span>
+        <span>
+          <b>{{ mes().tardanzas }}</b><span>Tardanzas</span>
+          <small>{{ mes().tardanzas ? mes().minutosTarde + ' min en total' : 'Ninguna' }}</small>
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <section class="vl-panel">
+    <header>
+      <h2>Tus últimos días</h2>
+    </header>
+    <div class="ultimos">
+      @for (d of dias(); track d.fecha) {
+        <article [class.libre]="!d.entrada">
+          <h3>
+            {{ d.dia }}<b>{{ d.numero }}</b>
+          </h3>
+          @if (d.entrada) {
+            <p><span>Entrada</span>{{ d.entrada }}</p>
+            <p><span>Salida</span>{{ d.salida }}</p>
+            @if (d.total) {
+              <p><span>Total</span><b>{{ d.total }}</b></p>
+            }
+          }
+          @if (d.nota) {
+            <small [class.alerta]="d.alerta">{{ d.nota }}</small>
+          }
+        </article>
+      } @empty {
+        <p class="suave">Aún no hay marcas de este mes.</p>
+      }
+    </div>
+  </section>
+</div>

@@ -21,7 +21,7 @@ export const PERSONAL_ROUTES: Routes = [
       {
         path: 'marcar',
         data: { titulo: 'Marcar asistencia', sub: 'Registro de entrada y salida.' },
-        loadComponent: () => import('./views/marcar/marcar').then((m) => m.Marcar),
+        loadComponent: () => import('./views/marcar/marcar-segun-vista').then((m) => m.MarcarSegunVista),
       },
       {
         path: 'registro',

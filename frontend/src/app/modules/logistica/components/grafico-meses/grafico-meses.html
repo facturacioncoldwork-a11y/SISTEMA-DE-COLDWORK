@@ -1,0 +1,46 @@
+<p class="leyenda">
+  <span><i class="entrada"></i>Entradas</span><span><i class="salida"></i>Salidas</span>
+</p>
+<div class="grafico">
+  <div class="eje-y" aria-hidden="true">
+    @for (m of marcas(); track m.y) {
+      <span [style.top.%]="m.y">{{ m.texto }}</span>
+    }
+  </div>
+  <div class="trazo">
+    @for (m of marcas(); track m.y) {
+      <span class="guia" [style.top.%]="m.y"></span>
+    }
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <path class="area" [attr.d]="area()" />
+      <path class="entrada" [attr.d]="entradas()" />
+      <path class="salida" [attr.d]="salidas()" />
+    </svg>
+    @for (e of etiquetas(); track e.clase) {
+      <span class="etiqueta" [class]="e.clase" [class.inicio]="e.x < 15" [class.fin]="e.x > 85" [style.left.%]="e.x" [style.top.%]="e.y">{{ e.texto }}</span>
+    }
+    @for (m of meses(); track m.mes; let i = $index) {
+      <button
+        type="button"
+        [style.left.%]="m.izquierda"
+        [style.width.%]="100 / meses().length"
+        [attr.aria-label]="m.nombre + ': entró ' + (m.entradas | dinero: '1.0-0') + ', salió ' + (m.salidas | dinero: '1.0-0')"
+      >
+        <span class="puntos">
+          <i class="entrada" [style.top.%]="m.yEntradas"></i>
+          <i class="salida" [style.top.%]="m.ySalidas"></i>
+        </span>
+        <span class="detalle" [class.izquierda]="i >= meses().length / 2">
+          <b>{{ m.nombre }}</b>
+          <span>Entró {{ m.entradas | dinero: '1.0-0' }}</span>
+          <span>Salió {{ m.salidas | dinero: '1.0-0' }}</span>
+        </span>
+      </button>
+    }
+  </div>
+  <div class="eje-x" aria-hidden="true" [style.grid-template-columns]="'repeat(' + meses().length + ', 1fr)'">
+    @for (m of meses(); track m.mes) {
+      <span>{{ m.corto }}</span>
+    }
+  </div>
+</div>

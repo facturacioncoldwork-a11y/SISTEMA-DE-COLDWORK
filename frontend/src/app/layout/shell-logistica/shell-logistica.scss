@@ -1,0 +1,331 @@
+.marco {
+  display: grid;
+  grid-template-columns: 15.25rem minmax(0, 1fr);
+  min-height: 100dvh;
+  background: var(--vl-fondo);
+  color: var(--vl-texto);
+}
+
+button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+// ─── Menú ───────────────────────────────────────────────────────
+
+.lado {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: var(--vl-lado);
+  color: #fff;
+}
+
+.logo {
+  margin: 1.5rem auto 0.9rem 1.6rem;
+
+  img {
+    display: block;
+    width: 11.75rem;
+    height: auto;
+  }
+}
+
+nav {
+  flex: 1;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff40 transparent;
+  padding: 1.25rem 0 1.5rem 0.9rem;
+
+  a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.5rem;
+    padding: 0 0.9rem 0 1.1rem;
+    border-radius: 1.25rem 0 0 1.25rem;
+    color: #e0e4e8;
+    font-size: 0.91rem;
+    text-decoration: none;
+
+    > i {
+      width: 1.1rem;
+      text-align: center;
+    }
+
+    &:hover {
+      background: #ffffff14;
+      color: #fff;
+    }
+
+    // La opción actual se une al fondo de la pantalla con dos curvas
+    &.activo {
+      background: var(--vl-fondo);
+      color: var(--vl-texto);
+      font-weight: 600;
+
+      > i {
+        color: var(--vl-acento);
+      }
+
+      &::before,
+      &::after {
+        content: '';
+        position: absolute;
+        right: 0;
+        width: 1.1rem;
+        height: 1.1rem;
+        pointer-events: none;
+      }
+
+      &::before {
+        bottom: 100%;
+        background: radial-gradient(circle at 0 0, transparent 1.08rem, var(--vl-fondo) 1.1rem);
+      }
+
+      &::after {
+        top: 100%;
+        background: radial-gradient(circle at 0 100%, transparent 1.08rem, var(--vl-fondo) 1.1rem);
+      }
+    }
+  }
+}
+
+.grupo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 2.1rem;
+  margin-top: 0.6rem;
+  padding: 0 1rem 0 1.1rem;
+  color: #b4b8bd;
+  font-size: 0.81rem;
+
+  i {
+    font-size: 0.65rem;
+    transition: transform 0.15s;
+  }
+
+  &[aria-expanded='false'] i {
+    transform: rotate(-90deg);
+  }
+
+  &:hover {
+    color: #fff;
+  }
+}
+
+.quien {
+  padding: 0.9rem 1.1rem 0.9rem 2rem;
+  border-top: 1px solid #ffffff24;
+  font-size: 0.88rem;
+
+  b,
+  small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  b {
+    font-weight: 500;
+  }
+
+  small {
+    color: #b4b8bd;
+    font-size: 0.81rem;
+  }
+
+  button,
+  a {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.25rem;
+    padding: 0;
+    color: #e0e4e8;
+    text-decoration: none;
+
+    &:hover {
+      color: #fff;
+      text-decoration: underline;
+    }
+  }
+
+  small + * {
+    margin-top: 0.5rem;
+  }
+}
+
+.movil,
+.velo {
+  display: none;
+}
+
+// ─── Barra superior ─────────────────────────────────────────────
+
+.principal {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.alto {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 4.25rem;
+  padding: 0.75rem clamp(1rem, 2vw, 1.75rem);
+  border-bottom: 1px solid var(--vl-linea);
+  background: var(--vl-panel);
+
+  h1,
+  .seccion {
+    flex: none;
+    margin: 0 auto 0 0;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+  }
+
+  .seccion {
+    color: var(--vl-suave);
+    font-size: 0.94rem;
+  }
+}
+
+.entorno {
+  padding: 0.15rem 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  color: var(--vl-ambar);
+  font-size: 0.75rem;
+}
+
+.tema {
+  display: flex;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border-radius: 1.4rem;
+  background: var(--vl-relieve);
+  color: var(--vl-suave);
+
+  button {
+    width: 2.45rem;
+    height: 2.1rem;
+    border-radius: 1.2rem;
+
+    &:hover {
+      color: var(--vl-texto);
+    }
+
+    &[aria-pressed='true'] {
+      background: var(--vl-boton);
+      color: var(--vl-boton-texto);
+    }
+  }
+}
+
+.contenido {
+  flex: 1;
+  // Las pantallas del módulo se salen de este margen con uno negativo (ver .lg)
+  padding: 1.5rem;
+  min-width: 0;
+}
+
+// ─── Tablet y celular ───────────────────────────────────────────
+
+@media (max-width: 900px) {
+  .marco {
+    display: block;
+  }
+
+  .movil {
+    position: sticky;
+    top: 0;
+    z-index: 12;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.6rem 1rem;
+    border-bottom: 1px solid #ffffff14;
+    background: var(--vl-lado);
+    color: #fff;
+
+    img {
+      display: block;
+      width: 10.5rem;
+      height: auto;
+    }
+
+    button {
+      width: 2.75rem;
+      height: 2.75rem;
+      border: 1px solid #ffffff42;
+      border-radius: 0.6rem;
+    }
+  }
+
+  .lado {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 30;
+    width: 18rem;
+    visibility: hidden;
+    transform: translateX(-101%);
+    transition:
+      transform 0.18s,
+      visibility 0.18s;
+  }
+
+  .abierto .lado {
+    visibility: visible;
+    transform: none;
+  }
+
+  .abierto .velo {
+    position: fixed;
+    inset: 0;
+    z-index: 29;
+    display: block;
+    background: #000a;
+  }
+
+  .alto {
+    z-index: 13;
+  }
+}
+
+@media (max-width: 640px) {
+  .alto {
+    flex-wrap: wrap;
+    gap: 0.6rem 0.5rem;
+
+    h1 {
+      flex: 1 1 0;
+      font-size: 1.16rem;
+      line-height: 1.15;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lado,
+  .grupo i {
+    transition: none;
+  }
+}

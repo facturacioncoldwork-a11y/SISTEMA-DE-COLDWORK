@@ -43,7 +43,7 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        loadComponent: () => import('./modules/inicio/views/inicio/inicio').then((m) => m.Inicio),
+        loadComponent: () => import('./modules/inicio/views/inicio/inicio-segun-vista').then((m) => m.InicioSegunVista),
       },
       ...EMPRESAS_ROUTES,
       ...EQUIPO_ROUTES,
