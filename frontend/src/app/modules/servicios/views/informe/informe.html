@@ -51,6 +51,9 @@
           <button type="button" class="lg-cta" (click)="cerrar()"><i class="pi pi-check"></i> Cerrar con firma</button>
         }
       }
+      <button type="button" class="lg-cta lg-cta--suave" [class.activo]="vistaPrevia()" (click)="alternarPrevia()" title="Ver cómo va quedando el informe">
+        <i class="pi pi-eye"></i> Vista previa
+      </button>
       <button type="button" class="lg-cta lg-cta--suave" (click)="descargarPdf()" [disabled]="generando()">
         <i [class]="generando() ? 'pi pi-spin pi-spinner' : 'pi pi-file-pdf'"></i> Descargar PDF
       </button>
@@ -122,6 +125,7 @@
     </section>
   }
 
+  <div class="trabajo">
   <div class="secciones">
     <!-- 1. Seguridad -->
     <section class="lg-card">
@@ -463,6 +467,23 @@
         </div>
       </div>
     </section>
+  </div>
+  @if (previa(); as p) {
+    <aside class="previa no-imprimir" [class.previa--abierta]="vistaPrevia()">
+      <div class="previa-barra">
+        <span class="previa-tit"><i class="pi pi-eye"></i> Vista previa del informe</span>
+        @if (!cerrada()) {
+          <button type="button" class="previa-ia" (click)="abrirAsistente()" title="Pídele a la IA que lo reordene, redacte o mejore">
+            <i class="pi pi-sparkles"></i> Pídeselo a la IA
+          </button>
+        }
+        <button type="button" class="previa-x" (click)="alternarPrevia()" aria-label="Cerrar vista previa"><i class="pi pi-times"></i></button>
+      </div>
+      <div class="previa-doc">
+        <app-vista-previa-informe [datos]="p" />
+      </div>
+    </aside>
+  }
   </div>
   <!-- Mensajes del equipo (en tiempo real) -->
   <section class="lg-card chat no-imprimir">

@@ -7,6 +7,7 @@ import { map } from 'rxjs';
 import { mensajeError } from '../../../../core/api/errores';
 import { EmpresaActualService } from '../../../../core/empresa/services/empresa-actual.service';
 import { Firma } from '../../components/firma/firma';
+import { VistaPreviaInforme, type DatosPreviaInforme } from '../../components/vista-previa-informe/vista-previa-informe';
 import { AREAS_SUGERIDAS, ATS, CUADROS_PRESET, ESTADOS_ORDEN, MEDICIONES, PRIORIDADES, TIPOS_SERVICIO } from '../../data/catalogos';
 import type { Anexo, AreaTrabajo, CuadroTecnico, Foto, Informe, SeccionInforme } from '../../models/servicios.model';
 import { FotosService } from '../../services/fotos.service';
@@ -25,7 +26,7 @@ import { ServiciosStore } from '../../services/servicios-store.service';
  */
 @Component({
   selector: 'app-informe-tecnico',
-  imports: [FormsModule, RouterLink, Firma],
+  imports: [FormsModule, RouterLink, Firma, VistaPreviaInforme],
   templateUrl: './informe.html',
   styleUrl: './informe.scss',
 })
@@ -471,6 +472,57 @@ export class InformeTecnico {
   protected readonly parametros = computed(() => {
     const o = this.orden();
     return o ? calcularParametros(o.informe.mediciones) : [];
+  });
+
+  // ── Vista previa en vivo del informe (formato documento) ──
+  /** Abierta por defecto en pantallas anchas; en el celular se abre a pedido. */
+  protected readonly vistaPrevia = signal(typeof window !== 'undefined' && window.innerWidth >= 1100);
+  protected alternarPrevia() {
+    this.vistaPrevia.update((v) => !v);
+  }
+
+  /** Datos del informe en formato documento, para la vista previa; se recalcula al editar. */
+  protected readonly previa = computed<DatosPreviaInforme | null>(() => {
+    const o = this.orden();
+    const i = this.inf();
+    if (!o || !i) return null;
+    const eq = this.equipo();
+    const cli = this.cliente();
+    const e = this.empresa.actual();
+    const fechaPe = (f: string) => (f && f.length >= 10 ? `${f.slice(8, 10)}/${f.slice(5, 7)}/${f.slice(0, 4)}` : f);
+    const doc = cli?.ruc ? 'RUC ' + cli.ruc : '';
+    return {
+      empresaNombre: e?.razonSocial ?? 'COLD WORK S.A.C.',
+      ruc: e?.ruc ?? null,
+      numero: o.numero,
+      informeNumero: o.informeNumero ?? null,
+      fecha: fechaPe(i.fin ? i.fin.slice(0, 10) : o.fecha),
+      tipoServicio: this.tipos[o.tipo].nombre,
+      cliente: cli ? { nombre: cli.razonSocial, doc, direccion: cli.direccion ?? '' } : null,
+      equipo: eq
+        ? { tipo: eq.tipo, codigo: eq.codigo, marca: eq.marca, modelo: eq.modelo, serie: eq.serie, refrigerante: eq.refrigerante, capacidad: eq.capacidad, ubicacion: eq.ubicacion }
+        : null,
+      tecnicos: o.tecnicos.map((t) => this.sim.tecnico(t)?.nombre ?? '').filter(Boolean),
+      reporteCliente: o.descripcion ?? '',
+      ats: ATS.map((a) => ({ texto: a.texto, cumple: !!i.ats[a.clave] })),
+      mediciones: i.mediciones.map((m) => ({ nombre: this.nombreMedicion(m.clave), valor: m.valor, unidad: this.unidad(m.clave) })),
+      parametros: this.parametros(),
+      diagnostico: i.diagnostico ?? '',
+      areas: (i.areas ?? []).map((a) => ({ nombre: a.nombre, detalle: a.detalle })),
+      trabajos: i.trabajos ?? '',
+      repuestos: i.repuestos ?? [],
+      gasCargadoKg: i.gasCargadoKg ?? null,
+      gasRecuperadoKg: i.gasRecuperadoKg ?? null,
+      cuadros: (i.cuadros ?? []).map((c) => ({ titulo: c.titulo, columnas: c.columnas, filas: c.filas })),
+      fotos: (i.fotos ?? []).map((f) => ({ etapa: f.etapa, url: this.fotos.url(f.url), nota: f.nota ?? '' })),
+      equipoOperativo: i.equipoOperativo,
+      recomendaciones: i.recomendaciones ?? '',
+      firmaCliente: i.firmaCliente ?? null,
+      firmaNombre: i.firmaNombre ?? '',
+      firmaDni: i.firmaDni ?? '',
+      tecnicoResponsable: this.sim.tecnico(o.tecnicos[0])?.nombre ?? '',
+      anexos: (i.anexos ?? []).map((a) => ({ nombre: a.nombre, tipo: a.tipo })),
+    };
   });
 
   /** Datos del informe comunes al PDF y al Word (con las fotos ya con enlace firmado). */

@@ -111,6 +111,117 @@
     font-weight: 650;
     color: var(--lg-muted);
   }
+
+  .activo {
+    border-color: var(--lg-blue);
+    color: var(--lg-blue);
+  }
+}
+
+/* ── Editor + vista previa en vivo ── */
+.trabajo {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.previa {
+  display: none;
+}
+.previa--abierta {
+  display: flex;
+  flex-direction: column;
+}
+
+.previa-barra {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.7rem;
+  background: var(--lg-soft);
+  border-bottom: 1px solid var(--lg-line);
+
+  .previa-tit {
+    font-size: 0.85rem;
+    font-weight: 650;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .previa-ia {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--lg-blue);
+    background: transparent;
+    border: 1px solid var(--lg-blue);
+    border-radius: 999px;
+    padding: 0.25rem 0.65rem;
+    cursor: pointer;
+  }
+  .previa-ia:hover {
+    background: color-mix(in srgb, var(--lg-blue) 10%, transparent);
+  }
+  .previa-x {
+    display: inline-flex;
+    border: none;
+    background: transparent;
+    color: var(--lg-muted);
+    cursor: pointer;
+    font-size: 1rem;
+    padding: 0.25rem;
+    border-radius: 6px;
+  }
+  .previa-x:hover {
+    background: var(--lg-line);
+  }
+}
+
+.previa-doc {
+  overflow: auto;
+  padding: 0.75rem;
+  background: var(--lg-soft);
+}
+
+@media (min-width: 1100px) {
+  .trabajo:has(.previa--abierta) .secciones {
+    grid-template-columns: 1fr;
+  }
+  .previa--abierta {
+    flex: 0 0 clamp(380px, 38%, 560px);
+    position: sticky;
+    top: 0.75rem;
+    max-height: calc(100vh - 1.5rem);
+    border: 1px solid var(--lg-line);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .previa-doc {
+    flex: 1;
+  }
+}
+
+@media (max-width: 1099px) {
+  .trabajo {
+    display: block;
+  }
+  .previa--abierta {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    background: rgba(15, 23, 42, 0.55);
+  }
+  .previa-barra {
+    padding: 0.7rem 0.9rem;
+  }
+  .previa-doc {
+    flex: 1;
+    padding: 0.9rem;
+    -webkit-overflow-scrolling: touch;
+  }
 }
 
 .secciones {
