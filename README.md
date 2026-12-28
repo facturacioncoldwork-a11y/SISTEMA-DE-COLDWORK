@@ -216,5 +216,5 @@ Edita `.env` antes de levantar. El frontend queda en http://localhost:8080 y el 
 - Toda tabla de negocio lleva `empresa_id` + RLS. Toda ruta de negocio lleva `@RequiereEmpresa`.
 - Rutas públicas solo con `@Publica()`. Por defecto **todo exige token**.
 - La lógica contable atómica va en funciones SQL o triggers; la orquestación va en NestJS.
-- Emojis e íconos ilustrados: solo de **Flaticon** por link (`<app-emoji nombre="saludo" />`, catálogo en `shared/components/emoji/iconos.ts`). Nunca como carácter. Cada ícono nuevo se anota en [docs/CREDITOS.md](docs/CREDITOS.md).
+- Emojis e íconos ilustrados: archivos propios de Noto Emoji, Apache 2.0 (`<app-emoji nombre="saludo" />`, catálogo en `shared/components/emoji/iconos.ts`). Nunca como carácter. Cada ícono nuevo se anota en [docs/CREDITOS.md](docs/CREDITOS.md).
 - **Nunca** se sube a git la secret key, la contraseña de la BD ni un `.env`.

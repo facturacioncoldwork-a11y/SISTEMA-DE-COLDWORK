@@ -1,12 +1,12 @@
 import { Component, computed, effect, input, signal } from '@angular/core';
-import { fuentesEmoji, type NombreIcono } from './iconos';
+import { archivoEmoji, type NombreIcono } from './iconos';
 
 /**
- * Sticker/emoji como IMAGEN POR LINK (nunca como carácter Unicode: así se ve
+ * Sticker/emoji como IMAGEN (nunca como carácter Unicode: así se ve
  * igual en Windows, Android, iPhone y al imprimir).
  *
- * Si una fuente no carga, prueba la siguiente (Noto animado → Twemoji → copia
- * local). Si ninguna carga, no muestra nada (nunca un ícono roto).
+ * Con `url`, si el link no carga usa el del catálogo. Si nada carga, no muestra
+ * nada (nunca un ícono roto).
  *
  * Uso:  <app-emoji nombre="saludo" />           (catálogo, ver iconos.ts)
  *       <app-emoji url="https://…/sticker.gif" nombre="estrella" />  (cualquier link)
@@ -45,7 +45,7 @@ export class Emoji {
   private readonly intento = signal(0);
   private readonly fuentes = computed(() => {
     const n = this.nombre();
-    return [...(this.url() ? [this.url()!] : []), ...(n ? fuentesEmoji(n) : [])];
+    return [...(this.url() ? [this.url()!] : []), ...(n ? [archivoEmoji(n)] : [])];
   });
   protected readonly src = computed(() => this.fuentes()[this.intento()] ?? null);
 
