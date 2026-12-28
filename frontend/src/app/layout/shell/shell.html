@@ -1,3 +1,6 @@
+@if (vista.activa()) {
+<app-shell-logistica />
+} @else {
 <div class="shell" [class.abierto]="abierto()">
   <aside class="lateral">
     <div class="logo"><app-logo alto="3.1rem" /></div>
@@ -36,3 +39,4 @@
     <main class="contenido"><router-outlet /></main>
   </div>
 </div>
+}

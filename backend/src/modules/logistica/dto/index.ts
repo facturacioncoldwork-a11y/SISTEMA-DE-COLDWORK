@@ -7,3 +7,4 @@ export * from './salida.dto.js';
 export * from './resumen.dto.js';
 export * from './ajustes.dto.js';
 export * from './pago.dto.js';
+export * from './avisos-leidos.dto.js';

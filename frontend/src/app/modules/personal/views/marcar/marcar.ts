@@ -24,7 +24,7 @@ type Forma = 'gps' | 'codigo' | 'manual';
 })
 export class Marcar {
   protected readonly sim = inject(AsistenciaStore);
-  private readonly avisos = inject(MessageService);
+  protected readonly avisos = inject(MessageService);
 
   protected readonly metodo = signal<Forma>('gps');
   protected readonly enviando = signal(false);
@@ -157,7 +157,7 @@ export class Marcar {
     void this.enviar(() => this.sim.marcar({ metodo: 'declarada', hora: this.horaDeclarada, motivo }), () => this.sinGps.set(false));
   }
 
-  private async enviar(llamada: () => Promise<ResultadoMarca>, alTerminar: () => void) {
+  protected async enviar(llamada: () => Promise<ResultadoMarca>, alTerminar: () => void) {
     if (this.enviando()) return;
     this.enviando.set(true);
     try {
@@ -176,7 +176,7 @@ export class Marcar {
     }
   }
 
-  private error(texto: string) {
+  protected error(texto: string) {
     this.avisos.add({ severity: 'warn', summary: 'No se pudo marcar', detail: texto, life: 5000 });
   }
 }

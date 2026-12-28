@@ -1,0 +1,663 @@
+// =====================================================================
+// Tema de la vista de Logística: gris oscuro neutro, celeste del logo como
+// único acento y rojo solo para lo atrasado, agotado o rechazado.
+// Todo cuelga de html.vista-log (ver vista-logistica.service.ts): las demás
+// áreas no cambian. Rehace las piezas .lg-* sin tocar sus archivos.
+// =====================================================================
+
+html.vista-log {
+  color-scheme: light;
+
+  --vl-fondo: #e6e9ec;
+  --vl-lado: #2a2c2f;
+  --vl-panel: #fff;
+  --vl-panel2: #f0f2f4;
+  --vl-linea: #0b0f141f;
+  --vl-linea-fuerte: #0b0f1447;
+  --vl-texto: #0b0f14;
+  --vl-suave: #535d67;
+  --vl-acento: #036799;
+  --vl-rojo: #b8322c;
+  --vl-verde: #17673a;
+  --vl-ambar: #8a5a00;
+  --vl-boton: #2a2c2f;
+  --vl-boton-texto: #fff;
+  --vl-relieve: #eef1f3;
+  --vl-relieve-borde: #cfd5da;
+  --vl-mal-fondo: #fdebe9;
+  --vl-mal-borde: #eba9a4;
+  --vl-serie1: #1594d2;
+  --vl-serie2: #0b0f14;
+  --vl-estado1: #0b86c4;
+  --vl-estado2: #9bd3ee;
+  --vl-estado3: #e0605a;
+  --vl-sombra: 0 12px 28px #0b0f142b;
+
+  &.dark {
+    color-scheme: dark;
+
+    --vl-fondo: #1e1f21;
+    --vl-lado: #2d2f32;
+    --vl-panel: #2a2c2f;
+    --vl-panel2: #373a3e;
+    --vl-linea: #ffffff1c;
+    --vl-linea-fuerte: #ffffff42;
+    --vl-texto: #f4f6f8;
+    --vl-suave: #b4b8bd;
+    --vl-acento: #79cdf4;
+    --vl-rojo: #ff9b94;
+    --vl-verde: #8fe3b0;
+    --vl-ambar: #f7cd86;
+    --vl-boton: #f4f6f8;
+    --vl-boton-texto: #0a0d12;
+    --vl-relieve: #373a3e;
+    --vl-relieve-borde: #565b61;
+    --vl-mal-fondo: #482d2e;
+    --vl-mal-borde: #a35a58;
+    --vl-serie1: #2fa8e0;
+    --vl-serie2: #e6eaee;
+    --vl-estado1: #2fa8e0;
+    --vl-estado2: #b5e2f6;
+    --vl-estado3: #ee6a62;
+    --vl-sombra: 0 12px 28px #0007;
+  }
+
+  // ─── Los colores del módulo pasan a ser los de la vista ─────────
+  --lg-ink: var(--vl-texto);
+  --lg-muted: var(--vl-suave);
+  --lg-line: var(--vl-linea);
+  --lg-soft: var(--vl-panel2);
+  --lg-card: var(--vl-panel);
+  --lg-cyan: var(--vl-acento);
+  --lg-blue: var(--vl-acento);
+  --lg-indigo: var(--vl-acento);
+  --lg-ok: var(--vl-verde);
+  --lg-warn: var(--vl-ambar);
+  --lg-danger: var(--vl-rojo);
+  --lg-grad: var(--vl-acento);
+  --lg-radius: 0.65rem;
+  --lg-shadow: none;
+
+  // ─── PrimeNG (diálogos, listas y campos) ────────────────────────
+  --p-content-background: var(--vl-panel);
+  --p-content-border-color: var(--vl-linea-fuerte);
+  --p-content-hover-background: var(--vl-panel2);
+  --p-text-color: var(--vl-texto);
+  --p-text-muted-color: var(--vl-suave);
+  --p-surface-50: var(--vl-fondo);
+  --p-dialog-background: var(--vl-panel);
+  --p-dialog-color: var(--vl-texto);
+  --p-dialog-border-color: var(--vl-linea-fuerte);
+  --p-drawer-background: var(--vl-panel);
+  --p-drawer-color: var(--vl-texto);
+  --p-drawer-border-color: var(--vl-linea-fuerte);
+  --p-inputtext-background: var(--vl-panel);
+  --p-inputtext-border-color: var(--vl-linea-fuerte);
+  --p-inputtext-color: var(--vl-texto);
+  --p-inputtext-placeholder-color: var(--vl-suave);
+  --p-textarea-background: var(--vl-panel);
+  --p-textarea-border-color: var(--vl-linea-fuerte);
+  --p-textarea-color: var(--vl-texto);
+  --p-select-background: var(--vl-panel);
+  --p-select-border-color: var(--vl-linea-fuerte);
+  --p-select-color: var(--vl-texto);
+  --p-select-placeholder-color: var(--vl-suave);
+  --p-select-overlay-background: var(--vl-panel);
+  --p-select-overlay-border-color: var(--vl-linea-fuerte);
+  --p-select-option-focus-background: var(--vl-panel2);
+  --p-datepicker-panel-background: var(--vl-panel);
+  --p-datepicker-header-background: var(--vl-panel);
+  --p-autocomplete-overlay-background: var(--vl-panel);
+
+  body {
+    background: var(--vl-fondo);
+    color: var(--vl-texto);
+    letter-spacing: -0.008em;
+  }
+
+  // Sin foco no se dibuja nada; con teclado, un borde claro
+  :focus-visible {
+    outline: 2px solid var(--vl-acento);
+    outline-offset: 2px;
+  }
+}
+
+.vista-log {
+  // ─── Piezas propias de la vista ─────────────────────────────────
+  .vl-panel {
+    position: relative;
+    min-width: 0;
+    border: 1px solid var(--vl-linea);
+    border-radius: 0.65rem;
+    background: var(--vl-panel);
+
+    > header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 0.9rem;
+      padding: 1rem 1.25rem 0.65rem;
+
+      > small {
+        color: var(--vl-suave);
+        font-size: 0.84rem;
+      }
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.06rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+  }
+
+  .vl-boton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.4rem;
+    padding: 0 1.05rem;
+    border: 1px solid var(--vl-linea-fuerte);
+    border-radius: 0.65rem;
+    background: none;
+    color: var(--vl-texto);
+    font: inherit;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--vl-panel2);
+    }
+
+    &--principal,
+    &--principal:hover {
+      border-color: transparent;
+      background: var(--vl-boton);
+      color: var(--vl-boton-texto);
+    }
+
+    &--principal:hover {
+      filter: brightness(0.93);
+    }
+
+    &--chico {
+      min-height: 2.15rem;
+      padding: 0 0.8rem;
+      font-size: 0.88rem;
+    }
+  }
+
+  .vl-enlace {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--vl-acento);
+    font: inherit;
+    font-size: 0.91rem;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .vl-icono {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 3.4rem;
+    height: 3.4rem;
+    border: 1px solid var(--vl-relieve-borde);
+    border-radius: 0.75rem;
+    background: var(--vl-relieve);
+    color: var(--vl-acento);
+
+    i {
+      font-size: 1.45rem;
+    }
+  }
+
+  .vl-cuadro {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    min-width: 0;
+    padding: 0.9rem;
+    border: 1px solid var(--vl-relieve-borde);
+    border-radius: 0.9rem;
+    color: inherit;
+    text-decoration: none;
+    transition:
+      transform 0.22s cubic-bezier(0.2, 0.7, 0.3, 1),
+      box-shadow 0.22s;
+
+    b,
+    small,
+    span span {
+      display: block;
+    }
+
+    b {
+      font-size: 1.88rem;
+      font-weight: 600;
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+    }
+
+    span span {
+      font-weight: 500;
+      line-height: 1.35;
+    }
+
+    small {
+      color: var(--vl-suave);
+      font-size: 0.84rem;
+    }
+
+    &--mal {
+      border-color: var(--vl-mal-borde);
+
+      .vl-icono {
+        border-color: var(--vl-mal-borde);
+        background: var(--vl-mal-fondo);
+        color: var(--vl-rojo);
+      }
+    }
+  }
+
+  // Los cuadros se levantan al pasar el mouse
+  @media (hover: hover) {
+    a.vl-cuadro:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--vl-sombra);
+    }
+
+    .vl-panel {
+      transition: box-shadow 0.22s;
+
+      &:hover {
+        box-shadow: var(--vl-sombra);
+      }
+    }
+  }
+
+  @media (max-width: 640px) {
+    .vl-panel > header {
+      padding: 0.9rem 1rem 0.65rem;
+    }
+
+    .vl-cuadro {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.6rem;
+      padding: 0.75rem;
+
+      b {
+        font-size: 1.62rem;
+      }
+    }
+
+    .vl-icono {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+  }
+
+  // ─── Pantallas del módulo ───────────────────────────────────────
+  .lg {
+    min-height: 100%;
+    background: none;
+  }
+
+  .lg-cuerpo {
+    max-width: 95.5rem;
+    padding: 1.25rem 1.5rem 1.75rem;
+  }
+
+  .lg-hero {
+    overflow: visible;
+    padding: 1.5rem 1.5rem 0;
+    background: none;
+    color: var(--vl-texto);
+
+    &::before,
+    &::after {
+      content: none;
+    }
+  }
+
+  .lg-hero__fila {
+    max-width: 92.5rem;
+  }
+
+  // El menú ya dice en qué pantalla se está
+  .lg-hero__miga:not(:has(a)),
+  app-logistica .lg-nav {
+    display: none;
+  }
+
+  .lg-hero__miga a {
+    color: var(--vl-acento);
+    font-size: 0.88rem;
+    letter-spacing: normal;
+    text-decoration: none;
+    text-transform: none;
+  }
+
+  .lg-hero__titulo {
+    margin: 0;
+    color: var(--vl-texto);
+    font-size: clamp(1.9rem, 3vw, 2.6rem);
+    font-weight: 500;
+    letter-spacing: -0.042em;
+    line-height: 1.08;
+  }
+
+  .lg-hero__sub {
+    max-width: none;
+    padding-top: 0.15rem;
+    color: var(--vl-suave);
+    font:
+      italic 400 clamp(1.25rem, 1.9vw, 1.55rem) / 1.2 'Instrument Serif',
+      'Times New Roman',
+      serif;
+    letter-spacing: -0.01em;
+  }
+
+  .lg-cta {
+    min-height: 2.6rem;
+    padding: 0 1.05rem;
+    border: 1px solid transparent;
+    border-radius: 0.65rem;
+    background: var(--vl-boton);
+    color: var(--vl-boton-texto);
+    font-size: 0.94rem;
+    font-weight: 500;
+    box-shadow: none;
+
+    &:hover {
+      filter: brightness(0.93);
+      transform: none;
+    }
+
+    &.lg-cta--vidrio,
+    &.lg-cta--suave {
+      border-color: var(--vl-linea-fuerte);
+      background: none;
+      color: var(--vl-texto);
+      backdrop-filter: none;
+
+      &:hover {
+        background: var(--vl-panel2);
+        filter: none;
+      }
+    }
+
+    &.chico {
+      min-height: 2.15rem;
+      padding: 0 0.8rem;
+      font-size: 0.86rem;
+    }
+  }
+
+  .lg-kpi {
+    border-color: var(--vl-relieve-borde);
+    border-radius: 0.9rem;
+
+    &::after {
+      content: none;
+    }
+
+    &:hover {
+      box-shadow: var(--vl-sombra);
+    }
+
+    small {
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+
+    strong {
+      font-weight: 600;
+      letter-spacing: -0.04em;
+    }
+
+    .icono {
+      border: 1px solid var(--vl-relieve-borde);
+      background: var(--vl-relieve);
+      color: var(--vl-acento);
+      box-shadow: none;
+    }
+  }
+
+  .lg-card__head h3 {
+    font-size: 1.06rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .lg-buscar input,
+  .lg-seg,
+  .lg-opciones button,
+  .lg-pasos .paso,
+  .lg-linea,
+  .lg-oc,
+  .lg-col header .n,
+  .oc-op,
+  .lg-form input:not([type='checkbox'], [type='radio'], [type='file'], .p-inputtext),
+  .lg-form select,
+  .lg-form textarea {
+    border-color: var(--vl-linea-fuerte);
+    background: var(--vl-panel);
+    color: var(--vl-texto);
+  }
+
+  .lg-buscar input,
+  .lg-seg {
+    border-radius: 0.65rem;
+  }
+
+  .lg-buscar input:focus,
+  .lg-opciones button.on,
+  .lg-pasos .paso.actual,
+  .oc-op.on {
+    border-color: var(--vl-acento);
+    box-shadow: 0 0 0 1px var(--vl-acento);
+  }
+
+  .lg-seg button {
+    font-weight: 500;
+
+    &.on {
+      background: var(--vl-boton);
+      color: var(--vl-boton-texto);
+    }
+  }
+
+  .lg-chip {
+    --c: var(--vl-suave);
+
+    padding: 0.12rem 0.6rem;
+    border: 1px solid color-mix(in srgb, var(--c) 60%, transparent);
+    border-radius: 0.5rem;
+    background: none;
+    font-size: 0.81rem;
+    font-weight: 500;
+
+    &::before {
+      content: none;
+    }
+
+    &.ok {
+      --c: var(--vl-verde);
+    }
+
+    &.bajo,
+    &.critico {
+      --c: var(--vl-ambar);
+    }
+
+    &.agotado {
+      --c: var(--vl-rojo);
+    }
+
+    &.edad.alerta {
+      background: none;
+      color: var(--vl-rojo);
+      animation: none;
+    }
+  }
+
+  // Dentro de los filtros el punto de color va sin borde
+  .lg-seg .lg-chip {
+    border: 0;
+  }
+
+  .lg-tabla {
+    font-size: 0.94rem;
+
+    th {
+      border-bottom-color: var(--vl-linea);
+      color: var(--vl-suave);
+      font-size: 0.84rem;
+      font-weight: 500;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    tbody tr:hover {
+      background: var(--vl-panel2);
+    }
+  }
+
+  .lg-medidor,
+  .oc-op .avance {
+    background: var(--vl-relieve);
+
+    span {
+      background: var(--vl-serie1);
+    }
+  }
+
+  .lg-medidor.bajo span,
+  .lg-medidor.critico span {
+    background: var(--vl-ambar);
+  }
+
+  .lg-medidor.agotado span {
+    background: var(--vl-estado3);
+  }
+
+  .lg-avatar {
+    border: 1px solid var(--vl-relieve-borde);
+    background: var(--vl-relieve) !important;
+    color: var(--vl-acento);
+    font-weight: 600;
+  }
+
+  .lg-vacio i {
+    background: var(--vl-relieve);
+  }
+
+  .lg-pasos .paso.actual b,
+  .lg-pasos .paso.hecho b {
+    background: var(--vl-boton);
+    color: var(--vl-boton-texto);
+  }
+
+  .lg-linea.alerta {
+    border-color: var(--vl-mal-borde);
+    background: var(--vl-mal-fondo);
+  }
+
+  .lg-linea .quitar:hover,
+  .lg-peligro:hover {
+    background: var(--vl-mal-fondo) !important;
+    color: var(--vl-rojo);
+  }
+
+  .lg-peligro,
+  .lg-neg {
+    color: var(--vl-rojo) !important;
+  }
+
+  .lg-pos,
+  .tc-sbs {
+    color: var(--vl-verde);
+  }
+
+  .lg-ticket {
+    border: 1px solid var(--vl-relieve-borde);
+    background: var(--vl-relieve);
+    color: var(--vl-texto);
+
+    .fila {
+      color: var(--vl-suave);
+
+      strong {
+        color: var(--vl-texto);
+      }
+    }
+
+    .total {
+      border-top-color: var(--vl-linea-fuerte);
+    }
+  }
+
+  .lg-col {
+    border: 1px solid var(--vl-linea);
+    background: none;
+  }
+
+  .lg-oc {
+    border-left-width: 1px;
+
+    &:hover {
+      box-shadow: var(--vl-sombra);
+    }
+  }
+
+  .lg-tiempo .punto {
+    background: var(--vl-relieve) !important;
+    color: var(--vl-acento) !important;
+  }
+
+  .lg-tiempo .entrada + .txt + .cant {
+    color: var(--vl-verde);
+  }
+
+  .lg-tiempo .salida + .txt + .cant {
+    color: var(--vl-texto);
+  }
+
+  .lg-skel {
+    background: linear-gradient(90deg, var(--vl-relieve), var(--vl-panel2), var(--vl-relieve));
+    background-size: 200% 100%;
+  }
+
+  .lg-ya-hay {
+    background: color-mix(in srgb, var(--vl-ambar) 14%, transparent);
+    color: var(--vl-ambar);
+
+    &.antiguo {
+      background: var(--vl-mal-fondo);
+      color: var(--vl-rojo);
+    }
+  }
+
+  .lg-form .aviso {
+    background: color-mix(in srgb, var(--c) 14%, transparent);
+  }
+
+  .lg-mono {
+    font-family: inherit;
+    font-size: 0.9em;
+    font-variant-numeric: tabular-nums;
+  }
+}

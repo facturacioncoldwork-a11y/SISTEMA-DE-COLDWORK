@@ -1,0 +1,75 @@
+@let h = sim.horario();
+@if (!compacto() && accion() !== 'ya' && h.metodos.gps && h.metodos.codigo) {
+  <div class="forma" role="group" aria-label="Forma de marcar">
+    <button type="button" [attr.aria-pressed]="metodo() === 'gps'" (click)="elegirForma('gps')">Con mi ubicación</button>
+    <button type="button" [attr.aria-pressed]="metodo() === 'codigo'" (click)="elegirForma('codigo')">Con código de oficina</button>
+  </div>
+}
+@if (!compacto() && accion() !== 'ya' && metodo() === 'codigo') {
+  <label class="codigo">
+    Código de la tablet
+    <input type="text" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off" [(ngModel)]="codigoEscrito" />
+    <small>Solo se ve en la oficina y cambia cada 30 segundos.</small>
+  </label>
+}
+
+<div class="filas" [class.grandes]="!compacto()">
+  @for (f of filas(); track f.nombre) {
+    @if (f.activa && confirmando()) {
+      <div class="fila confirmar">
+        <p>
+          <b>¿Marcar tu salida a las {{ hora() }}?</b>
+          <small>Entraste hace {{ lleva() }}. Después no se puede cambiar.</small>
+        </p>
+        <button type="button" class="principal" [disabled]="ocupado()" (click)="registrar()">Sí, marcar salida</button>
+        <button type="button" (click)="confirmando.set(false)">Todavía no</button>
+      </div>
+    } @else {
+      <div class="fila" [class.hecha]="f.hora" [class.espera]="!f.hora && !f.activa">
+        <span>
+          <small>{{ f.nombre }}</small>
+          <b>{{ f.hora || 'Sin marcar' }}</b>
+          @if (f.nota && !compacto()) {
+            <small>{{ f.nota }}</small>
+          }
+        </span>
+        @if (f.hora) {
+          <i class="pi pi-check" role="img" aria-label="Marcada"></i>
+        } @else {
+          <button
+            type="button"
+            [class.principal]="f.activa"
+            [disabled]="!f.activa || ocupado()"
+            [attr.aria-label]="'Marcar ' + f.nombre.toLowerCase()"
+            (click)="pulsar()"
+          >
+            @if (f.activa && ocupado()) {
+              <i class="pi pi-spin pi-spinner"></i>
+            }
+            {{ compacto() ? 'Marcar' : 'Marcar ' + f.nombre.toLowerCase() }}
+          </button>
+        }
+      </div>
+    }
+  }
+</div>
+
+@if (marcaHoy()?.pendiente) {
+  <p class="nota">Tu marca sin GPS espera la aprobación de tu supervisor.</p>
+}
+@if (!compacto() && accion() !== 'ya') {
+  @if (sinGps()) {
+    <form class="sin-gps" (ngSubmit)="marcarSinGps()">
+      <b>Registrar sin ubicación</b>
+      <small>Lo revisa y aprueba tu supervisor.</small>
+      <label>Hora <input type="time" name="hora" [(ngModel)]="horaDeclarada" /></label>
+      <label>¿Qué pasó? <input type="text" name="motivo" placeholder="Sin señal en la planta" [(ngModel)]="motivoDeclarado" /></label>
+      <div>
+        <button type="submit" class="principal" [disabled]="ocupado()">Enviar {{ accion() }}</button>
+        <button type="button" (click)="sinGps.set(false)">Cancelar</button>
+      </div>
+    </form>
+  } @else {
+    <button type="button" class="enlace" (click)="abrirSinGps()">¿Tu celular falla o no tiene GPS?</button>
+  }
+}

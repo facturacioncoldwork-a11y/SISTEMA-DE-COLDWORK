@@ -1,0 +1,70 @@
+<button
+  type="button"
+  class="disparador"
+  [attr.aria-expanded]="abierto()"
+  [attr.aria-label]="'Avisos, ' + cuenta() + ' sin leer'"
+  (click)="alternar()"
+>
+  <i class="pi pi-bell"></i>
+  @if (cuenta()) {
+    <span class="globo" [class.tranquilo]="!urgente()">{{ cuenta() > 9 ? '9+' : cuenta() }}</span>
+  }
+</button>
+
+@if (abierto()) {
+  <div class="panel" role="dialog" aria-label="Avisos">
+    <header>
+      <h2>Avisos</h2>
+      @if (cuenta()) {
+        <button type="button" class="enlace" (click)="marcarTodos()">Marcar todo como leído</button>
+      } @else {
+        <span class="suave">Todo leído</span>
+      }
+      <button type="button" class="redondo" aria-label="Cerrar avisos" (click)="cerrar()">
+        <i class="pi pi-times"></i>
+      </button>
+    </header>
+
+    <div class="lista">
+      @if (vivo.incompleto()) {
+        <p class="falta">No se pudo cargar todo. Puede faltar algún aviso.</p>
+      }
+      @for (s of secciones(); track s.titulo) {
+        <h3>
+          {{ s.titulo }} <span>{{ s.avisos.length }}</span>
+        </h3>
+        <ul>
+          @for (a of s.avisos; track a.id) {
+            @let leido = vivo.leido(a.id);
+            <li [class.nuevo]="!leido" [class.urgente]="a.urgente">
+              <span class="icono"><i [class]="a.icono"></i></span>
+              <div>
+                <b>{{ a.titulo }}</b>
+                <small>{{ a.detalle }}</small>
+                <button type="button" class="ir" (click)="abrir(a)">{{ a.boton }}</button>
+              </div>
+              <button
+                type="button"
+                class="redondo punto"
+                [attr.aria-pressed]="leido"
+                [attr.aria-label]="leido ? 'Marcar como no leído' : 'Marcar como leído'"
+                [title]="leido ? 'Marcar como no leído' : 'Marcar como leído'"
+                (click)="marcar(a.id, !leido)"
+              >
+                <i></i>
+              </button>
+            </li>
+          } @empty {
+            <li class="vacio">
+              {{
+                s.titulo === 'Novedades'
+                  ? 'Sin novedades en los últimos 7 días.'
+                  : 'No tienes nada pendiente.'
+              }}
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </div>
+}
