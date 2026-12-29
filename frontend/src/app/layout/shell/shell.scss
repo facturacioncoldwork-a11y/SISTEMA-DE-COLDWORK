@@ -30,7 +30,7 @@
   .empresa { font-weight: 600; font-size: 0.92rem; display: flex; gap: 0.4rem; align-items: center; }
   .entorno { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; padding: 0.15rem 0.5rem; border-radius: 1rem; background: #fef3c7; color: #92400e; }
 }
-.contenido { padding: 1.5rem; }
+.contenido { padding: 1.5rem; min-width: 0; }
 .solo-movil, .fondo { display: none; }
 
 @media (max-width: 900px) {
@@ -40,4 +40,10 @@
   .abierto .fondo { display: block; position: fixed; inset: 0; border: 0; background: rgb(0 0 0 / 0.4); z-index: 10; cursor: default; }
   .solo-movil { display: inline-flex; }
   .correo { display: none; }
+  .barra .empresa { max-width: 55vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* En el celular, menos margen a los lados para que el contenido no se vea apretado */
+@media (max-width: 600px) {
+  .contenido { padding: 0.85rem; }
 }

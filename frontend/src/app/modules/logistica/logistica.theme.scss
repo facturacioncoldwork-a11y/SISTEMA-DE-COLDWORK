@@ -1200,3 +1200,22 @@
     color: var(--lg-muted);
   }
 }
+
+// ---------- Celular: más ancho útil ----------
+// El contenido del shell usa 0.85rem de padding en <600px (ver shell.scss); .lg sangra con
+// margin negativo para que el hero llegue a los bordes, así que ambos deben coincidir.
+@media (max-width: 600px) {
+  .lg {
+    margin: -0.85rem;
+    min-height: calc(100dvh - 3.5rem);
+  }
+  .lg-cuerpo {
+    padding: 0.9rem;
+  }
+  .lg-hero {
+    padding: 1.2rem 0.9rem 0;
+  }
+  .lg-card {
+    padding: 0.9rem;
+  }
+}

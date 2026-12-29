@@ -11,8 +11,13 @@ import { colorLlegada, seguimiento } from '../../../logistica/models/plazos';
 import { OrdenesCompraService } from '../../../logistica/services/ordenes-compra.service';
 import { ProductosService } from '../../../logistica/services/productos.service';
 
-/** Aspecto de cada sección del menú en Inicio (mismo orden y nombres que el menú lateral). */
-const GRUPOS: Record<string, { descripcion: string; icono: string }> = {
+/**
+ * Descripción e ícono de cada sección del menú en Inicio. Las claves son los títulos del MENÚ
+ * lateral (ver menu.ts). Si se agrega un grupo nuevo al menú y falta aquí, igual aparece en Inicio
+ * con un ícono por defecto (grupos() ya no lo descarta): así no vuelve a quedar desincronizado.
+ */
+const INFO_GRUPO: Record<string, { descripcion: string; icono: string }> = {
+  'Mi espacio': { descripcion: 'Asistencia, viáticos y guías de remisión', icono: 'pi pi-user' },
   Ventas: { descripcion: 'Cotizaciones, catálogo con stock y clientes', icono: 'pi pi-tag' },
   Finanzas: {
     descripcion: 'Caja y bancos, ventas, compras, cobros y pagos',
@@ -24,12 +29,16 @@ const GRUPOS: Record<string, { descripcion: string; icono: string }> = {
     icono: 'pi pi-box',
   },
   'Servicios y proyectos': {
-    descripcion: 'Cotizaciones y cada servicio de principio a fin',
+    descripcion: 'Cotizaciones y coordinación de servicios y proyectos',
     icono: 'pi pi-briefcase',
   },
-  Operaciones: {
-    descripcion: 'Órdenes de trabajo, informes técnicos y asistencia',
+  'Área técnica': {
+    descripcion: 'Servicios de refrigeración, equipos e informes técnicos',
     icono: 'pi pi-wrench',
+  },
+  'Personal (RR.HH.)': {
+    descripcion: 'Asistencia del equipo e informes de planilla',
+    icono: 'pi pi-id-card',
   },
   Sistema: { descripcion: 'Equipo, accesos y datos de la empresa', icono: 'pi pi-cog' },
 };
@@ -69,13 +78,14 @@ export class Inicio implements OnInit {
     return this.empresa.puede('logistica');
   });
 
-  /** Las mismas secciones del menú, solo con lo que la persona puede abrir. */
+  /** Las mismas secciones del menú, solo con lo que la persona puede abrir (sin "General": es Inicio). */
   protected readonly grupos = computed(() => {
     this.empresa.actual();
-    return MENU.filter((g) => GRUPOS[g.titulo])
+    return MENU.filter((g) => g.titulo !== 'General')
       .map((g) => ({
         titulo: g.titulo,
-        ...GRUPOS[g.titulo],
+        descripcion: INFO_GRUPO[g.titulo]?.descripcion ?? '',
+        icono: INFO_GRUPO[g.titulo]?.icono ?? g.items[0]?.icono ?? 'pi pi-th-large',
         items: g.items.filter((i) =>
           veItem(i, (a) => this.empresa.puede(a), this.empresa.esAdmin(), this.empresa.esDueno()),
         ),
