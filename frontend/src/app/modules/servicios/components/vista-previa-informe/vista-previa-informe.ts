@@ -217,15 +217,15 @@ const ETIQUETA_ETAPA: Record<string, string> = { antes: 'Antes', durante: 'Duran
       background: #fff; color: #1a1a1a; font-family: Arial, Helvetica, sans-serif; font-size: 11px; line-height: 1.5;
       padding: 1.4rem 1.6rem; border: 1px solid #d6d9de; border-radius: 4px; box-shadow: 0 1px 4px rgba(0,0,0,.06);
     }
-    .doc-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; border-bottom: 2px solid #1f4e79; padding-bottom: 0.6rem; margin-bottom: 0.9rem; }
-    .doc-marca { display: block; color: #1f4e79; font-size: 15px; font-weight: 700; letter-spacing: .02em; }
+    .doc-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; border-bottom: 1.5px solid #1a1a1a; padding-bottom: 0.6rem; margin-bottom: 0.9rem; }
+    .doc-marca { display: block; color: #1a1a1a; font-size: 15px; font-weight: 700; letter-spacing: .02em; }
     .doc-ruc { color: #555; font-size: 10px; }
     .doc-cab__der { text-align: right; display: grid; gap: 1px; }
     .doc-tipo { font-weight: 700; font-size: 10px; letter-spacing: .03em; }
-    .doc-num { font-weight: 700; color: #1f4e79; }
+    .doc-num { font-weight: 700; color: #1a1a1a; }
     .doc-fecha { color: #555; font-size: 10px; }
-    .doc-h { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; color: #1a1a1a; margin: 1.1rem 0 .4rem; padding-left: .45rem; border-left: 3px solid #1f4e79; }
-    .doc-sh { font-size: 10.5px; font-weight: 700; color: #1f4e79; margin: .7rem 0 .25rem; }
+    .doc-h { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; color: #1a1a1a; margin: 1.1rem 0 .45rem; padding-bottom: .18rem; border-bottom: 1px solid #c2c8d0; }
+    .doc-sh { font-size: 10.5px; font-weight: 700; color: #243242; margin: .7rem 0 .25rem; }
     .doc-p { margin: 0 0 .3rem; white-space: pre-wrap; }
     .doc-gas { display: flex; gap: 1.2rem; flex-wrap: wrap; }
     .doc-pend { margin: 0 0 .3rem; color: #9099a3; font-style: italic; }
