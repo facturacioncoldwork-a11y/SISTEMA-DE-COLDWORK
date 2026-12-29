@@ -249,7 +249,7 @@ const CLAVES_MEDICION = ['presionAlta', 'presionBaja', 'tempCamara', 'tempAmbien
 const aNumero = (v: unknown): number | null => {
   if (typeof v === 'number' && Number.isFinite(v)) return v;
   if (typeof v === 'string') {
-    const n = Number(v.replace(',', '.').replace(/[^0-9.\-]/g, ''));
+    const n = Number(v.replace(',', '.').replace(/[^0-9.-]/g, ''));
     if (v.trim() && Number.isFinite(n)) return n;
   }
   return null;

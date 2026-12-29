@@ -15,6 +15,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Throttle } from '@nestjs/throttler';
 import { ApiBearerAuth, ApiHeader, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
@@ -29,6 +30,13 @@ type Fila = Record<string, unknown>;
 
 /** Proveedores soportados: Gemini, cualquiera compatible con OpenAI, o Claude (Anthropic). */
 const PROVEEDORES = ['gemini', 'openai', 'claude'] as const;
+
+/**
+ * Freno dedicado para los endpoints que llaman al modelo de IA (más estricto que el global):
+ * evita que un usuario dispare muchas peticiones seguidas y sature la cuota del proveedor.
+ * 20 llamadas por minuto por IP; el resto de endpoints (conexión, preferencias) usan el tope global.
+ */
+const FRENO_IA = { default: { limit: 20, ttl: 60_000 } };
 
 // ─── DTOs ───────────────────────────────────────────────────────────
 export class ConexionIaDto {
@@ -310,30 +318,35 @@ export class IaController {
 
   @Post('ocr-placa')
   @HttpCode(200)
+  @Throttle(FRENO_IA)
   ocrPlaca(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual, @Body() dto: OcrPlacaDto) {
     return this.s.ocrPlaca(u, e, dto);
   }
 
   @Post('ordenar-texto')
   @HttpCode(200)
+  @Throttle(FRENO_IA)
   ordenarTexto(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual, @Body() dto: OrdenarTextoDto) {
     return this.s.ordenarTexto(u, e, dto);
   }
 
   @Post('redactar')
   @HttpCode(200)
+  @Throttle(FRENO_IA)
   redactar(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual, @Body() dto: RedactarDto) {
     return this.s.redactar(u, e, dto);
   }
 
   @Post('informe-foto')
   @HttpCode(200)
+  @Throttle(FRENO_IA)
   informeFoto(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual, @Body() dto: AvanceFotoDto) {
     return this.s.leerAvance(u, e, dto);
   }
 
   @Post('asistente-informe')
   @HttpCode(200)
+  @Throttle(FRENO_IA)
   asistenteInforme(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual, @Body() dto: AsistenteInformeDto) {
     return this.s.asistenteInforme(u, e, dto);
   }
@@ -357,6 +370,7 @@ export class IaController {
 
   @Post('leer-testo')
   @HttpCode(200)
+  @Throttle(FRENO_IA)
   leerTesto(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual, @Body() dto: LeerTestoDto) {
     return this.s.leerTesto(u, e, dto);
   }
