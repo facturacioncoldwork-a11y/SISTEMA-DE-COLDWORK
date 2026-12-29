@@ -61,7 +61,7 @@ export const FINANZAS_ROUTES: Routes = [
       },
       {
         path: 'caja-bancos',
-        canActivate: [conArea('finanzas')],
+        canActivate: [conAlgunaArea('finanzas', 'caja')],
         data: {
           titulo: 'Caja y bancos',
           sub: 'Cuentas, saldos y cada cobro, pago o transferencia.',

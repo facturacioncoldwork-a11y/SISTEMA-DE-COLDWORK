@@ -125,6 +125,7 @@ export const MENU: GrupoMenu[] = [
         icono: 'pi pi-wallet',
         ruta: '/finanzas/caja-bancos',
         area: 'finanzas',
+        otras: ['caja'],
       },
       {
         etiqueta: 'Transferencias',

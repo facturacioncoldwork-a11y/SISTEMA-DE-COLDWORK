@@ -6,6 +6,8 @@ export enum Area {
   Administracion = 'administracion',
   Contabilidad = 'contabilidad',
   Finanzas = 'finanzas',
+  /** Solo caja y bancos: saldos y registrar cobros, pagos, ingresos/egresos y transferencias. */
+  Caja = 'caja',
   Ventas = 'ventas',
   /** Vendedor: solo cotiza y vende; no coordina ni ve costos. */
   Comercial = 'comercial',

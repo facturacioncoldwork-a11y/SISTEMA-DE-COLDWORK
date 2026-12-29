@@ -6,6 +6,7 @@ export type Area =
   | 'administracion'
   | 'contabilidad'
   | 'finanzas'
+  | 'caja'
   | 'ventas'
   | 'comercial'
   | 'logistica'
@@ -40,6 +41,12 @@ export const AREAS: readonly InfoArea[] = [
     nombre: 'Finanzas',
     descripcion: 'Caja, bancos, cuentas por cobrar y pagar',
     icono: 'pi pi-wallet',
+  },
+  {
+    clave: 'caja',
+    nombre: 'Caja',
+    descripcion: 'Solo caja y bancos: saldos y registrar cobros, pagos y transferencias',
+    icono: 'pi pi-money-bill',
   },
   {
     clave: 'ventas',
