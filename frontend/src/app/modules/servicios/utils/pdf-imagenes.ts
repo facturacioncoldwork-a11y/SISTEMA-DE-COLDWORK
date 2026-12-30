@@ -1,7 +1,7 @@
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
 
-// El worker de pdfjs lo resuelve el bundler (Angular/esbuild) a un archivo servido estáticamente.
-GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
+// El worker de pdfjs se copia a /pdfjs/ en el build (ver angular.json) y se sirve estaticamente.
+GlobalWorkerOptions.workerSrc = new URL('pdfjs/pdf.worker.min.mjs', document.baseURI).href;
 
 /**
  * Rasteriza cada página de un PDF a una imagen JPEG (dataURL), para incrustarla en el informe
