@@ -514,6 +514,11 @@
       <button type="submit" class="lg-cta" [disabled]="!texto.trim()"><i class="pi pi-send"></i></button>
     </form>
   </section>
+} @else if (sim.cargando() || !sim.listo()) {
+  <div class="lg-vacio">
+    <i class="pi pi-spin pi-spinner"></i>
+    <h4>Cargando la orden…</h4>
+  </div>
 } @else {
   <div class="lg-vacio">
     <i class="pi pi-search"></i>

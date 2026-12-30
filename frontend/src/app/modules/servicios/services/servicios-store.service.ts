@@ -24,6 +24,8 @@ export class ServiciosStore {
   private cargadoPara: string | null = null;
 
   readonly cargando = signal(false);
+  /** true una vez terminada la primera carga, para distinguir "cargando" de "no existe". */
+  readonly listo = signal(false);
   readonly guardando = this.cola.pendientes;
 
   /** Personal con el área técnica (Equipo y accesos). */
@@ -70,6 +72,7 @@ export class ServiciosStore {
     if (e.status === 'fulfilled') this.equipos.set(e.value);
     if (o.status === 'fulfilled') this.ordenes.set(o.value.map((x) => ({ ...x, informe: { ...informeVacio(), ...x.informe }, mensajes: [] })));
     this.cargando.set(false);
+    this.listo.set(true);
   }
 
   cliente(id: string) {
