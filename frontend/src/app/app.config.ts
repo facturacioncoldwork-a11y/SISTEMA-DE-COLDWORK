@@ -1,4 +1,5 @@
-import { ApplicationConfig, provideBrowserGlobalErrorListeners, LOCALE_ID } from '@angular/core';
+import { ApplicationConfig, inject, isDevMode, provideAppInitializer, provideBrowserGlobalErrorListeners, LOCALE_ID } from '@angular/core';
+import { provideServiceWorker, SwUpdate } from '@angular/service-worker';
 import { provideRouter, withComponentInputBinding, withNavigationErrorHandler, withPreloading } from '@angular/router';
 import { registerLocaleData } from '@angular/common';
 import localeEsPE from '@angular/common/locales/es-PE';
@@ -48,6 +49,14 @@ export const crearAppConfig = (): ApplicationConfig => ({
       withNavigationErrorHandler((e) => recargarSiVersionVieja((e as { error?: unknown }).error)),
     ),
     provideHttpClient(withFetch(), withInterceptors([apiInterceptor])),
+    // PWA: cachea la app para que cargue sin internet y sea instalable. El worker (ngsw-worker.js)
+    // solo existe en el build de produccion; en "ng serve" (desarrollo) queda deshabilitado.
+    provideServiceWorker('ngsw-worker.js', { enabled: !isDevMode(), registrationStrategy: 'registerWhenStable:30000' }),
+    provideAppInitializer(() => {
+      const sw = inject(SwUpdate);
+      // Si la cache del worker queda inservible, recargar trae una copia limpia.
+      if (sw.isEnabled) sw.unrecoverable.subscribe(() => location.reload());
+    }),
     { provide: LOCALE_ID, useValue: 'es-PE' },
     providePrimeNG({
       // Licencia de PrimeUI (PrimeNG 22+). Va en config.json -> primeLicense.
