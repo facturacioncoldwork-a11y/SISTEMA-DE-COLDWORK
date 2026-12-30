@@ -33,9 +33,27 @@
     @if (rol() === 'admin') {
       <p-message severity="info">El administrador entra a todas las áreas (incluida la contable), pero no puede dar accesos: eso solo lo hace el dueño.</p-message>
     } @else {
-      <span class="etiqueta">Áreas a las que tendrá acceso</span>
+      <span class="etiqueta">Áreas de trabajo</span>
+      @for (g of grupos; track g.titulo) {
+        <span class="grupo">{{ g.titulo }}</span>
+        <div class="areas">
+          @for (a of g.areas; track a.clave) {
+            <label class="area" [for]="'area-' + a.clave" [class.marcada]="seleccion.includes(a.clave)">
+              <p-checkbox name="areas" [value]="a.clave" [(ngModel)]="seleccion" [inputId]="'area-' + a.clave" />
+              <i [class]="a.icono"></i>
+              <span>
+                <strong>{{ a.nombre }}</strong>
+                <small>{{ a.descripcion }}</small>
+              </span>
+            </label>
+          }
+        </div>
+      }
+
+      <span class="etiqueta">Permisos puntuales <small class="opcional">(solo ver / revisar)</small></span>
+      <p class="ayuda">Para dar acceso a algo concreto sin entregar toda el área.</p>
       <div class="areas">
-        @for (a of areas; track a.clave) {
+        @for (a of puntuales; track a.clave) {
           <label class="area" [for]="'area-' + a.clave" [class.marcada]="seleccion.includes(a.clave)">
             <p-checkbox name="areas" [value]="a.clave" [(ngModel)]="seleccion" [inputId]="'area-' + a.clave" />
             <i [class]="a.icono"></i>

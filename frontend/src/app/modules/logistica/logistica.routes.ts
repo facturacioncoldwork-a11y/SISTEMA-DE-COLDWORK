@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { conArea, soloDueno } from '../../core/permisos/permisos.guards';
+import { conAlgunaArea, conArea, soloDueno } from '../../core/permisos/permisos.guards';
 
 /**
  * Rutas del módulo Almacén y logística (dentro del shell). Área: logística.
@@ -110,6 +110,13 @@ export const LOGISTICA_ROUTES: Routes = [
   {
     path: 'guias',
     loadComponent: () => import('./views/guias/guias-consulta').then((m) => m.GuiasConsulta),
+  },
+  // Consulta de órdenes de compra (permiso puntual "Órdenes"; Logística las trabaja en /logistica/ordenes-compra)
+  {
+    path: 'ordenes-compra',
+    canActivate: [conAlgunaArea('logistica', 'ordenes')],
+    loadComponent: () =>
+      import('./views/ordenes-compra/ordenes-compra-consulta').then((m) => m.OrdenesCompraConsulta),
   },
   // Rutas antiguas del menú → al módulo nuevo
   { path: 'inventario', redirectTo: 'logistica/inventario' },

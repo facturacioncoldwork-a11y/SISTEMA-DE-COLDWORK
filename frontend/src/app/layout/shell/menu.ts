@@ -232,6 +232,14 @@ export const MENU: GrupoMenu[] = [
         area: 'logistica',
       },
       {
+        // Solo ver (permiso puntual "Órdenes"); Logística usa la de arriba, con edición.
+        etiqueta: 'Órdenes de compra',
+        icono: 'pi pi-file-edit',
+        ruta: '/ordenes-compra',
+        area: 'ordenes',
+        sinArea: 'logistica',
+      },
+      {
         etiqueta: 'Proveedores',
         icono: 'pi pi-truck',
         ruta: '/logistica/proveedores',

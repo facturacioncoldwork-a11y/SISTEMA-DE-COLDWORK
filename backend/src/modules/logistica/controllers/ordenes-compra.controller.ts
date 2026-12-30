@@ -44,12 +44,13 @@ import { OrdenesCompraService } from '../services/index.js';
   required: true,
   description: 'UUID de la empresa con la que se trabaja',
 })
-@RequiereArea(Area.Logistica)
 @Controller({ path: 'logistica/ordenes-compra', version: '1' })
 export class OrdenesCompraController {
   constructor(private readonly ordenes: OrdenesCompraService) {}
 
+  // Solo lectura: Logística (gestiona) y el permiso Órdenes (solo ve). Las escrituras, solo Logística.
   @Get()
+  @RequiereArea(Area.Logistica, Area.Ordenes)
   @ApiQuery({ name: 'estado', enum: EstadoOc, required: false })
   @ApiOkResponse({ type: [OrdenCompraDto] })
   listar(
@@ -63,12 +64,14 @@ export class OrdenesCompraController {
 
   /** Proyectos de Operaciones para elegir en la OC (va antes de :id). */
   @Get('proyectos')
+  @RequiereArea(Area.Logistica)
   @ApiOkResponse({ type: [ProyectoCompraDto] })
   proyectos(@Usuario() u: UsuarioActual, @Empresa() e: EmpresaActual) {
     return this.ordenes.proyectos(u, e);
   }
 
   @Get(':id')
+  @RequiereArea(Area.Logistica, Area.Ordenes)
   @ApiOkResponse({ type: OrdenCompraDto })
   obtener(
     @Usuario() u: UsuarioActual,
@@ -79,6 +82,7 @@ export class OrdenesCompraController {
   }
 
   @Post()
+  @RequiereArea(Area.Logistica)
   @HttpCode(201)
   @ApiCreatedResponse({ type: OrdenCompraDto })
   crear(
@@ -91,6 +95,7 @@ export class OrdenesCompraController {
 
   /** Borrador → enviada al proveedor. */
   @Post(':id/enviar')
+  @RequiereArea(Area.Logistica)
   @HttpCode(200)
   @ApiOkResponse({ type: OrdenCompraDto })
   enviar(
@@ -103,6 +108,7 @@ export class OrdenesCompraController {
 
   /** Solo si aún no recibió nada. */
   @Post(':id/anular')
+  @RequiereArea(Area.Logistica)
   @HttpCode(200)
   @ApiOkResponse({ type: OrdenCompraDto })
   anular(
@@ -115,6 +121,7 @@ export class OrdenesCompraController {
 
   /** Edita plazo, cliente, fechas y notas; en borrador también proveedor, almacén y productos. */
   @Patch(':id')
+  @RequiereArea(Area.Logistica)
   @ApiOkResponse({ type: OrdenCompraDto })
   actualizar(
     @Usuario() u: UsuarioActual,
@@ -127,6 +134,7 @@ export class OrdenesCompraController {
 
   /** Elimina la orden de la BD (solo si no tiene llegadas). */
   @Delete(':id')
+  @RequiereArea(Area.Logistica)
   @HttpCode(204)
   @ApiNoContentResponse()
   eliminar(

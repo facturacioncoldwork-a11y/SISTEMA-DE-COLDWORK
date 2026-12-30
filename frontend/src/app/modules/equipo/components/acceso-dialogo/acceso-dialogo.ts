@@ -6,7 +6,7 @@ import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { SelectButtonModule } from 'primeng/selectbutton';
-import { AREAS, type Area } from '../../../../core/permisos/areas';
+import { AREAS, GRUPOS_AREA, type Area } from '../../../../core/permisos/areas';
 import type { RolAsignable } from '../../models/equipo.model';
 
 /** Lo que devuelve el diálogo al guardar. */
@@ -44,7 +44,13 @@ export class AccesoDialogo {
   readonly error = input<string | null>(null);
   readonly guardar = output<DatosAcceso>();
 
-  protected readonly areas = AREAS;
+  /** Áreas de trabajo agrupadas por bloque (sin las puntuales). */
+  protected readonly grupos = GRUPOS_AREA.map((g) => ({
+    titulo: g.titulo,
+    areas: AREAS.filter((a) => !a.puntual && a.grupo === g.clave),
+  })).filter((g) => g.areas.length > 0);
+  /** Permisos acotados de solo ver/revisar (guías, órdenes). */
+  protected readonly puntuales = AREAS.filter((a) => a.puntual);
   protected correo = '';
   protected nombre = '';
   protected readonly rol = signal<RolAsignable>('trabajador');

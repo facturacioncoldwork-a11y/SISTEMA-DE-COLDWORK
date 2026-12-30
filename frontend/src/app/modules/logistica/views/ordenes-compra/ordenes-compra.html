@@ -39,12 +39,18 @@
       <b>—</b>
     }
   </span>
-  <button type="button" class="lg-cta lg-cta--suave" (click)="nueva()">
-    <i class="pi pi-plus"></i> Nueva orden
-  </button>
-  <button type="button" class="lg-cta" (click)="importar.set(true)">
-    <i class="pi pi-file-import"></i> Importar cotización
-  </button>
+  @if (puedeEditar()) {
+    <button type="button" class="lg-cta lg-cta--suave" (click)="nueva()">
+      <i class="pi pi-plus"></i> Nueva orden
+    </button>
+    <button type="button" class="lg-cta" (click)="importar.set(true)">
+      <i class="pi pi-file-import"></i> Importar cotización
+    </button>
+  } @else {
+    <span style="display:inline-flex;align-items:center;gap:.4rem;color:var(--p-text-muted-color);font-size:.85rem">
+      <i class="pi pi-eye"></i> Solo lectura
+    </span>
+  }
 </div>
 
 @if (alertas().atrasadas || alertas().riesgo || alertas().semana) {
@@ -128,7 +134,7 @@
               @if (o.estado === 'parcial' || o.estado === 'enviada') {
                 <div class="avance"><span [style.width.%]="o.avance"></span></div>
               }
-              <app-estado-pago [ordenId]="o.id" />
+              @if (puedeEditar()) { <app-estado-pago [ordenId]="o.id" /> }
               <div class="meta">
                 <span>{{ o.plazoTexto || 'Sin plazo' }}</span>
                 <span class="monto">{{ simbolo[o.moneda] }} {{ o.total | number: '1.0-0' }}</span>
@@ -187,7 +193,7 @@
           }
         </div>
       }
-      <app-estado-pago [ordenId]="o.id" [detalle]="true" />
+      @if (puedeEditar()) { <app-estado-pago [ordenId]="o.id" [detalle]="true" /> }
       <ol class="linea-estados">
         @for (e of columnas; track e; let i = $index) {
           <li [class.on]="columnas.indexOf(o.estado) >= i && o.estado !== 'anulada'">
@@ -244,30 +250,32 @@
             <span class="lg-eta" [style.--c]="colorCliente(s.cliente)">{{ s.textoCliente }}</span>
           </div>
         </div>
-        @if (
-          o.cliente && !o.entregadoCliente && (o.estado === 'recibida' || o.estado === 'parcial')
-        ) {
-          <div class="entregar">
-            <input
-              type="date"
-              class="p-inputtext"
-              [ngModel]="fechaEntrega()"
-              (ngModelChange)="fechaEntrega.set($event)"
-              aria-label="Fecha de entrega al cliente"
-            />
-            <button
-              type="button"
-              class="lg-cta"
-              [disabled]="trabajando()"
-              (click)="entregarCliente(o, fechaEntrega())"
-            >
-              <i class="pi pi-check"></i> Marcar entregado al cliente
+        @if (puedeEditar()) {
+          @if (
+            o.cliente && !o.entregadoCliente && (o.estado === 'recibida' || o.estado === 'parcial')
+          ) {
+            <div class="entregar">
+              <input
+                type="date"
+                class="p-inputtext"
+                [ngModel]="fechaEntrega()"
+                (ngModelChange)="fechaEntrega.set($event)"
+                aria-label="Fecha de entrega al cliente"
+              />
+              <button
+                type="button"
+                class="lg-cta"
+                [disabled]="trabajando()"
+                (click)="entregarCliente(o, fechaEntrega())"
+              >
+                <i class="pi pi-check"></i> Marcar entregado al cliente
+              </button>
+            </div>
+          } @else if (o.entregadoCliente) {
+            <button type="button" class="deshacer" (click)="entregarCliente(o, null)">
+              Deshacer entrega
             </button>
-          </div>
-        } @else if (o.entregadoCliente) {
-          <button type="button" class="deshacer" (click)="entregarCliente(o, null)">
-            Deshacer entrega
-          </button>
+          }
         }
       </section>
 
@@ -338,42 +346,44 @@
         <button type="button" class="lg-cta" (click)="pdfVisible.set(true)">
           <i class="pi pi-file-pdf"></i> Ver PDF
         </button>
-        @if (o.estado === 'borrador') {
-          <button type="button" class="lg-cta" [disabled]="trabajando()" (click)="enviar(o)">
-            <i class="pi pi-send"></i> Enviar al proveedor
+        @if (puedeEditar()) {
+          @if (o.estado === 'borrador') {
+            <button type="button" class="lg-cta" [disabled]="trabajando()" (click)="enviar(o)">
+              <i class="pi pi-send"></i> Enviar al proveedor
+            </button>
+          }
+          @if (o.estado === 'enviada' || o.estado === 'parcial') {
+            <button type="button" class="lg-cta" (click)="recibir(o)">
+              <i class="pi pi-download"></i> Registrar llegada
+            </button>
+          }
+          @if (o.estado !== 'anulada') {
+            <button type="button" class="lg-cta lg-cta--suave" (click)="editar(o)">
+              <i class="pi pi-pencil"></i> Editar
+            </button>
+          }
+          <button type="button" class="lg-cta lg-cta--suave" (click)="repetir(o)">
+            <i class="pi pi-copy"></i> Repetir
           </button>
-        }
-        @if (o.estado === 'enviada' || o.estado === 'parcial') {
-          <button type="button" class="lg-cta" (click)="recibir(o)">
-            <i class="pi pi-download"></i> Registrar llegada
-          </button>
-        }
-        @if (o.estado !== 'anulada') {
-          <button type="button" class="lg-cta lg-cta--suave" (click)="editar(o)">
-            <i class="pi pi-pencil"></i> Editar
-          </button>
-        }
-        <button type="button" class="lg-cta lg-cta--suave" (click)="repetir(o)">
-          <i class="pi pi-copy"></i> Repetir
-        </button>
-        @if (o.estado === 'borrador' || o.estado === 'enviada') {
+          @if (o.estado === 'borrador' || o.estado === 'enviada') {
+            <button
+              type="button"
+              class="lg-cta lg-cta--suave"
+              [disabled]="trabajando()"
+              (click)="anular(o)"
+            >
+              <i class="pi pi-ban"></i> Anular
+            </button>
+          }
           <button
             type="button"
-            class="lg-cta lg-cta--suave"
+            class="lg-cta lg-cta--suave lg-peligro"
             [disabled]="trabajando()"
-            (click)="anular(o)"
+            (click)="eliminar(o)"
           >
-            <i class="pi pi-ban"></i> Anular
+            <i class="pi pi-trash"></i> Eliminar
           </button>
         }
-        <button
-          type="button"
-          class="lg-cta lg-cta--suave lg-peligro"
-          [disabled]="trabajando()"
-          (click)="eliminar(o)"
-        >
-          <i class="pi pi-trash"></i> Eliminar
-        </button>
       </div>
     </div>
   }

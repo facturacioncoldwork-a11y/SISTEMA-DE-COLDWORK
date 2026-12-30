@@ -31,7 +31,7 @@ describe('EmpresaGuard · áreas', () => {
   // Cada prueba usa el mismo usuario: se limpia la memoria de membresías
   beforeEach(() => MEMBRESIAS.olvidar(''));
 
-  const ventas = { [ROLES_PERMITIDOS]: [], [AREA_REQUERIDA]: Area.Ventas };
+  const ventas = { [ROLES_PERMITIDOS]: [], [AREA_REQUERIDA]: [Area.Ventas] };
 
   it('deja pasar a un trabajador con el área asignada', async () => {
     const { guard, ctx, req } = armar({ rol: Rol.Trabajador, areas: [Area.Ventas, Area.Tecnica] }, ventas);

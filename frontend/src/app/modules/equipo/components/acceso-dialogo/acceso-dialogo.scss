@@ -7,6 +7,15 @@
 }
 .ayuda,
 .opcional { color: var(--p-text-muted-color); font-weight: 400; font-size: 0.8rem; }
+.ayuda { margin: 0.1rem 0 0; }
+.grupo {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--p-text-muted-color);
+  margin-top: 0.35rem;
+}
 .quien { margin: 0; font-weight: 600; display: flex; gap: 0.5rem; align-items: center; }
 .areas {
   display: grid;

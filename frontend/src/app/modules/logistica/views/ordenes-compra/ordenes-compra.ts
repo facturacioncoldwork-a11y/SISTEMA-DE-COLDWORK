@@ -3,6 +3,7 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DrawerModule } from 'primeng/drawer';
+import { EmpresaActualService } from '../../../../core/empresa/services/empresa-actual.service';
 import { LineaTiempo } from '../../components/linea-tiempo/linea-tiempo';
 import { ImportarCotizacion } from '../../components/importar-cotizacion/importar-cotizacion';
 import { OrdenDialogo } from '../../components/orden-dialogo/orden-dialogo';
@@ -50,6 +51,10 @@ export class OrdenesCompra implements OnInit {
   private readonly confirmar = usarConfirmacion();
   private readonly ruta = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly empresa = inject(EmpresaActualService);
+
+  /** Crear, editar, enviar, anular y eliminar: solo Logística (y dueño/admin). El permiso Órdenes solo ve. */
+  protected readonly puedeEditar = computed(() => this.empresa.puede('logistica'));
 
   protected readonly estados = ESTADOS_OC;
   protected readonly columnas: EstadoOc[] = ['borrador', 'enviada', 'parcial', 'recibida'];
@@ -127,8 +132,15 @@ export class OrdenesCompra implements OnInit {
   });
 
   async ngOnInit() {
-    await Promise.all([this.cargar(), this.store.asegurar()]);
+    // En modo solo-ver (permiso Órdenes) no se carga el catálogo de Logística (lo bloquea la RLS)
+    // ni se abren acciones de creación.
+    await (this.puedeEditar() ? Promise.all([this.cargar(), this.store.asegurar()]) : this.cargar());
     const q = this.ruta.snapshot.queryParamMap;
+    if (!this.puedeEditar()) {
+      const o = this.ordenes().find((x) => x.id === q.get('ver'));
+      if (o) this.ver(o);
+      return;
+    }
     const prod = q.get('producto');
     if (prod) {
       const p = this.store.productoPorId().get(prod);

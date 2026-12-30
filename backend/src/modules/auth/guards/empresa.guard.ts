@@ -29,7 +29,7 @@ export class EmpresaGuard implements CanActivate {
     const objetivos = [ctx.getHandler(), ctx.getClass()];
     const roles = this.reflector.getAllAndOverride<Rol[] | undefined>(ROLES_PERMITIDOS, objetivos);
     if (roles === undefined) return true; // la ruta no trabaja con empresa
-    const area = this.reflector.getAllAndOverride<Area | undefined>(AREA_REQUERIDA, objetivos);
+    const areas = this.reflector.getAllAndOverride<Area[] | undefined>(AREA_REQUERIDA, objetivos);
 
     const req = ctx.switchToHttp().getRequest<PeticionAutenticada>();
     if (!req.usuario) return false;
@@ -45,7 +45,7 @@ export class EmpresaGuard implements CanActivate {
       throw new ForbiddenException('Tu rol no permite esta acción');
     }
     const veTodo = data.rol === Rol.Dueno || data.rol === Rol.Admin;
-    if (area && !veTodo && !data.areas.includes(area)) {
+    if (areas?.length && !veTodo && !areas.some((a) => data.areas.includes(a))) {
       throw new ForbiddenException('No tienes acceso a esta área');
     }
 

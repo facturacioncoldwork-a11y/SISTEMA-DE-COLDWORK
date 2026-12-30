@@ -294,8 +294,8 @@ export class Guias implements OnInit {
   private readonly avisos = inject(MessageService);
   private readonly confirmacion = inject(ConfirmationService);
   protected readonly empresa = inject(EmpresaActualService);
-  /** Preparar, emitir y dar de baja: Logística (y dueño/admin). El resto del equipo solo consulta. */
-  protected readonly puedeEditar = computed(() => this.empresa.puede('logistica'));
+  /** Preparar, emitir y dar de baja: Logística o el permiso Guías (y dueño/admin). El resto solo consulta. */
+  protected readonly puedeEditar = computed(() => this.empresa.puede('logistica') || this.empresa.puede('guias'));
 
   protected readonly motivos = MOTIVOS;
   protected readonly documentos = DOCUMENTOS;

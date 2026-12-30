@@ -14,4 +14,8 @@ export enum Area {
   Logistica = 'logistica',
   Tecnica = 'tecnica',
   Personal = 'personal',
+  /** Solo trabajar/revisar guias de remision, sin ser de Logistica. */
+  Guias = 'guias',
+  /** Solo ver ordenes (compra y servicio), sin editarlas. */
+  Ordenes = 'ordenes',
 }
