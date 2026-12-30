@@ -36,6 +36,17 @@
     </div>
 
     <div class="barra no-imprimir"><span [style.width.%]="avance()"></span></div>
+    @if (!enLinea()) {
+      <div class="aviso-offline no-imprimir">
+        <i class="pi pi-wifi"></i>
+        <span>Sin conexión: lo que escribas se guarda en este equipo y se subirá solo al reconectar. La IA y el cierre con firma necesitan señal.</span>
+      </div>
+    } @else if (pendiente()) {
+      <div class="aviso-offline guardando no-imprimir">
+        <i class="pi pi-spin pi-spinner"></i>
+        <span>Guardando cambios…</span>
+      </div>
+    }
     <div class="acciones no-imprimir">
       <button type="button" class="lg-cta lg-cta--suave" (click)="volver()"><i class="pi pi-arrow-left"></i> Tablero</button>
       <span class="espacio"></span>
@@ -67,7 +78,7 @@
   <!-- Asistente IA: edita el informe conversando (redacta, ordena, mejora) -->
   @if (!cerrada()) {
     <section class="lg-card asistente no-imprimir">
-      <button type="button" class="asis-head" (click)="abrirAsistente()" [attr.aria-expanded]="mostrarAsistente()">
+      <button type="button" class="asis-head" (click)="abrirAsistente()" [attr.aria-expanded]="mostrarAsistente()" [disabled]="!enLinea()" [title]="enLinea() ? '' : 'La IA necesita conexión'">
         <span class="asis-tit"><i class="pi pi-sparkles"></i> Asistente IA</span>
         <span class="asis-sub">Pídele que redacte, ordene o mejore el informe; aprende tus preferencias</span>
         <i class="pi" [class.pi-chevron-down]="!mostrarAsistente()" [class.pi-chevron-up]="mostrarAsistente()"></i>
@@ -101,7 +112,7 @@
               [disabled]="enviandoAsistente()"
               aria-label="Instrucción para el asistente de IA"
             />
-            <button type="submit" class="lg-cta" [disabled]="enviandoAsistente() || !instruccion.trim()" aria-label="Enviar al asistente">
+            <button type="submit" class="lg-cta" [disabled]="enviandoAsistente() || !instruccion.trim() || !enLinea()" aria-label="Enviar al asistente">
               <i [class]="enviandoAsistente() ? 'pi pi-spin pi-spinner' : 'pi pi-send'"></i>
             </button>
           </form>
@@ -206,10 +217,10 @@
       <span class="lbl">Descripción por áreas</span>
       <p class="ayuda no-imprimir">Una línea = un paso. Agrega un área (Cámara, Sala de máquinas…) y escribe lo que se hizo ahí.</p>
       @if (!cerrada()) {
-        <label class="subir no-imprimir ia-foto" [class.ocupado]="rellenandoFoto()" title="Sube hasta 3 fotos del avance y la IA arma las áreas y los cuadros">
+        <label class="subir no-imprimir ia-foto" [class.ocupado]="rellenandoFoto() || !enLinea()" [title]="enLinea() ? 'Sube hasta 3 fotos del avance y la IA arma las áreas y los cuadros' : 'La IA necesita conexión'">
           <i [class]="rellenandoFoto() ? 'pi pi-spin pi-spinner' : 'pi pi-camera'"></i>
           <span>{{ rellenandoFoto() ? 'Leyendo la foto…' : 'Rellenar desde foto con IA' }}</span>
-          <input type="file" accept="image/*" capture="environment" multiple (change)="rellenarConFoto($event)" [disabled]="rellenandoFoto()" />
+          <input type="file" accept="image/*" capture="environment" multiple (change)="rellenarConFoto($event)" [disabled]="rellenandoFoto() || !enLinea()" />
         </label>
       }
       <div class="areas">
@@ -219,10 +230,10 @@
               <input class="area__nombre" type="text" [value]="a.nombre" [disabled]="cerrada()" placeholder="Nombre del área"
                      (input)="cambiarArea(a.id, { nombre: $any($event.target).value })" list="areas-sugeridas" />
               @if (!cerrada()) {
-                <button type="button" class="icono no-imprimir" (click)="ordenarArea(a)" [disabled]="ordenandoArea() === a.id || !a.detalle.trim()" title="Ordenar las notas en pasos con IA" aria-label="Ordenar con IA">
+                <button type="button" class="icono no-imprimir" (click)="ordenarArea(a)" [disabled]="ordenandoArea() === a.id || !a.detalle.trim() || !enLinea()" [title]="enLinea() ? 'Ordenar las notas en pasos con IA' : 'La IA necesita conexión'" aria-label="Ordenar con IA">
                   <i [class]="ordenandoArea() === a.id ? 'pi pi-spin pi-spinner' : 'pi pi-sparkles'"></i>
                 </button>
-                <button type="button" class="icono no-imprimir" (click)="mejorarArea(a)" [disabled]="mejorandoArea() === a.id || !a.detalle.trim()" title="Mejorar la redaccion y la ortografia con IA" aria-label="Mejorar redaccion con IA">
+                <button type="button" class="icono no-imprimir" (click)="mejorarArea(a)" [disabled]="mejorandoArea() === a.id || !a.detalle.trim() || !enLinea()" [title]="enLinea() ? 'Mejorar la redaccion y la ortografia con IA' : 'La IA necesita conexión'" aria-label="Mejorar redaccion con IA">
                   <i [class]="mejorandoArea() === a.id ? 'pi pi-spin pi-spinner' : 'pi pi-pencil'"></i>
                 </button>
                 <button type="button" class="icono no-imprimir" (click)="quitarArea(a.id)" aria-label="Quitar área"><i class="pi pi-trash"></i></button>
@@ -473,7 +484,7 @@
       <div class="previa-barra">
         <span class="previa-tit"><i class="pi pi-eye"></i> Vista previa del informe</span>
         @if (!cerrada()) {
-          <button type="button" class="previa-ia" (click)="abrirAsistente()" title="Pídele a la IA que lo reordene, redacte o mejore">
+          <button type="button" class="previa-ia" (click)="abrirAsistente()" [disabled]="!enLinea()" [title]="enLinea() ? 'Pídele a la IA que lo reordene, redacte o mejore' : 'La IA necesita conexión'">
             <i class="pi pi-sparkles"></i> Pídeselo a la IA
           </button>
         }

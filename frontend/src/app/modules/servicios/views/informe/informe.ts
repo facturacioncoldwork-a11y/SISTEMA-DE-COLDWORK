@@ -6,6 +6,7 @@ import { MessageService } from 'primeng/api';
 import { map } from 'rxjs';
 import { mensajeError } from '../../../../core/api/errores';
 import { EmpresaActualService } from '../../../../core/empresa/services/empresa-actual.service';
+import { RedService } from '../../../../core/red/red.service';
 import { Firma } from '../../components/firma/firma';
 import { VistaPreviaInforme, type DatosPreviaInforme } from '../../components/vista-previa-informe/vista-previa-informe';
 import { AREAS_SUGERIDAS, ATS, CUADROS_PRESET, ESTADOS_ORDEN, MEDICIONES, PRIORIDADES, TIPOS_SERVICIO } from '../../data/catalogos';
@@ -39,6 +40,9 @@ export class InformeTecnico {
   private readonly fotos = inject(FotosService);
   private readonly ia = inject(IaApi);
   private readonly expedientes = inject(ExpedientesStore);
+  private readonly red = inject(RedService);
+  /** ¿Hay conexión? (la IA y el cierre con firma la necesitan). */
+  protected readonly enLinea = this.red.enLinea;
 
   constructor() {
     // Mensajes del equipo de esta orden (al abrirla)
@@ -60,6 +64,8 @@ export class InformeTecnico {
   protected readonly equipo = computed(() => this.sim.equipo(this.orden()?.equipoId ?? ''));
   protected readonly inf = computed(() => this.orden()?.informe);
   protected readonly cerrada = computed(() => this.orden()?.estado === 'cerrada');
+  /** La orden tiene cambios aún no subidos al servidor (se verá al reconectar). */
+  protected readonly pendiente = computed(() => this.sim.pendientes().has(this.id()));
 
   protected readonly atsCompleto = computed(() => ATS.every((a) => this.inf()?.ats[a.clave]));
 

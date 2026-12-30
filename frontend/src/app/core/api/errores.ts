@@ -12,3 +12,8 @@ export function mensajeError(e: unknown): string | undefined {
   }
   return e instanceof Error ? e.message : undefined;
 }
+
+/** Es un fallo de red (vale la pena reintentar luego) y no un rechazo del servidor. */
+export function esSinConexion(e: unknown): boolean {
+  return e instanceof HttpErrorResponse && (e.status === 0 || e.status === 502 || e.status === 503 || e.status === 504);
+}

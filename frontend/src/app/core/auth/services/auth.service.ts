@@ -77,12 +77,26 @@ export class AuthService {
   }
 
   async salir(): Promise<void> {
+    limpiarCopiasLocales();
     await this.supabase.auth.signOut({ scope: 'local' });
   }
 
   /** Cierra la sesión en TODOS los dispositivos (ej. si perdiste el celular o usaste una PC ajena). */
   async salirDeTodo(): Promise<void> {
+    limpiarCopiasLocales();
     await this.supabase.auth.signOut({ scope: 'global' });
+  }
+}
+
+/** Al cerrar sesión se borran las copias que el modo sin conexión guardó en este equipo. */
+function limpiarCopiasLocales(): void {
+  try {
+    const prefijos = ['coldwork-servicios-datos:', 'coldwork-datos-empresa:'];
+    Object.keys(localStorage)
+      .filter((k) => prefijos.some((p) => k.startsWith(p)))
+      .forEach((k) => localStorage.removeItem(k));
+  } catch {
+    // localStorage puede no estar disponible; no pasa nada.
   }
 }
 

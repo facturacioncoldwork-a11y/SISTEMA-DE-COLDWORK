@@ -1,6 +1,29 @@
 .cabecera {
   margin-bottom: 1rem;
 
+  .aviso-offline {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.6rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    font-size: 0.82rem;
+    background: color-mix(in srgb, var(--p-amber-500) 14%, transparent);
+    color: var(--p-amber-700);
+    border: 1px solid color-mix(in srgb, var(--p-amber-500) 30%, transparent);
+
+    &.guardando {
+      background: color-mix(in srgb, var(--p-primary-color) 10%, transparent);
+      color: var(--p-primary-color);
+      border-color: color-mix(in srgb, var(--p-primary-color) 25%, transparent);
+    }
+
+    i {
+      flex: none;
+    }
+  }
+
   .titulo {
     display: flex;
     justify-content: space-between;
