@@ -4,7 +4,7 @@
   <div class="lg-kpi">
     <small><i class="pi pi-clock"></i> {{ esCobro() ? 'Total por cobrar' : 'Total por pagar' }}</small>
     <strong>{{ dinero(t.total) }}</strong>
-    <span class="pie">{{ t.cantidad }} comprobante{{ t.cantidad === 1 ? '' : 's' }} · {{ t.terceros }} {{ esCobro() ? 'cliente' : 'proveedor' }}{{ t.terceros === 1 ? '' : 's' }}</span>
+    <span class="pie">{{ t.cantidad }} comprobante{{ t.cantidad === 1 ? '' : 's' }} · {{ t.terceros }} {{ esCobro() ? (t.terceros === 1 ? 'cliente' : 'clientes') : (t.terceros === 1 ? 'proveedor' : 'proveedores') }}</span>
   </div>
   <div class="lg-kpi">
     <small><i class="pi pi-exclamation-triangle"></i> Vencido</small>
