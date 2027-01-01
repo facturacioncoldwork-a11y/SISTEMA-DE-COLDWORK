@@ -2,6 +2,7 @@ import { Component, computed, inject, input, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Popover, PopoverModule } from 'primeng/popover';
 import { AuthService } from '../../../core/auth/services/auth.service';
+import { InstalarApp } from '../instalar-app/instalar-app';
 import { destinoDe, iniciales, nombreDestino } from '../../../core/empresa/eleccion';
 import { EmpresaActualService } from '../../../core/empresa/services/empresa-actual.service';
 import { NOMBRE_ROL } from '../../../core/permisos/areas';
@@ -14,7 +15,7 @@ import type { MiEmpresa } from '../../../modules/empresas/models/empresa.model';
  */
 @Component({
   selector: 'app-menu-cuenta',
-  imports: [RouterLink, PopoverModule],
+  imports: [RouterLink, PopoverModule, InstalarApp],
   templateUrl: './menu-cuenta.html',
   styleUrl: './menu-cuenta.scss',
 })

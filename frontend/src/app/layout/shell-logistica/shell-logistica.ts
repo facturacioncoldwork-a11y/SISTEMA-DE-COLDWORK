@@ -7,6 +7,7 @@ import { getConfig } from '../../core/config/runtime-config';
 import { EmpresaActualService } from '../../core/empresa/services/empresa-actual.service';
 import { VistaLogistica } from '../../core/vista/vista-logistica.service';
 import { DatosEmpresa } from '../../modules/servicios/services/datos-empresa.service';
+import { InstalarApp } from '../../shared/components/instalar-app/instalar-app';
 import { veItem } from '../shell/menu';
 import { BuscadorLogistica, type Destino } from './buscador/buscador';
 import { CampanaLogistica } from './campana/campana';
@@ -15,7 +16,7 @@ import { MENU_LOGISTICA } from './menu-logistica';
 /** Marco de la vista de Logística: menú unido al fondo, barra con buscador, tema y avisos. */
 @Component({
   selector: 'app-shell-logistica',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, BuscadorLogistica, CampanaLogistica],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, BuscadorLogistica, CampanaLogistica, InstalarApp],
   templateUrl: './shell-logistica.html',
   styleUrl: './shell-logistica.scss',
 })

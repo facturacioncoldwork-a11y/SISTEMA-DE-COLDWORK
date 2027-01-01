@@ -11,6 +11,7 @@ import { getConfig } from './core/config/runtime-config';
 import { PreloadProgresivo } from './core/router/preload-progresivo';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { apiInterceptor } from './core/api/interceptors/api.interceptor';
+import { InstalacionService } from './core/pwa/instalacion.service';
 
 registerLocaleData(localeEsPE);
 
@@ -56,6 +57,8 @@ export const crearAppConfig = (): ApplicationConfig => ({
       const sw = inject(SwUpdate);
       // Si la cache del worker queda inservible, recargar trae una copia limpia.
       if (sw.isEnabled) sw.unrecoverable.subscribe(() => location.reload());
+      // Se instancia al arrancar para no perder el evento de instalación (puede llegar muy pronto).
+      inject(InstalacionService);
     }),
     { provide: LOCALE_ID, useValue: 'es-PE' },
     providePrimeNG({
