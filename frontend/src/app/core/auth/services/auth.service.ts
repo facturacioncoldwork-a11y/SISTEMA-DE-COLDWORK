@@ -98,6 +98,12 @@ function limpiarCopiasLocales(): void {
   } catch {
     // localStorage puede no estar disponible; no pasa nada.
   }
+  // Fotos/anexos que quedaron sin subir en este equipo.
+  try {
+    indexedDB.deleteDatabase('coldwork-fotos');
+  } catch {
+    // IndexedDB puede no estar disponible; no pasa nada.
+  }
 }
 
 export interface ResultadoRegistro {

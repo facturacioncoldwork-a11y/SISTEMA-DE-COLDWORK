@@ -1,7 +1,9 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { Camera } from '@capacitor/camera';
 import { EmpresaActualService } from '../../../core/empresa/empresa-actual.service';
+import { RedService } from '../../../core/red/red.service';
 import { SupabaseService } from '../../../core/supabase/supabase.service';
+import { borrarFoto, fotosPendientes, guardarFoto, leerFoto } from '../utils/almacen-fotos';
 
 const BUCKET = 'ope-fotos';
 /** Lado mayor al subir: nítida en el informe y ~150-300 KB (rápido con datos móviles). */
@@ -12,13 +14,23 @@ const VIGENCIA_S = 3600;
  * Fotos del informe: cámara o galería del celular → se comprimen → bucket PRIVADO de Supabase
  * (carpeta = empresa; la base solo deja subir y ver al área técnica o Ventas). Igual que la web:
  * una foto subida no se reemplaza ni se borra del almacenamiento.
+ *
+ * Sin señal: la foto se guarda en el celular (IndexedDB) con la misma ruta que queda en el informe
+ * y se sube sola cuando vuelve la conexión. Mientras tanto se muestra desde el blob local.
  */
 @Injectable({ providedIn: 'root' })
 export class FotosService {
   private readonly supabase = inject(SupabaseService);
   private readonly empresa = inject(EmpresaActualService);
+  private readonly red = inject(RedService);
   private readonly enlaces = signal<Record<string, string>>({});
   private readonly pedidos = new Set<string>();
+  private vaciando = false;
+
+  constructor() {
+    this.red.cuandoVuelva(() => void this.vaciarPendientes());
+    void this.vaciarPendientes();
+  }
 
   /** Abre la cámara. Devuelve null si el técnico cancela. */
   async tomar(): Promise<Blob | null> {
@@ -44,33 +56,74 @@ export class FotosService {
     }
   }
 
-  /** Comprime y sube. Devuelve la ruta que se guarda en el informe. */
+  /** Comprime y sube; sin señal la deja guardada en el celular. Devuelve la ruta para el informe. */
   async subir(ordenId: string, foto: Blob): Promise<string> {
     const empresa = this.empresa.id();
     if (!empresa) throw new Error('Sin empresa');
     const blob = await comprimir(foto);
     const ruta = `${empresa}/${ordenId}/${crypto.randomUUID()}.jpg`;
-    const { error } = await (await this.supabase.cliente()).storage.from(BUCKET).upload(ruta, blob, { contentType: 'image/jpeg', upsert: false });
-    if (error) throw new Error('No se pudo subir la foto. Revisa tu señal e inténtalo de nuevo.', { cause: error });
     this.enlaces.update((m) => ({ ...m, [ruta]: URL.createObjectURL(blob) }));
+    if (this.red.enLinea()) {
+      try {
+        const { error } = await (await this.supabase.cliente()).storage.from(BUCKET).upload(ruta, blob, { contentType: 'image/jpeg', upsert: false });
+        if (!error) return ruta;
+        if (navigator.onLine) throw new Error('No se pudo subir la foto.', { cause: error });
+      } catch (e) {
+        // Con señal fue un rechazo real; si no, se cortó la red: se guarda para después.
+        if (navigator.onLine) throw e instanceof Error ? e : new Error('No se pudo subir la foto.');
+      }
+    }
+    await guardarFoto({ ruta, ordenId, blob, contentType: 'image/jpeg' });
     return ruta;
   }
 
-  /** Enlace para mostrar la foto (enlace firmado que vence; se pide una vez y se reutiliza). */
+  /** Enlace para mostrar la foto: primero el blob local (si está pendiente), si no el enlace firmado. */
   url(ruta: string): string {
     const u = this.enlaces()[ruta];
     if (!u && !this.pedidos.has(ruta)) {
       this.pedidos.add(ruta);
-      void this.supabase
-        .cliente()
-        .then((sb) => sb.storage.from(BUCKET).createSignedUrl(ruta, VIGENCIA_S))
-        .then(({ data }) => {
-          if (data?.signedUrl) this.enlaces.update((m) => ({ ...m, [ruta]: data.signedUrl }));
-          setTimeout(() => this.pedidos.delete(ruta), (VIGENCIA_S - 120) * 1000);
-        })
-        .catch(() => this.pedidos.delete(ruta));
+      void this.resolver(ruta);
     }
     return u ?? '';
+  }
+
+  private async resolver(ruta: string): Promise<void> {
+    const local = await leerFoto(ruta).catch(() => undefined);
+    if (local) {
+      this.enlaces.update((m) => ({ ...m, [ruta]: URL.createObjectURL(local.blob) }));
+      return;
+    }
+    try {
+      const { data } = await (await this.supabase.cliente()).storage.from(BUCKET).createSignedUrl(ruta, VIGENCIA_S);
+      if (data?.signedUrl) {
+        this.enlaces.update((m) => ({ ...m, [ruta]: data.signedUrl }));
+        setTimeout(() => this.pedidos.delete(ruta), (VIGENCIA_S - 120) * 1000);
+      } else {
+        this.pedidos.delete(ruta);
+      }
+    } catch {
+      this.pedidos.delete(ruta);
+    }
+  }
+
+  /** Sube a Supabase las fotos que quedaron guardadas en el celular y limpia la bandeja. */
+  private async vaciarPendientes(): Promise<void> {
+    if (this.vaciando || !this.red.enLinea()) return;
+    this.vaciando = true;
+    try {
+      const pendientes = await fotosPendientes().catch(() => [] as Awaited<ReturnType<typeof fotosPendientes>>);
+      for (const f of pendientes) {
+        try {
+          const { error } = await (await this.supabase.cliente()).storage.from(BUCKET).upload(f.ruta, f.blob, { contentType: f.contentType, upsert: true });
+          if (!error) await borrarFoto(f.ruta);
+          else if (!navigator.onLine) break;
+        } catch {
+          if (!navigator.onLine) break;
+        }
+      }
+    } finally {
+      this.vaciando = false;
+    }
   }
 }
 

@@ -35,6 +35,12 @@ export class AuthService {
 
 
   async salir(): Promise<void> {
+    // Fotos que quedaron sin subir en este celular se borran al cerrar sesión.
+    try {
+      indexedDB.deleteDatabase('coldwork-fotos');
+    } catch {
+      // IndexedDB puede no estar disponible; no pasa nada.
+    }
     await this.supabase.auth.signOut({ scope: 'local' });
   }
 }
